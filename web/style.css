@@ -3655,3 +3655,64 @@ body[data-game='ish'] .timer {
 }
 .ib.von{background:#2d9d5c}.ib.live{background:#d62828;box-shadow:0 0 0 3px #d6282855}
 .players .chip{transition:box-shadow .15s,transform .15s}
+.gbar .gq{margin-left:auto;width:30px;height:30px;border-radius:50%;border:0;background:#ffffff26;color:inherit;font:800 16px 'Baloo 2',sans-serif;cursor:pointer;flex:none}
+.gbar .gq:active{background:#ffffff40}
+/* ===== v1.7 TV / ortak ekran ===== */
+body.tvmode #app{max-width:none;padding:0}
+.tv{min-height:100dvh;display:flex;flex-direction:column;padding:clamp(10px,1.6vw,24px);gap:clamp(8px,1.2vw,18px);font-size:clamp(15px,1.25vw,22px)}
+.tv-top{display:flex;align-items:center;gap:16px}
+.tv-brand{display:flex;align-items:center;gap:10px;font:800 1.3em 'Baloo 2',sans-serif;color:var(--ivory)}
+.tv-brand svg{width:1.2em;height:1.2em}
+.tv-room{font-weight:700;opacity:.8}
+.tv-room b{font:800 1.3em 'Baloo 2',sans-serif;letter-spacing:.12em;color:var(--ivory);margin-left:6px}
+.tv-grid{flex:1;display:grid;gap:clamp(10px,1.4vw,22px);min-height:0}
+.tv.has-side .tv-grid{grid-template-columns:minmax(0,1fr) clamp(260px,24vw,380px)}
+.tv .room{max-width:none;margin:0;min-width:0}
+.tv .big-screen .gbar .gq{display:none}
+.tv-side{display:flex;flex-direction:column;gap:12px;position:sticky;top:12px;align-self:start;max-height:calc(100dvh - 90px);overflow:auto}
+.tv-now{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:linear-gradient(100deg,color-mix(in srgb,var(--gc) 60%,transparent),color-mix(in srgb,var(--gc) 12%,transparent))}
+.tv-now .gi{width:52px;height:52px;flex:none}
+.tv-now .gi svg{width:100%;height:100%}
+.tv-now small{display:block;opacity:.75;font-size:.75em}
+.tv-now b{font:800 1.3em 'Baloo 2',sans-serif;line-height:1.1}
+.tv-night{padding:8px 14px;border-radius:14px;background:#0003;font-weight:700}
+.tv-night b{float:right;color:var(--yellow,#e0a100)}
+.tv-board{background:var(--ivory);color:var(--black);border-radius:18px;padding:12px;box-shadow:0 6px 0 var(--ivory-sh)}
+.tv-board h4{margin:0 0 8px;font:800 1em 'Baloo 2',sans-serif}
+.tv-row{display:grid;grid-template-columns:1.6em 1.8em 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;transition:background .3s,transform .3s}
+.tv-row+.tv-row{margin-top:2px}
+.tv-row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tv-row.turn{background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:inset 4px 0 0 var(--c)}
+.tv-row.off{opacity:.45}
+.tv-rk{font:800 1em 'Baloo 2',sans-serif;color:#0008;text-align:center}
+.tv-row:nth-child(2) .tv-rk{color:#b8860b}
+.tv-av{font-size:1.3em;line-height:1}
+.tv-pts{font:800 1.15em 'Baloo 2',sans-serif;font-variant-numeric:tabular-nums}
+.tv-chat{display:flex;flex-direction:column;gap:6px}
+.tv-msg{display:flex;gap:8px;align-items:flex-start;background:#0003;border-radius:14px;padding:8px 10px;animation:slideUp .35s both}
+.tv-msg span{font-size:1.3em}
+.tv-msg p{margin:0;line-height:1.25;word-break:break-word}
+.tv-msg small{display:block;opacity:.7;font-size:.75em}
+.tv-foot{text-align:center;opacity:.7;font-size:.85em}
+.tv-foot b{letter-spacing:.12em;color:var(--ivory)}
+.tv-lobby{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,3vh,40px);min-height:calc(100dvh - 120px);text-align:center}
+.tv-lead{margin:0;font:800 1.5em 'Baloo 2',sans-serif;opacity:.85}
+.tv-code{display:flex;gap:clamp(8px,1.2vw,18px);justify-content:center;margin:12px 0}
+.tv-code span{width:clamp(70px,9vw,150px);aspect-ratio:3/4;display:grid;place-items:center;background:var(--ivory);color:var(--tc);border-radius:clamp(10px,1vw,18px);box-shadow:0 clamp(5px,.6vw,10px) 0 var(--ivory-sh),0 20px 40px #0006;font:800 clamp(52px,7vw,120px) 'Baloo 2',sans-serif;line-height:1;animation:dealIn .5s both}
+.tv-code span:nth-child(2){animation-delay:.08s}.tv-code span:nth-child(3){animation-delay:.16s}.tv-code span:nth-child(4){animation-delay:.24s}
+.tv-url{margin:0;opacity:.8}
+.tv-url b{color:var(--ivory)}
+.tv-crowd{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,1.4vw,22px);max-width:1100px}
+.tv-p{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:clamp(90px,9vw,140px);animation:popIn .45s both}
+.tv-p .tv-av{display:grid;place-items:center;width:clamp(70px,7vw,110px);aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--c) 30%,#0003);box-shadow:0 0 0 4px var(--c);font-size:clamp(36px,3.6vw,60px)}
+.tv-p b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tv-p i{position:absolute;top:-8px;right:8px;width:28px;height:28px;color:var(--yellow,#e0a100)}
+.tv-p i svg{width:100%;height:100%}
+.tv-wait{opacity:.6;font-size:1.2em;animation:pulse 2s infinite}
+.tv-hint{margin:0;opacity:.75}
+@media (max-width:860px){.tv.has-side .tv-grid{grid-template-columns:1fr}.tv-side{position:static;max-height:none}}
+@media (prefers-reduced-motion:reduce){.tv-code span,.tv-p,.tv-msg{animation:none}}
+body{min-height:100dvh}
+@media (min-width:1200px){.tv .big-screen{zoom:1.25}}
+@media (min-width:1600px){.tv .big-screen{zoom:1.45}}
+@media (min-width:2200px){.tv .big-screen{zoom:1.9}}

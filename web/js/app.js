@@ -124,12 +124,24 @@ export async function joinRoom(code, role = 'player') {
   enterRoom(code, role);
 }
 
+let wakeLock = null;
+async function keepAwake() {
+  try {
+    wakeLock = await navigator.wakeLock?.request('screen');
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && app.role === 'screen' && app.screen === 'room') keepAwake();
+});
+
 function enterRoom(code, role, S0) {
   unsubAll();
   app.code = code;
   app.wasIn = false;
   app.role = role;
   app.screen = 'room';
+  document.body.classList.toggle('tvmode', role === 'screen');
+  if (role === 'screen') keepAwake();
   app.S = S0 || null;
   app.chat = [];
   app.ui.unread = 0;
@@ -495,6 +507,9 @@ function checkSchedule() {
 
 export function leave(silent) {
   voiceLeave();
+  document.body.classList.remove('tvmode');
+  wakeLock?.release?.().catch(() => {});
+  wakeLock = null;
   if (app.code && app.role === 'player') {
     db.remove(rp(`presence/${me.pid}`));
     if (app.isHost && app.S) {
@@ -676,6 +691,32 @@ function nightEnd(S) {
   return h;
 }
 
+const OKEY_C = ['#d62828', '#1e6fd9', '#1f2421', '#e0a100'];
+function tvLobby(S) {
+  const ps = S.order.filter(p => S.players[p] && !S.players[p].spec);
+  const url = (location.host + location.pathname).replace(/\/(index\.html)?$/, '');
+  return `<section class="tv-lobby"><div class="tv-join"><p class="tv-lead">Telefonundan katıl</p><div class="tv-code" aria-label="Oda kodu ${app.code}">${[...app.code].map((d, i) => `<span style="--tc:${OKEY_C[i % 4]}">${d}</span>`).join('')}</div><p class="tv-url"><b>${esc(url)}</b> adresini aç ve bu kodu yaz</p></div>
+    <div class="tv-crowd">${ps.length ? ps.map(p => `<div class="tv-p" data-k="${p}" style="--c:${S.players[p].color}"><span class="tv-av">${S.players[p].av}</span><b>${esc(S.players[p].name)}</b>${p === S.host ? `<i>${ui('crown')}</i>` : ''}</div>`).join('') : '<p class="tv-wait">İlk oyuncu bekleniyor…</p>'}</div>
+    <p class="tv-hint">${ps.length ? `${ps.length} oyuncu masada. Oyunu ${esc(S.players[S.host]?.name || 'oda sahibi')} seçecek.` : 'En fazla 8 kişi katılabilir.'}</p></section>`;
+}
+function tvSide(S) {
+  const G = S.phase === 'game' && GAMES[S.gameId];
+  const r = ranking(
+    Object.fromEntries(S.order.filter(p => S.players[p] && !S.players[p].spec).map(p => [p, S.tot?.[p] || 0])),
+  );
+  const turn = S.phase === 'game' ? S.turn?.ps || [] : [];
+  const chat = app.chat.slice(-4);
+  return `<aside class="tv-side">${G ? `<div class="tv-now" style="--gc:${META[G.id]?.c || '#555'}"><span class="gi">${gicon(G.id, G.icon)}</span><div><small>Şimdi oynanıyor</small><b>${G.name}</b></div></div>` : ''}
+    ${S.night && !S.night.end ? `<div class="tv-night">Oyun gecesi <b>${S.night.played.length}/${S.night.count}</b></div>` : ''}
+    <div class="tv-board"><h4>Puan durumu</h4>${r.map(([p, sc, rk]) => `<div class="tv-row ${turn.includes(p) ? 'turn' : ''} ${S.players[p].off ? 'off' : ''}" data-k="${p}" style="--c:${S.players[p].color}"><span class="tv-rk">${rk + 1}</span><span class="tv-av">${S.players[p].av}</span><b>${esc(S.players[p].name)}</b><span class="tv-pts">${sc}</span></div>`).join('')}</div>
+    ${chat.length ? `<div class="tv-chat">${chat.map(m => `<div class="tv-msg" data-k="${m.at}${m.pid}"><span>${m.av}</span><p><small>${esc(m.name)}</small>${esc(m.text)}</p></div>`).join('')}</div>` : ''}
+    <div class="tv-foot">Katılmak için oda <b>${app.code}</b></div></aside>`;
+}
+function tvView(S, body, ban) {
+  const side = S.phase !== 'lobby';
+  return `<div class="tv ${side ? 'has-side' : ''}"><header class="tv-top"><b class="tv-brand">${ui('tv')} Aile Gecesi</b><span class="tv-room">Oda <b>${app.code}</b></span><span class="spacer"></span><button class="ib" data-ui="fs" aria-label="Tam ekran" title="Tam ekran">${ui('play')}</button><button class="ib" data-ui="leave" aria-label="Ortak ekrandan çık" title="Çık">${ui('back')}</button></header>${ban}<div class="tv-grid"><main class="room big-screen ph-${S.phase}">${body}</main>${side ? tvSide(S) : ''}</div></div>${app.dev && app.ui.devOpen ? devPanel(app, S) : ''}`;
+}
+
 function roomView() {
   const S = app.S;
   if (!S)
@@ -684,7 +725,7 @@ function roomView() {
     return header(S) + `<div class="center pad"><div class="spinner"></div><p>Katılıyorsun…</p></div>`;
   let body = '';
   try {
-    if (S.phase === 'lobby') body = lobby(S);
+    if (S.phase === 'lobby') body = app.role === 'screen' ? tvLobby(S) : lobby(S);
     else if (S.phase === 'wheel') body = wheel(S);
     else if (S.phase === 'game' && S.g) {
       body = GAMES[S.gameId].view(S.g, V(S));
@@ -717,7 +758,8 @@ function roomView() {
     S.banner && now() - S.banner.at < 6000
       ? `<div class="banner pop">${S.banner.em || '✨'} ${esc(S.banner.text)}${S.banner.dev ? "<small>— Geliştirici'den</small>" : ''}</div>`
       : '';
-  return `${app.role === 'screen' ? `<div class="screen-head">📺 Ortak Ekran · Katılmak için oda kodu: <b>${app.code}</b></div>` : header(S)}${ban}<main class="room ${app.role === 'screen' ? 'big-screen' : ''} ph-${S.phase}">${body}</main>${app.ui.chat ? chatView() : ''}${app.ui.react ? reactView() : ''}${app.dev && app.ui.devOpen ? devPanel(app, S) : ''}`;
+  if (app.role === 'screen') return tvView(S, body, ban);
+  return `${header(S)}${ban}<main class="room ph-${S.phase}">${body}</main>${app.ui.chat ? chatView() : ''}${app.ui.react ? reactView() : ''}${app.dev && app.ui.devOpen ? devPanel(app, S) : ''}`;
 }
 
 function chatView() {
@@ -953,6 +995,7 @@ function moments() {
   document.body.classList.toggle('myturn', tp === me.pid);
   const pk = S.phase + (S.gameId || '');
   app.phaseChanged = pk !== app.lastPhaseKey;
+  if (app.phaseChanged) app.ui.rules = null;
   app.lastPhaseKey = pk;
 }
 function countdown(G) {
@@ -1015,6 +1058,11 @@ function draw() {
   else if (app.screen === 'howto') html = howto();
   else if (app.screen === 'dev') html = devPanel(app, null);
   else html = home();
+  if (app.screen === 'room' && app.ui.rules) {
+    const G = GAMES[app.ui.rules];
+    if (G)
+      html += `<div class="modal" data-ui="closerules"><div class="sheet"><div class="sheet-head" style="--gc:${META[G.id]?.c || '#555'}"><span class="gi">${gicon(G.id, G.icon)}</span><div><b>${G.name}</b><small>Nasıl oynanır</small></div></div><ul class="rules">${(META[G.id]?.r || [G.desc]).map(r => `<li>${esc(r)}</li>`).join('')}</ul><button class="btn big" data-ui="closerules">Anladım</button></div></div>`;
+  }
   moments();
   morphHTML(root, html);
   if (app.phaseChanged) root.querySelector('main.room')?.classList.add('enter');
@@ -1235,6 +1283,18 @@ function bind() {
       else {
         navigator.clipboard?.writeText(url);
         toast('Oda bağlantısı kopyalandı');
+      }
+    } else if (u === 'fs') {
+      const d = document;
+      if (d.fullscreenElement) d.exitFullscreen?.();
+      else d.documentElement.requestFullscreen?.().catch(() => toast('Tam ekran desteklenmiyor'));
+    } else if (u === 'grules') {
+      app.ui.rules = t.dataset.g;
+      render();
+    } else if (u === 'closerules') {
+      if (e.target === t || t.tagName === 'BUTTON') {
+        app.ui.rules = null;
+        render();
       }
     } else if (u === 'closesel') {
       if (e.target === t || t.tagName === 'BUTTON') {
