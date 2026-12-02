@@ -1,7 +1,18 @@
 import { A, F, timer, chip, chips, board, waiting, hostBtn, title } from './common.js';
 import { esc, pick, shuffle, norm, tr, ranking } from '../util.js';
 import { CASUS_YER, KIM, DOGRULUK, CESARET, EMOJI } from '../data/words.js';
-import { BILGI, BLOF, SAYI } from '../data/questions.js';
+import { BILGI, BILGI_KAT, BLOF, SAYI } from '../data/questions.js';
+const KATS = {
+  Karışık: null,
+  Genel: 'genel',
+  Tarih: 'tarih',
+  Coğrafya: 'cografya',
+  Spor: 'spor',
+  Bilim: 'bilim',
+  Eğlence: 'eglence',
+  Ailemiz: 'aile',
+};
+const ZOR = { Hepsi: 0, Kolay: 1, Orta: 2, Zor: 3 };
 
 const zero = ps => Object.fromEntries(ps.map(p => [p, 0]));
 const isHost = (p, ctx) => p === ctx.S.host;
@@ -325,10 +336,26 @@ export const bilgi = {
   max: 8,
   badge: 'Ansiklopedi',
   desc: 'Soru herkese aynı anda gelir. Hızlı ve doğru olan kazanır.',
-  options: [roundsOpt(10, [5, 10, 15, 20]), { k: 'time', l: 'Süre (sn)', v: [10, 15, 20], d: 15 }],
+  options: [
+    { k: 'kat', l: 'Kategori', v: Object.keys(KATS), d: 'Karışık' },
+    { k: 'zor', l: 'Zorluk', v: Object.keys(ZOR), d: 'Hepsi' },
+    roundsOpt(10, [5, 10, 15, 20]),
+    { k: 'time', l: 'Süre (sn)', v: [10, 15, 20], d: 15 },
+  ],
   init(ctx, o) {
+    const aile = customs(ctx, 'bilgi').map(x => [x.q, x.a, x.w1, x.w2, x.w3, 1, 'aile']);
+    const all = [
+      ...aile,
+      ...BILGI.map(q => [...q, 1, 'genel']),
+      ...Object.entries(BILGI_KAT).flatMap(([k, list]) => list.map(q => [...q, k])),
+    ];
+    const k = KATS[o.kat || 'Karışık'],
+      z = ZOR[o.zor || 'Hepsi'];
+    let pool = all.filter(q => (!k || q[6] === k) && (!z || q[5] === z));
+    if (pool.length < 3) pool = all.filter(q => !k || q[6] === k);
+    if (pool.length < 3) pool = all;
     const qs = deck(
-      [...customs(ctx, 'bilgi').map(x => [x.q, x.a, x.w1, x.w2, x.w3].filter(Boolean)), ...BILGI],
+      pool.map(q => q.slice(0, 5)),
       o.rounds || 10,
     ).map(q => ({ q: q[0], a: q[1], o: shuffle(q.slice(1)) }));
     const g = { ps: ctx.ids(), qs, i: -1, time: o.time || 15, score: zero(ctx.ids()) };

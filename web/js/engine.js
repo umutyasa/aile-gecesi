@@ -103,6 +103,10 @@ export function newRoom(code, hostPid, fam) {
   };
 }
 
+export function removeBot(S) {
+  if (S.players.bot) { delete S.players.bot; S.order = S.order.filter(p => p !== 'bot'); delete S.tot.bot; }
+}
+
 export const activeIds = S => S.order.filter(p => S.players[p] && !S.players[p].spec);
 export const nameOf = (S, p) => S.players[p]?.name || '?';
 
@@ -126,6 +130,11 @@ function makeCtx(S, extra) {
 export function startGame(S, id, opts, extra) {
   const G = GAMES[id];
   if (!G) return;
+  removeBot(S);
+  if (G.cat === 'duel' && G.min === 1 && activeIds(S).length === 1) {
+    S.players.bot = { name: 'Bilgisayar', av: '🤖', color: '#8d99ae', bot: true, spec: false, joined: Date.now() };
+    S.order.push('bot');
+  }
   const ids = activeIds(S);
   if (ids.length < G.min) {
     S.banner = { text: `${G.name} için en az ${G.min} oyuncu gerekli`, em: '⚠️', at: Date.now() };
@@ -173,11 +182,12 @@ function endGame(S, scores, info, extra) {
   };
   if (S.night) S.night.played.push(S.gameId);
   S.phase = 'result';
+  const realPts = Object.fromEntries(Object.entries(pts).filter(([p]) => p !== 'bot'));
   (S._league ||= []).push({
     gameId: S.gameId,
-    pts,
-    winners,
-    names: Object.fromEntries(Object.keys(pts).map(p => [p, nameOf(S, p)])),
+    pts: realPts,
+    winners: winners.filter(p => p !== 'bot'),
+    names: Object.fromEntries(Object.keys(realPts).map(p => [p, nameOf(S, p)])),
     album: info.album || null,
     badge: G?.badge,
   });
@@ -246,6 +256,7 @@ export function apply(S, pid, a, extra = {}) {
       return;
     case 'lobby':
       if (isHost) {
+        removeBot(S);
         S.phase = 'lobby';
         S.g = null;
         S.night = null;
@@ -271,6 +282,7 @@ export function apply(S, pid, a, extra = {}) {
     }
     case 'next': {
       if (!isHost) return;
+      removeBot(S);
       if (S.night) {
         if (S.night.played.length >= S.night.count) {
           S.phase = 'nightEnd';

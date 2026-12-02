@@ -29,7 +29,7 @@ export function duel(def) {
   const M = {
     ...def,
     cat: 'duel',
-    min: 2,
+    min: def.bot ? 1 : 2,
     max: 8,
     init(ctx, opts) {
       const ps = shuffle(ctx.ids());
@@ -53,6 +53,15 @@ export function duel(def) {
       if (g.m.win) onWin(g, ctx);
     },
     tick(g, ctx) {
+      // bilgisayar rakip
+      if (g.m && !g.m.win && def.bot && g.m.p.includes('bot') && Date.now() - (g.botAt || 0) > 900) {
+        const a = def.bot(g.m, g.m.p.indexOf('bot'));
+        if (a) {
+          g.botAt = Date.now();
+          def.act2(g.m, 'bot', a, ctx);
+          if (g.m.win) onWin(g, ctx);
+        }
+      }
       if (g.m && !g.m.win && def.tick2) {
         def.tick2(g.m, ctx);
         if (g.m.win) onWin(g, ctx);

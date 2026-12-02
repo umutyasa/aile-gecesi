@@ -2,8 +2,9 @@ import { db } from './db.js';
 import { APP_VERSION } from './config.js';
 import { newRoom, apply, tick, activeIds, DEFAULT_CARDS, SURPRISES } from './engine.js';
 import { GAMES, CATS } from './games/index.js';
+import { META } from './games/meta.js';
 import { esc, uid, AVATARS, pick, fmtTime, monthKey, nameKey, sha, ranking, tr, RANK_PTS } from './util.js';
-import { play, effect, setSound, soundOn, SOUNDS, EFFECTS } from './sfx.js';
+import { play, effect, setSound, soundOn, SOUNDS, EFFECTS, music, musicOn, haptic } from './sfx.js';
 import { devPanel, devBind } from './dev.js';
 
 /* ───────── yerel durum ───────── */
@@ -143,7 +144,11 @@ function enterRoom(code, role, S0) {
     db.on(rp('state'), raw => {
       const s = parseState(raw);
       app.oldHost = !!raw && typeof raw !== 'string';
-      if (s?.ver && s.ver !== APP_VERSION && !sessionStorage.getItem('reloaded' + s.ver)) { sessionStorage.setItem('reloaded' + s.ver, '1'); location.reload(); return; }
+      if (s?.ver && s.ver !== APP_VERSION && !sessionStorage.getItem('reloaded' + s.ver)) {
+        sessionStorage.setItem('reloaded' + s.ver, '1');
+        location.reload();
+        return;
+      }
       if (!s) {
         if (app.screen === 'room') {
           toast('Oda kapandı');
@@ -477,11 +482,12 @@ const A_ = o => `data-a="${esc(JSON.stringify(o))}"`;
 const pchip = (S, p) => {
   const pl = S.players[p];
   if (!pl) return '';
-  return `<span class="chip ${pl.off ? 'off' : ''} ${pl.spec ? 'spec' : ''}" style="--c:${pl.color}">${pl.av} ${esc(pl.name)}${p === S.host ? ' 👑' : ''}${pl.spec ? ' 👀' : ''}</span>`;
+  const kick = app.isHost && p !== me.pid && p !== 'bot' ? `data-kick="${p}"` : '';
+  return `<span ${kick} class="chip ${pl.off ? 'off' : ''} ${pl.spec ? 'spec' : ''}" style="--c:${pl.color}">${pl.av} ${esc(pl.name)}${p === S.host ? ' 👑' : ''}${pl.spec ? ' 👀' : ''}</span>`;
 };
 
 function header(S) {
-  return `<header class="rh"><button class="ib" data-ui="leave" title="Çık">⬅</button><div class="code" data-ui="share">ODA <b>${app.code}</b></div><div class="spacer"></div>
+  return `<header class="rh"><button class="ib" data-ui="leave" title="Çık">⬅</button><div class="code" data-ui="share">ODA <b>${app.code}</b></div><div class="spacer"></div><button class="ib" data-ui="music" title="Müzik">${musicOn() ? '🎵' : '🔇'}</button>
     ${app.role === 'player' ? `<button class="ib" data-ui="react">😀</button><button class="ib" data-ui="chat">💬${app.ui.unread ? `<i class="badge">${app.ui.unread}</i>` : ''}</button>` : ''}${app.dev ? '<button class="ib dev" data-ui="devpanel">🛠️</button>' : ''}</header>
     <div class="players">${S.order.map(p => pchip(S, p)).join('')}</div>`;
 }
@@ -497,11 +503,12 @@ function lobby(S) {
   for (const [cat, label] of CATS) {
     const gs = Object.values(GAMES).filter(G => G.cat === cat);
     if (!gs.length) continue;
-    h += `<h3 class="cat">${label}</h3><div class="ggrid">${gs.map(G => `<button class="gcard ${n < G.min ? 'dis' : ''}" data-game="${G.id}"><span>${G.icon}</span><b>${G.name}</b><small>${G.min}${G.max > G.min ? '-' + G.max : ''} kişi</small></button>`).join('')}</div>`;
+    h += `<h3 class="cat">${label}</h3><div class="ggrid">${gs.map(G => `<button class="gcard ${n < G.min ? 'dis' : ''}" data-game="${G.id}" style="--gc:${META[G.id]?.c || '#555'}"><span>${G.icon}</span><b>${G.name}</b><small>${G.min}${G.max > G.min ? '-' + G.max : ''} kişi${META[G.id]?.m ? ` · ~${META[G.id].m} dk` : ''}</small>${G.cat === 'duel' && G.min === 1 ? '<em class="botb">🤖</em>' : ''}</button>`).join('')}</div>`;
   }
   if (sel) {
     const o = app.ui.opts;
-    h += `<div class="modal" data-ui="closesel"><div class="sheet"><div class="gtitle"><span>${sel.icon}</span> ${sel.name}</div><p>${esc(sel.desc)}</p>
+    h += `<div class="modal" data-ui="closesel"><div class="sheet"><div class="sheet-head" style="--gc:${META[sel.id]?.c || '#555'}"><span>${sel.icon}</span><div><b>${sel.name}</b><small>${sel.min}${sel.max > sel.min ? '-' + sel.max : ''} kişi${META[sel.id]?.m ? `, yaklaşık ${META[sel.id].m} dakika` : ''}</small></div></div>
+      <ul class="rules">${(META[sel.id]?.r || [sel.desc]).map(r => `<li>${esc(r)}</li>`).join('')}</ul>
       ${(sel.options || []).map(op => `<div class="opt"><label>${op.l}</label><div class="row wrap">${op.multi ? op.multi.map(x => `<button class="pill ${(o[op.k] || op.d).includes(x) ? 'on' : ''}" data-optm="${op.k}" data-v="${esc(x)}">${esc(x)}</button>`).join('') : op.v.map(x => `<button class="pill ${(o[op.k] ?? op.d) === x ? 'on' : ''}" data-opt="${op.k}" data-v="${esc(JSON.stringify(x))}">${x}</button>`).join('')}</div></div>`).join('')}
       ${n < sel.min ? `<div class="warn">En az ${sel.min} oyuncu gerekli (şu an ${n})</div>` : ''}
       ${app.isHost ? `<button class="btn big" data-ui="startsel" ${n < sel.min ? 'disabled' : ''}>▶ Başlat</button>` : `<button class="btn big" data-ui="suggest">🙋 Bunu oynayalım</button>`}<button class="btn ghost" data-ui="closesel">Kapat</button></div></div>`;
@@ -597,7 +604,9 @@ function roomView() {
     else body = lobby(S);
   } catch (e) {
     console.error(e);
-    body = app.oldHost ? `<div class="card warn">Odayı kuran kişinin uygulaması eski sürümde kaldı. Uygulamayı tamamen kapatıp yeniden açsın, sonra yeni oda kurun.</div>` : `<div class="card warn">Bir hata oldu: ${esc(e.message)}<br><button class="btn sm" onclick="location.reload()">🔄 Yenile</button></div>`;
+    body = app.oldHost
+      ? `<div class="card warn">Odayı kuran kişinin uygulaması eski sürümde kaldı. Uygulamayı tamamen kapatıp yeniden açsın, sonra yeni oda kurun.</div>`
+      : `<div class="card warn">Bir hata oldu: ${esc(e.message)}<br><button class="btn sm" onclick="location.reload()">🔄 Yenile</button></div>`;
   }
   const ban =
     S.banner && now() - S.banner.at < 6000
@@ -632,26 +641,74 @@ let logoTaps = 0,
 const TILE_C = ['var(--red)', 'var(--blue)', 'var(--black)', 'var(--yellow)'];
 const tiles = (w, o) =>
   `<div class="tiles" aria-hidden="true">${[...w].map((c, i) => `<b style="--c:${TILE_C[(i + o) % 4]};--i:${i + o}">${c}</b>`).join('')}</div>`;
+/* profil istatistikleri (cihazda) */
+const stats = () => LS('stats_' + me.pid, { games: 0, wins: 0, fav: {} });
+const level = st => {
+  const xp = st.games * 10 + st.wins * 25;
+  const lv = Math.floor(Math.sqrt(xp / 15)) + 1;
+  const cur = 15 * (lv - 1) ** 2,
+    nxt = 15 * lv ** 2;
+  return { lv, pct: Math.round(((xp - cur) / (nxt - cur)) * 100) };
+};
+const TITLES = ['Çaylak', 'Oyuncu', 'Usta', 'Şampiyon', 'Efsane', 'Aile Kralı'];
+function trackResult(S) {
+  const L = S.last;
+  if (!L || app.trackedAt === L.at || app.role !== 'player' || L.raw[me.pid] === undefined) return;
+  app.trackedAt = L.at;
+  const st = stats();
+  st.games++;
+  if (L.winners.includes(me.pid)) {
+    st.wins++;
+    haptic([60, 40, 120]);
+  }
+  st.fav[L.gameId] = (st.fav[L.gameId] || 0) + 1;
+  SV('stats_' + me.pid, st);
+}
+
+function onboarding() {
+  return `<div class="home onb">
+    <div class="logo" role="banner"><h1 class="sr">Aile Gecesi</h1>${tiles('AİLE', 0)}${tiles('GECESİ', 4)}</div>
+    <div class="card"><h3>Hoş geldin! Seni tanıyalım.</h3><p class="muted small">Oyunlarda bu ad ve avatarla görüneceksin. Sonra değiştirebilirsin.</p>
+      <input id="nm" value="${esc(me.name)}" placeholder="Adın" maxlength="16" autocomplete="off">
+      <div class="avgrid onb-av">${AVATARS.map(a => `<button data-av="${a}" class="${a === me.av ? 'on' : ''}">${a}</button>`).join('')}</div>
+      <button class="btn big" data-ui="onbdone">Başlayalım</button></div>
+  </div>`;
+}
+
 function home() {
+  if (app.ui.onb) return onboarding();
   const last = LS('lastRoom', null);
+  const st = stats(),
+    L = level(st);
+  const fav = Object.entries(st.fav).sort((a, b) => b[1] - a[1])[0]?.[0];
   return `<div class="home">
-    <div class="logo" data-ui="logo" role="banner"><h1 class="sr">Aile Gecesi</h1>${tiles('AİLE', 0)}${tiles('GECESİ', 4)}<p>Herkes kendi telefonundan, aynı masada</p></div>
-    <div class="card prof"><button class="avbtn" data-ui="avs">${me.av}</button><input id="nm" value="${esc(me.name)}" placeholder="Adın" maxlength="16" autocomplete="off"></div>
-    ${app.ui.avs ? `<div class="avgrid">${AVATARS.map(a => `<button data-av="${a}">${a}</button>`).join('')}</div>` : ''}
+    <div class="logo" data-ui="logo" role="banner"><h1 class="sr">Aile Gecesi</h1>${tiles('AİLE', 0)}${tiles('GECESİ', 4)}</div>
+    <div class="card prof2" data-ui="editprof"><div class="pav">${me.av}</div><div class="pinfo"><b>${esc(me.name)}</b><small>Seviye ${L.lv}: ${TITLES[Math.min(TITLES.length - 1, Math.floor((L.lv - 1) / 3))]}</small><div class="xp"><i style="width:${L.pct}%"></i></div><small class="muted">${st.games} oyun, ${st.wins} galibiyet${fav && GAMES[fav] ? `, en çok ${GAMES[fav].icon} ${GAMES[fav].name}` : ''}</small></div><span class="edit">✎</span></div>
     <button class="btn big" data-ui="create">🏠 Oda kur</button>
     <form class="row joinf" data-join><input name="c" inputmode="numeric" maxlength="4" placeholder="Oda kodu" autocomplete="off" value="${esc(new URLSearchParams(location.search).get('oda') || '')}"><button class="btn">Katıl</button></form>
     ${last && Date.now() - last.at < 36e5 * 6 ? `<button class="btn ghost" data-rejoin="${last.code}">↩ ${last.code} odasına geri dön</button>` : ''}
-    <div class="grid2"><button class="btn ghost" data-ui="screen">📺 Ortak ekran ol</button><button class="btn ghost" data-ui="family">🏆 Aile ligi</button></div>
-    <button class="btn ghost sm" data-ui="settings">⚙️ Ayarlar</button>
-    ${db.local ? '<div class="small muted center">Test modu: çevrimiçi sunucu ayarlanmadı, sadece bu cihazdaki sekmeler arasında çalışır.</div>' : ''}
+    <div class="grid2"><button class="btn ghost" data-ui="family">🏆 Aile ligi</button><button class="btn ghost" data-ui="screen">📺 Ortak ekran</button></div>
+    <div class="grid2"><button class="btn ghost sm" data-ui="howto">❓ Nasıl oynanır</button><button class="btn ghost sm" data-ui="settings">⚙️ Ayarlar</button></div>
+    ${db.local ? '<div class="small muted center">Test modu: sadece bu cihazdaki sekmeler arasında çalışır.</div>' : ''}
     <div id="upd"></div>
   </div>`;
+}
+
+function howto() {
+  return `<div class="pagehead"><button class="ib" data-ui="home">⬅</button><h2>Nasıl oynanır</h2></div>
+  <div class="card"><ol class="steps"><li>Bir kişi <b>Oda kur</b>'a basar, 4 haneli kod çıkar.</li><li>Diğerleri kendi telefonundan kodu girip <b>Katıl</b>'a basar.</li><li>Odayı kuran oyunu seçer ya da <b>Oyun Gecesi</b> ile çarkı çevirir.</li><li>Televizyon ya da tablet varsa <b>Ortak ekran</b> olarak açın, herkes oradan da izlesin.</li></ol></div>
+  ${CATS.map(([cat, label]) => {
+    const gs = Object.values(GAMES).filter(G => G.cat === cat);
+    return gs.length
+      ? `<h3 class="cat">${label}</h3>${gs.map(G => `<details class="card rule" style="--gc:${META[G.id]?.c || '#555'}"><summary>${G.icon} ${G.name}</summary><ul>${(META[G.id]?.r || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>`).join('')}`
+      : '';
+  }).join('')}`;
 }
 
 function settings() {
   return `<div class="pagehead"><button class="ib" data-ui="home">⬅</button><h2>⚙️ Ayarlar</h2></div>
   <div class="card"><label>Aile kodu <small class="muted">(lig ve sorular bu koda kaydedilir, tüm aile aynı kodu kullanmalı)</small></label><input id="famIn" value="${esc(app.fam)}" maxlength="20"><button class="btn sm" data-ui="savefam">Kaydet</button></div>
-  <div class="card row"><label><input type="checkbox" data-ui-sound ${soundOn() ? 'checked' : ''}> Ses efektleri</label></div>
+  <div class="card"><label class="row"><input type="checkbox" data-ui-sound ${soundOn() ? 'checked' : ''} style="width:auto"> Ses efektleri</label><label class="row"><input type="checkbox" data-ui-music ${musicOn() ? 'checked' : ''} style="width:auto"> Arka plan müziği</label><label class="row"><input type="checkbox" data-ui-vib ${LS('vib', true) ? 'checked' : ''} style="width:auto"> Titreşim</label></div>
   <div class="card small muted">Sürüm ${APP_VERSION}${window.AndroidApp ? ' · APK ' + (window.AndroidApp.version?.() || '') : ''}</div>`;
 }
 
@@ -757,6 +814,61 @@ function family() {
   return h;
 }
 
+/* geçiş anları: geri sayım, sıra sende, sonuç kaydı */
+function whoseTurn(S) {
+  const g = S.g,
+    id = S.gameId;
+  if (!g) return null;
+  if (g.m?.p) return g.m.win || g.m.t === undefined ? null : g.m.p[g.m.t];
+  if (g.tabs) {
+    const t = g.tabs.find(t => t.ps.includes(me.pid));
+    if (!t || t.done || t.phase === 'over') return null;
+    return t.phase === 'bid' ? t.ps[t.bi] : t.phase === 'koz' ? t.bidder : t.ps[t.ti];
+  }
+  if (id === 'zincir') return g.turnP;
+  if (id === 'ciz') return g.phase === 'choose' ? g.drawer : null;
+  if (['emlak', 'sonkart', 'papaz', 'yalanci'].includes(id)) return g.phase === 'over' ? null : g.ps[g.ti];
+  return null;
+}
+function moments() {
+  const S = app.S;
+  if (app.screen !== 'room' || !S) return;
+  if (S.phase === 'game' && S.g?.startAt && S.g.startAt !== app.lastStart) {
+    const fresh = !app.lastStart || Math.abs(now() - S.g.startAt) < 5000;
+    app.lastStart = S.g.startAt;
+    if (fresh) countdown(GAMES[S.gameId]);
+  }
+  const tp = S.phase === 'game' && app.role === 'player' ? whoseTurn(S) : null;
+  if (tp === me.pid && app.prevTurn !== me.pid) {
+    turnPing();
+  }
+  app.prevTurn = tp;
+  if (S.phase === 'result') trackResult(S);
+  const pk = S.phase + (S.gameId || '');
+  app.phaseChanged = pk !== app.lastPhaseKey;
+  app.lastPhaseKey = pk;
+}
+function countdown(G) {
+  const L = document.getElementById('fx');
+  if (!L || !G) return;
+  const d = document.createElement('div');
+  d.className = 'cd';
+  d.innerHTML = `<div class="cd-game"><span>${G.icon}</span>${esc(G.name)}</div>${['3', '2', '1', 'BAŞLA!'].map((x, i) => `<b style="animation-delay:${i * 0.7}s">${x}</b>`).join('')}`;
+  L.appendChild(d);
+  [0, 700, 1400].forEach(t => setTimeout(() => play('tick'), t));
+  setTimeout(() => play('start'), 2100);
+  setTimeout(() => d.remove(), 3000);
+}
+function turnPing() {
+  play('turn');
+  haptic(80);
+  const d = document.createElement('div');
+  d.className = 'turnping';
+  d.textContent = 'Sıra sende!';
+  document.getElementById('fx')?.appendChild(d);
+  setTimeout(() => d.remove(), 1800);
+}
+
 /* ───────── çizim (render) ───────── */
 let rq = false;
 export function render() {
@@ -786,9 +898,12 @@ function draw() {
   if (app.screen === 'room') html = roomView();
   else if (app.screen === 'family') html = family();
   else if (app.screen === 'settings') html = settings();
+  else if (app.screen === 'howto') html = howto();
   else if (app.screen === 'dev') html = devPanel(app, null);
   else html = home();
+  moments();
   root.innerHTML = html;
+  if (app.phaseChanged) root.querySelector('main.room')?.classList.add('enter');
   document.body.dataset.game = app.screen === 'room' && app.S?.phase === 'game' ? app.S.gameId : '';
   root.querySelectorAll('[data-persist]').forEach(n => {
     const old = persist[n.dataset.persist];
@@ -886,6 +1001,8 @@ function bind() {
       me.av = t.dataset.av;
       SV(ME_KEY, me);
       app.ui.avs = false;
+      const nmv = document.querySelector('#nm')?.value;
+      if (nmv !== undefined) me.name = nmv.trim().slice(0, 16) || me.name;
       render();
       return;
     }
@@ -925,9 +1042,29 @@ function bind() {
       loadFam('kart');
       return;
     }
+    if (t.dataset.kick) {
+      const pl = app.S?.players?.[t.dataset.kick];
+      if (pl && confirm(`${pl.name} odadan çıkarılsın mı?`)) send({ t: 'kick', pid: t.dataset.kick });
+      return;
+    }
     const u = t.dataset.ui;
     if (!u) return;
-    if (u === 'create') createRoom();
+    if (u === 'onbdone') {
+      if (saveProfile()) {
+        app.ui.onb = false;
+        play('tada');
+        render();
+      }
+    } else if (u === 'editprof') {
+      app.ui.onb = true;
+      render();
+    } else if (u === 'howto') {
+      app.screen = 'howto';
+      render();
+    } else if (u === 'music') {
+      music(!musicOn());
+      render();
+    } else if (u === 'create') createRoom();
     else if (u === 'screen') {
       const c = prompt('Ortak ekran için oda kodu');
       if (c) joinRoom(c, 'screen');
@@ -1002,6 +1139,8 @@ function bind() {
     const t = e.target;
     if (t.matches('[data-ui-night]')) app.ui.nightN = +t.value;
     if (t.matches('[data-ui-sound]')) setSound(t.checked);
+    if (t.matches('[data-ui-music]')) music(t.checked);
+    if (t.matches('[data-ui-vib]')) SV('vib', t.checked);
     if (t.matches('[data-ui-spec]')) send({ t: 'spec', v: t.checked });
     if (t.matches('[data-ui-month]')) {
       app.ui.month = t.value;
@@ -1093,6 +1232,14 @@ async function checkUpdate() {
 }
 
 /* ───────── başlat ───────── */
+if (!me.name) app.ui.onb = true;
+addEventListener(
+  'pointerdown',
+  () => {
+    if (musicOn()) music(true);
+  },
+  { once: true },
+);
 bind();
 render();
 const qOda = new URLSearchParams(location.search).get('oda');

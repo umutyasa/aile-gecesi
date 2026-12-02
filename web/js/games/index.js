@@ -1,5 +1,5 @@
 import { ish } from './ish.js';
-import { casus, kim, blof, bilgi, sayi, emoji, dc, refleks, patates } from './party.js';
+import { casus, kim, blof, bilgi, sayi, emoji, refleks, patates } from './party.js';
 import { ciz } from './draw.js';
 import { adam, zincir, avi, tabu, sinema } from './word.js';
 import { tombala } from './tombala.js';
@@ -9,6 +9,7 @@ import { emlak } from './emlak.js';
 import { kizma } from './kizma.js';
 import { pisti, batak } from './cards.js';
 import { okey } from './okey.js';
+import { sonkart, papaz, yalanci, otuzbir } from './cards2.js';
 import { A, F, board, title } from './common.js';
 import { esc } from '../util.js';
 
@@ -59,7 +60,6 @@ const LIST = [
   sayi,
   refleks,
   patates,
-  dc,
   adam,
   zincir,
   avi,
@@ -76,6 +76,10 @@ const LIST = [
   pisti,
   batak,
   okey,
+  sonkart,
+  papaz,
+  yalanci,
+  otuzbir,
   yazboz,
 ];
 export const GAMES = Object.fromEntries(LIST.map(g => [g.id, g]));

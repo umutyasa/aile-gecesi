@@ -17,6 +17,7 @@ const L3 = [
 ];
 export const xox = duel({
   id: 'xox',
+  bot: (m, me) => BOT.xox(m, me),
   name: 'XOX',
   icon: '❌',
   badge: 'XOX Ustası',
@@ -44,6 +45,7 @@ export const xox = duel({
 /* ───────── DÖRT TAŞ ───────── */
 export const dort = duel({
   id: 'dort',
+  bot: (m, me) => BOT.dort(m, me),
   name: 'Dört Taş',
   icon: '🔴',
   badge: 'Dört Taş Ustası',
@@ -113,6 +115,7 @@ const TKM = { t: '✊', k: '✋', m: '✌️' },
   BEATS = { t: 'm', k: 't', m: 'k' };
 export const tkm = duel({
   id: 'tkm',
+  bot: (m, me) => BOT.tkm(m, me),
   name: 'Taş Kağıt Makas',
   icon: '✊',
   badge: 'Makas Eli',
@@ -158,6 +161,7 @@ export const tkm = duel({
 const MEM = ['🍎', '🐶', '🚗', '⚽', '🌙', '🎈', '🍕', '🦋', '🎸', '🐢', '🍉', '🚀'];
 export const hafiza = duel({
   id: 'hafiza',
+  bot: (m, me) => BOT.hafiza(m, me),
   name: 'Hafıza',
   icon: '🃏',
   badge: 'Fil Hafızası',
@@ -243,6 +247,7 @@ const sunkAll = (occ, shots) => occ.every((s, i) => s < 0 || shots[i]);
 const shipSunk = (occ, shots, si) => occ.every((s, i) => s !== si || shots[i]);
 export const amiral = duel({
   id: 'amiral',
+  bot: (m, me) => BOT.amiral(m, me),
   name: 'Amiral Battı',
   icon: '🚢',
   badge: 'Amiral',
@@ -409,6 +414,7 @@ function legal(b, s, only = null) {
 }
 export const dama = duel({
   id: 'dama',
+  bot: (m, me) => BOT.dama(m, me),
   name: 'Dama',
   icon: '⚫',
   badge: 'Dama Ustası',
@@ -496,3 +502,143 @@ export const dama = duel({
     if (forced.length === 1 && mv[0]?.ov !== undefined) el.querySelector(`[data-i="${forced[0]}"]`)?.click();
   },
 });
+
+/* ───────── BİLGİSAYAR RAKİPLER ───────── */
+const winLine = (b, v) => L3.find(l => l.every(i => b[i] === v));
+function minimax(b, me, turn) {
+  const w1 = winLine(b, me + 1),
+    w2 = winLine(b, 2 - me);
+  if (w1) return 10;
+  if (w2) return -10;
+  if (b.every(Boolean)) return 0;
+  let best = turn === me ? -99 : 99;
+  for (let i = 0; i < 9; i++)
+    if (!b[i]) {
+      b[i] = turn + 1;
+      const v = minimax(b, me, 1 - turn);
+      b[i] = 0;
+      best = turn === me ? Math.max(best, v) : Math.min(best, v);
+    }
+  return best;
+}
+function c4Drop(b, c) {
+  for (let r = 5; r >= 0; r--) if (!b[r * 7 + c]) return r * 7 + c;
+  return -1;
+}
+function c4Wins(b, i, v) {
+  const R = Math.floor(i / 7),
+    C = i % 7;
+  return [
+    [0, 1],
+    [1, 0],
+    [1, 1],
+    [1, -1],
+  ].some(([dr, dc]) => {
+    let n = 1;
+    for (const s of [1, -1]) {
+      let r = R + dr * s,
+        c = C + dc * s;
+      while (r >= 0 && r < 6 && c >= 0 && c < 7 && b[r * 7 + c] === v) {
+        n++;
+        r += dr * s;
+        c += dc * s;
+      }
+    }
+    return n >= 4;
+  });
+}
+const BOT = {
+  xox(m, me) {
+    if (m.t !== me) return null;
+    const free = m.b.map((x, i) => (x ? -1 : i)).filter(i => i >= 0);
+    if (Math.random() < 0.2) return { x: 'mv', i: free[Math.floor(Math.random() * free.length)] };
+    let best = -99,
+      pick = free[0];
+    for (const i of shuffle(free)) {
+      m.b[i] = me + 1;
+      const v = minimax(m.b, me, 1 - me);
+      m.b[i] = 0;
+      if (v > best) {
+        best = v;
+        pick = i;
+      }
+    }
+    return { x: 'mv', i: pick };
+  },
+  dort(m, me) {
+    if (m.t !== me) return null;
+    const cols = range(7).filter(c => c4Drop(m.b, c) >= 0),
+      my = me + 1,
+      op = 2 - me;
+    for (const c of cols) {
+      const i = c4Drop(m.b, c);
+      if (c4Wins(m.b, i, my)) return { x: 'mv', c };
+    }
+    for (const c of cols) {
+      const i = c4Drop(m.b, c);
+      if (c4Wins(m.b, i, op)) return { x: 'mv', c };
+    }
+    const safe = cols.filter(c => {
+      const i = c4Drop(m.b, c);
+      m.b[i] = my;
+      const above = c4Drop(m.b, c);
+      const bad = above >= 0 && c4Wins(m.b, above, op);
+      m.b[i] = 0;
+      return !bad;
+    });
+    const pool = safe.length ? safe : cols;
+    return { x: 'mv', c: pool.sort((a, b) => Math.abs(3 - a) - Math.abs(3 - b) + (Math.random() - 0.5) * 2)[0] };
+  },
+  tkm(m) {
+    return !m.ch.bot && !m.rev ? { x: 'ch', c: ['t', 'k', 'm'][Math.floor(Math.random() * 3)] } : null;
+  },
+  hafiza(m, me) {
+    if (m.t !== me || m.hide || m.win) return null;
+    const seen = (m.seen ||= {});
+    m.open.forEach(i => (seen[i] = m.cards[i]));
+    const closed = range(16).filter(i => m.got[i] === undefined && !m.open.includes(i));
+    const known = closed.filter(i => seen[i] && Math.random() < 0.75);
+    if (m.open.length === 1) {
+      const want = m.cards[m.open[0]];
+      const hit = known.find(i => seen[i] === want);
+      return { x: 'flip', i: hit ?? closed[Math.floor(Math.random() * closed.length)] };
+    }
+    for (const i of known) for (const j of known) if (i < j && seen[i] === seen[j]) return { x: 'flip', i };
+    const unknown = closed.filter(i => !seen[i]);
+    const pool = unknown.length ? unknown : closed;
+    return { x: 'flip', i: pool[Math.floor(Math.random() * pool.length)] };
+  },
+  amiral(m, me) {
+    if (!m.ready[me]) return { x: 'ready' };
+    if (!(m.ready[0] && m.ready[1]) || m.t !== me) return null;
+    const op = 1 - me,
+      s = m.shots[op];
+    const hits = range(N * N).filter(i => s[i] && m.occ[op][i] >= 0 && !shipSunk(m.occ[op], s, m.occ[op][i]));
+    const cand = [];
+    for (const h of hits) {
+      const r = Math.floor(h / N),
+        c = h % N;
+      for (const [dr, dc] of [
+        [0, 1],
+        [1, 0],
+        [0, -1],
+        [-1, 0],
+      ]) {
+        const rr = r + dr,
+          cc = c + dc;
+        if (rr >= 0 && rr < N && cc >= 0 && cc < N && !s[rr * N + cc]) cand.push(rr * N + cc);
+      }
+    }
+    const free = range(N * N).filter(i => !s[i] && (Math.floor(i / N) + i) % 2 === 0);
+    const pool = cand.length ? cand : free.length ? free : range(N * N).filter(i => !s[i]);
+    return { x: 'fire', i: pool[Math.floor(Math.random() * pool.length)] };
+  },
+  dama(m, me) {
+    if (m.t !== me) return null;
+    const mv = legal(m.b, me, m.chain);
+    if (!mv.length) return null;
+    const promo = mv.filter(x => (me === 0 && Math.floor(x.to / 8) === 0) || (me === 1 && Math.floor(x.to / 8) === 7));
+    const pick = (promo.length ? promo : mv)[Math.floor(Math.random() * (promo.length || mv.length))];
+    return { x: 'mv', f: pick.f, to: pick.to };
+  },
+};

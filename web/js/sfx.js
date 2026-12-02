@@ -117,6 +117,47 @@ const S = {
   },
   osuruk: () => tone(110, 0.5, 'sawtooth', 0.2, 0, -50),
 };
+S.turn = () => {
+  tone(660, 0.12, 'triangle', 0.2);
+  tone(990, 0.18, 'triangle', 0.18, 0.1);
+};
+
+/* arka plan müziği: sakin, döngüsel bir akor dizisi (sentez) */
+let mOn = localStorage.getItem('muzik') === '1',
+  mTimer = null,
+  mStep = 0;
+const PROG = [
+  [261.6, 329.6, 392],
+  [220, 261.6, 329.6],
+  [174.6, 220, 261.6],
+  [196, 246.9, 293.7],
+];
+const MEL = [523.3, 587.3, 659.3, 784, 659.3, 587.3, 523.3, 440];
+function mtick() {
+  if (!on) return;
+  const ch = PROG[Math.floor(mStep / 8) % 4];
+  if (mStep % 8 === 0) ch.forEach(f => tone(f / 2, 2.6, 'sine', 0.035));
+  if (mStep % 2 === 0) tone(ch[(mStep / 2) % 3], 0.35, 'triangle', 0.03);
+  if (mStep % 4 === 1 && Math.random() < 0.6) tone(MEL[Math.floor(Math.random() * MEL.length)], 0.4, 'sine', 0.025);
+  mStep++;
+}
+export const musicOn = () => mOn;
+export function music(v) {
+  mOn = v;
+  localStorage.setItem('muzik', v ? '1' : '0');
+  clearInterval(mTimer);
+  mTimer = null;
+  if (v) {
+    try {
+      ctx().resume?.();
+    } catch {}
+    mTimer = setInterval(mtick, 330);
+  }
+}
+export function haptic(p) {
+  if (localStorage.getItem('vib') !== 'false') navigator.vibrate?.(p);
+}
+
 export const SOUNDS = {
   alkis: '👏 Alkış',
   korna: '📯 Korna',

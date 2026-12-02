@@ -2274,3 +2274,349 @@ body[data-game='ish'] .ish-form span {
   color: var(--tx);
   font-weight: 600;
 }
+/* Son Kart */
+.uno {
+  width: 50px;
+  height: 74px;
+  border-radius: 9px;
+  background: var(--u);
+  border: 3px solid #fff;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 6px #0006;
+  margin: 2px;
+  flex: none;
+  position: relative;
+  overflow: hidden;
+}
+.uno::before {
+  content: '';
+  position: absolute;
+  inset: 8px 4px;
+  border-radius: 50%;
+  background: #ffffff2e;
+  transform: rotate(-30deg);
+}
+.uno b {
+  font-size: 1.35rem;
+  font-weight: 900;
+  text-shadow: 0 2px 0 #0006;
+  position: relative;
+}
+.uno.wild {
+  background: conic-gradient(#e53935 0 25%, #fbc02d 0 50%, #43a047 0 75%, #1e88e5 0);
+}
+.uno.top {
+  width: 78px;
+  height: 114px;
+}
+.uno.top b {
+  font-size: 2rem;
+}
+.uno[disabled] {
+  opacity: 0.55;
+}
+.uno.top[disabled] {
+  opacity: 1;
+}
+.uno.can {
+  transform: translateY(-6px);
+  box-shadow:
+    0 0 0 3px var(--ivory),
+    0 6px 10px #0007;
+}
+.uno-table {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 12px 0;
+}
+.uno-col {
+  background: var(--u);
+  color: #fff;
+  border-radius: 8px;
+  padding: 2px 8px;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.uno-dir {
+  font-size: 2rem;
+}
+.uno-hand {
+  gap: 0;
+}
+.uno-hand .uno {
+  margin: 2px -6px;
+}
+.pc-card.backside {
+  background: repeating-linear-gradient(45deg, #c2306b, #c2306b 4px, #8e1f4f 4px, #8e1f4f 8px);
+  color: #fff;
+  font-size: 1.4rem;
+}
+.pc-card.king {
+  box-shadow: 0 0 0 3px var(--red);
+}
+.pc-card.sel {
+  transform: translateY(-10px);
+  box-shadow: 0 0 0 3px var(--yellow);
+}
+/* profil, tanıtım, kurallar */
+.onb .card h3 {
+  margin-top: 0;
+}
+.onb-av {
+  margin: 10px 0;
+  background: none;
+  padding: 0;
+}
+.onb-av button.on {
+  background: var(--ivory);
+  transform: scale(1.1);
+}
+.prof2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.pav {
+  font-size: 2.6rem;
+  width: 66px;
+  height: 66px;
+  border-radius: 16px;
+  background: var(--ivory);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 0 var(--ivory-sh);
+  flex: none;
+}
+.pinfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pinfo b {
+  font-size: 1.2rem;
+}
+.xp {
+  height: 8px;
+  background: #0004;
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 4px 0;
+}
+.xp i {
+  display: block;
+  height: 100%;
+  background: var(--yellow);
+  border-radius: 6px;
+}
+.prof2 .edit {
+  opacity: 0.6;
+}
+.steps {
+  padding-left: 22px;
+  margin: 0;
+}
+.steps li {
+  margin: 6px 0;
+}
+.rule {
+  border-left: 6px solid var(--gc);
+}
+.rule ul,
+.rules {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+.rules li,
+.rule li {
+  margin: 5px 0;
+}
+.gcard {
+  position: relative;
+  border-top: 5px solid var(--gc);
+}
+.botb {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-style: normal;
+  font-size: 0.9rem;
+}
+.sheet-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: var(--gc);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 6px;
+}
+.sheet-head span {
+  font-size: 2.6rem;
+}
+.sheet-head b {
+  font-size: 1.35rem;
+  display: block;
+}
+.sheet-head small {
+  opacity: 0.9;
+}
+.chip[data-kick] {
+  cursor: pointer;
+}
+/* geri sayım ve sıra uyarısı */
+.cd {
+  position: fixed;
+  inset: 0;
+  background: #000b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  animation: cdout 3s forwards;
+}
+.cd-game {
+  position: absolute;
+  top: 18%;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--ivory);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.cd-game span {
+  font-size: 3.4rem;
+}
+.cd b {
+  position: absolute;
+  top: 50%;
+  font-size: 7rem;
+  font-weight: 900;
+  color: var(--ivory);
+  text-shadow: 0 8px 0 #0008;
+  opacity: 0;
+  animation: cdn 0.7s both;
+}
+.cd b:last-child {
+  font-size: 4.4rem;
+  color: var(--yellow);
+}
+@keyframes cdn {
+  0% {
+    transform: translateY(-10%) scale(2.2);
+    opacity: 0;
+  }
+  25% {
+    transform: translateY(-10%) scale(1);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-10%) scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes cdout {
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.turnping {
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--ivory);
+  color: var(--black);
+  font-size: 2rem;
+  font-weight: 900;
+  padding: 14px 28px;
+  border-radius: 16px;
+  box-shadow:
+    0 8px 0 var(--ivory-sh),
+    0 20px 40px #0008;
+  animation: ping 1.8s both;
+}
+@keyframes ping {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0;
+  }
+  15% {
+    transform: translate(-50%, -50%) scale(1.1);
+    opacity: 1;
+  }
+  25% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -70%);
+  }
+}
+main.room.enter {
+  animation: enter 0.35s ease-out;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+/* kürsü sırayla */
+.podium .pd {
+  animation: rise2 0.5s both;
+}
+.podium .pd.p2 {
+  animation-delay: 0.3s;
+}
+.podium .pd.p1 {
+  animation-delay: 0.9s;
+}
+.podium .pd.p0 {
+  animation-delay: 1.6s;
+}
+@keyframes rise2 {
+  from {
+    transform: translateY(60px);
+    opacity: 0;
+  }
+}
+.dice.roll {
+  animation: dice 0.5s 2;
+}
+@keyframes dice {
+  25% {
+    transform: rotate(90deg) scale(1.2);
+  }
+  50% {
+    transform: rotate(180deg);
+  }
+  75% {
+    transform: rotate(270deg) scale(1.2);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+.pc-card[disabled]{opacity:1}.pc-card.dim{opacity:.4}.tile[disabled]{opacity:1}
+.uno-hand{gap:4px}.uno-hand .uno{margin:2px}.uno[disabled]:not(.top){opacity:.6;filter:saturate(.7)}
+.cd b{top:46%}

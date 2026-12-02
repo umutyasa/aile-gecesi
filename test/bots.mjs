@@ -73,6 +73,7 @@ function botMoves(G, S, me) {
       out.push({ t: 'g', x: 'disc', c: rnd(r) });
     }
   }
+  if (G.id === 'yalanci' && g.ps[g.ti] === me && !g.reveal) out.push({ t: 'g', x: 'play', cs: [g.hands[me][0]] });
   if (G.id === 'avi' && g.phase === 'play') {
     const w = g.grid.slice(0, 3).join('');
     out.push({ t: 'g', x: 'w', w });

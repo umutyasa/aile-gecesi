@@ -12,9 +12,9 @@ async def main():
             pg.on('console', lambda m, n=name: errs.append(f'{n}: {m.text}') if m.type=='error' else None)
             pg.on('pageerror', lambda e, n=name: errs.append(f'{n} PAGEERR: {e}'))
             if i==0:
-                await pg.goto(URL); await pg.evaluate("localStorage.clear()")
-            await pg.goto(URL+f'?tab={i}'); await pg.wait_for_timeout(500)
-            await pg.fill('#nm', name)
+                await pg.goto(URL+'?yerel', wait_until='domcontentloaded'); await pg.evaluate("localStorage.clear()")
+            await pg.goto(URL+f'?yerel&tab={i}', wait_until='domcontentloaded'); await pg.wait_for_timeout(700)
+            await pg.fill('#nm', name); await pg.screenshot(path='/tmp/shots/onb.png') if i==0 else None; await pg.click('[data-ui=onbdone]'); await pg.wait_for_timeout(300)
         await pages[0].screenshot(path='/tmp/shots/home.png')
         await pages[0].click('[data-ui=create]'); await pages[0].wait_for_timeout(800)
         code = await pages[0].evaluate("window.__app.code")
@@ -45,8 +45,8 @@ async def main():
         # abort -> start emlak
         await pages[0].evaluate("import('./js/app.js').then(m=>m.send({t:'start',game:'emlak',opts:{}}))"); await pages[0].wait_for_timeout(1000)
         await pages[0].screenshot(path='/tmp/shots/emlak.png', full_page=True)
-        for gid in ['ciz','tombala','okey','kizma','batak','dama','casus','bilgi']:
-            await pages[0].evaluate(f"import('./js/app.js').then(m=>m.send({{t:'start',game:'{gid}',opts:{{}}}}))"); await pages[0].wait_for_timeout(1200)
+        for gid in ['sonkart','papaz','yalanci','otuzbir','tombala','okey','casus','bilgi']:
+            await pages[0].evaluate(f"import('./js/app.js').then(m=>m.send({{t:'start',game:'{gid}',opts:{{}}}}))"); await pages[0].wait_for_timeout(3600)
             await pages[1].screenshot(path=f'/tmp/shots/{gid}.png', full_page=True)
         print('\n'.join(errs) or 'no errors')
         await b.close()
