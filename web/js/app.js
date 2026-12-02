@@ -6,6 +6,7 @@ import { META } from './games/meta.js';
 import { gicon, ui } from './icons.js';
 import { XRAY } from './games/devtools.js';
 import { morphHTML } from './morph.js';
+import { voiceJoin, voiceLeave, voiceMute, voiceState } from './voice.js';
 import { esc, uid, AVATARS, pick, fmtTime, monthKey, nameKey, sha, ranking, tr, RANK_PTS } from './util.js';
 import { play, effect, setSound, soundOn, SOUNDS, EFFECTS, music, musicOn, haptic } from './sfx.js';
 import { devPanel, devBind } from './dev.js';
@@ -493,6 +494,7 @@ function checkSchedule() {
 }
 
 export function leave(silent) {
+  voiceLeave();
   if (app.code && app.role === 'player') {
     db.remove(rp(`presence/${me.pid}`));
     if (app.isHost && app.S) {
@@ -542,12 +544,12 @@ const pchip = (S, p) => {
   const pl = S.players[p];
   if (!pl) return '';
   const kick = app.isHost && p !== me.pid && p !== 'bot' ? `data-kick="${p}"` : '';
-  return `<span data-k="${p}" ${kick} class="chip ${pl.off ? 'off' : ''} ${pl.spec ? 'spec' : ''}" style="--c:${pl.color}">${pl.av} ${esc(pl.name)}${p === S.host ? ' 👑' : ''}${pl.spec ? ' 👀' : ''}</span>`;
+  return `<span data-k="${p}" ${kick} class="chip ${pl.off ? 'off' : ''} ${pl.spec ? 'spec' : ''}" style="--c:${pl.color}">${pl.av} ${esc(pl.name)}${voiceState().members[p] ? (voiceState().members[p].m ? ' 🔇' : ' 🎙️') : ''}${p === S.host ? ' 👑' : ''}${pl.spec ? ' 👀' : ''}</span>`;
 };
 
 function header(S) {
-  return `<header class="rh"><button class="ib" data-ui="leave" title="Odadan çık" aria-label="Odadan çık">${ui('back')}</button><div class="code" data-ui="share" title="Oda bağlantısını paylaş"><small>ODA</small> <b>${app.code}</b>${ui('share')}</div><div class="spacer"></div><button class="ib" data-ui="music" title="Müzik" aria-label="Müzik">${ui(musicOn() ? 'music' : 'mute')}</button>
-    ${app.role === 'player' ? `<button class="ib" data-ui="react" aria-label="Tepki gönder">${ui('smile')}</button><button class="ib" data-ui="chat" aria-label="Sohbet">${ui('chat')}${app.ui.unread ? `<i class="badge">${app.ui.unread}</i>` : ''}</button>` : ''}${app.dev ? '<button class="ib dev" data-ui="devpanel">🛠️</button>' : ''}</header>
+  return `<header class="rh"><button class="ib" data-ui="leave" title="Odadan çık" aria-label="Odadan çık">${ui('back')}</button><div class="code" data-ui="share" title="Oda bağlantısını paylaş"><small>ODA</small> <b>${app.code}</b>${ui('share')}</div><div class="spacer"></div>
+    ${app.role === 'player' ? `${voiceState().on ? `<button class="ib ${voiceState().muted ? '' : 'live'}" data-ui="mic" aria-label="Mikrofon">${ui(voiceState().muted ? 'micoff' : 'mic')}</button>` : ''}<button class="ib ${voiceState().on ? 'von' : ''}" data-ui="voice" aria-label="Sesli sohbet" title="${voiceState().on ? 'Sesli sohbetten çık' : 'Sesli sohbete katıl'}">${ui('headset')}</button><button class="ib" data-ui="react" aria-label="Tepki gönder">${ui('smile')}</button><button class="ib" data-ui="chat" aria-label="Sohbet">${ui('chat')}${app.ui.unread ? `<i class="badge">${app.ui.unread}</i>` : ''}</button>` : ''}${app.dev ? '<button class="ib dev" data-ui="devpanel">🛠️</button>' : ''}</header>
     <div class="players">${S.order.map(p => pchip(S, p)).join('')}</div>`;
 }
 
@@ -731,7 +733,7 @@ function chatView() {
 }
 const REACTS = ['😂', '😍', '😱', '👏', '🔥', '😡', '🤯', '😭', '🥳', '👀', '💩', '❤️'];
 function reactView() {
-  return `<div class="reactbar"><div class="row wrap">${REACTS.map(e => `<button class="re" data-react="${e}">${e}</button>`).join('')}</div><div class="row wrap">${Object.entries(
+  return `<div class="reactbar"><div class="row rb-top"><b class="small">Tepki gönder</b><span class="spacer"></span><button class="pill" data-ui="music">${ui(musicOn() ? 'music' : 'mute')} Müzik ${musicOn() ? 'açık' : 'kapalı'}</button></div><div class="row wrap">${REACTS.map(e => `<button class="re" data-react="${e}">${e}</button>`).join('')}</div><div class="row wrap">${Object.entries(
     SOUNDS,
   )
     .map(([k, l]) => `<button class="pill" data-snd="${k}">${l}</button>`)
@@ -1260,6 +1262,20 @@ function bind() {
           render();
         }
       }
+    } else if (u === 'voice') {
+      if (voiceState().on) {
+        voiceLeave();
+        toast('Sesli sohbetten çıktın');
+      } else
+        voiceJoin(app.code, me.pid, render)
+          .then(() => {
+            toast('🎙️ Sesli sohbete katıldın');
+            render();
+          })
+          .catch(err => toast(err.message, 4000));
+    } else if (u === 'mic') {
+      voiceMute();
+      render();
     } else if (u === 'addbot') send({ t: 'addbot', lvl: app.ui.botLvl || 2 });
     else if (u === 'devtools') {
       app.screen = 'dev';

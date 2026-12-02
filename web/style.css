@@ -3653,3 +3653,5 @@ body[data-game='ish'] .timer {
     transition: none !important;
   }
 }
+.ib.von{background:#2d9d5c}.ib.live{background:#d62828;box-shadow:0 0 0 3px #d6282855}
+.players .chip{transition:box-shadow .15s,transform .15s}

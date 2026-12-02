@@ -9,7 +9,10 @@ import android.provider.Settings
 import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
+import android.Manifest
+import android.content.pm.PackageManager
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -33,6 +36,14 @@ class MainActivity : Activity() {
     private val remote = "https://umutyasa.github.io/aile-gecesi/"
     private val local = "https://appassets.androidplatform.net/assets/index.html"
     private var fellBack = false
+    private var pendingMic: PermissionRequest? = null
+
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, perms, res)
+        val req = pendingMic ?: return
+        pendingMic = null
+        if (res.isNotEmpty() && res[0] == PackageManager.PERMISSION_GRANTED) req.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else req.deny()
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,7 +62,21 @@ class MainActivity : Activity() {
             settings.textZoom = 100
             settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
             addJavascriptInterface(Bridge(), "AndroidApp")
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                // Sesli sohbet: sayfa mikrofon isteyince Android izni alınıp WebView'e verilir
+                override fun onPermissionRequest(request: PermissionRequest) {
+                    runOnUiThread {
+                        if (request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+                            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                            } else {
+                                pendingMic = request
+                                requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 7)
+                            }
+                        } else request.deny()
+                    }
+                }
+            }
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? =
                     loader.shouldInterceptRequest(r.url)

@@ -95,6 +95,9 @@ const UI = {
   share: `<circle cx="6" cy="12" r="2.6" fill="currentColor"/><circle cx="18" cy="6" r="2.6" fill="currentColor"/><circle cx="18" cy="18" r="2.6" fill="currentColor"/><path d="M8 11l8-4M8 13l8 4" stroke="currentColor" stroke-width="2"/>`,
   edit: `<path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>`,
   play: `<path d="M8 5l11 7-11 7z" fill="currentColor"/>`,
+  mic: `<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
+  micoff: `<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" opacity=".45"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".45"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`,
+  headset: `<path d="M4 14v-2a8 8 0 0 1 16 0v2" stroke="currentColor" stroke-width="2.2" fill="none"/><rect x="3" y="13" width="5" height="7" rx="2" fill="currentColor"/><rect x="16" y="13" width="5" height="7" rx="2" fill="currentColor"/>`,
   crown: `<path d="M3 18l-1-11 6 5 4-7 4 7 6-5-1 11z" fill="currentColor"/>`,
 };
 export const ui = name => (UI[name] ? `<svg class="uic" viewBox="0 0 24 24" aria-hidden="true">${UI[name]}</svg>` : '');

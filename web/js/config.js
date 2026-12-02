@@ -10,4 +10,4 @@ export const FIREBASE_CONFIG = new URLSearchParams(location.search).has('yerel')
       messagingSenderId: '897313001767',
       appId: '1:897313001767:web:7ff6fe8fe9aea71db4d902',
     };
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '1.6.0';
