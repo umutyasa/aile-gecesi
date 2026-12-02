@@ -1,162 +1,380 @@
-// Sentezlenmiş ses efektleri ve ekran efektleri (dosya gerektirmez)
+// Sentezlenmiş ses motoru: ana kanal (kompresör + oda yankısı), ADSR zarfı, oyun türüne göre müzik.
+// Dosya indirmez; her ses kod ile üretilir.
 let ac = null,
+  bus = null,
   on = localStorage.getItem('ses') !== '0';
 export const setSound = v => {
   on = v;
   localStorage.setItem('ses', v ? '1' : '0');
 };
 export const soundOn = () => on;
-const ctx = () => (ac ||= new (window.AudioContext || window.webkitAudioContext)());
-function tone(f, d = 0.15, type = 'sine', vol = 0.2, when = 0, slide = 0) {
-  const c = ctx(),
-    o = c.createOscillator(),
-    g = c.createGain(),
-    t = c.currentTime + when;
-  o.type = type;
-  o.frequency.setValueAtTime(f, t);
-  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + d);
-  o.connect(g).connect(c.destination);
-  o.start(t);
-  o.stop(t + d + 0.05);
+
+function ctx() {
+  if (ac) return ac;
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -16;
+  comp.knee.value = 12;
+  comp.ratio.value = 4;
+  comp.attack.value = 0.004;
+  comp.release.value = 0.2;
+  const master = ac.createGain();
+  master.gain.value = 0.9;
+  // kısa oda yankısı: üretilmiş darbe tepkisi
+  const len = Math.floor(ac.sampleRate * 1.1),
+    ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+  }
+  const rev = ac.createConvolver();
+  rev.buffer = ir;
+  const wet = ac.createGain();
+  wet.gain.value = 0.22;
+  const mus = ac.createGain();
+  mus.gain.value = 1;
+  rev.connect(wet).connect(master);
+  master.connect(comp).connect(ac.destination);
+  mus.connect(master);
+  bus = { master, rev, mus };
+  return ac;
 }
-function noise(d = 0.3, vol = 0.25, when = 0, hp = 800) {
+const out = (node, send = 0.25, dest) => {
+  node.connect(dest || bus.master);
+  if (send) {
+    const s = ac.createGain();
+    s.gain.value = send;
+    node.connect(s).connect(bus.rev);
+  }
+};
+
+/** Zarflı osilatör. o: {type, vol, when, slide, a (atak), det (çift ses), send, dest} */
+function tone(f, d = 0.15, type = 'sine', vol = 0.2, when = 0, slide = 0, o = {}) {
   const c = ctx(),
-    b = c.createBuffer(1, c.sampleRate * d, c.sampleRate),
-    x = b.getChannelData(0);
-  for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length);
-  const s = c.createBufferSource(),
+    t = c.currentTime + when,
+    g = c.createGain(),
+    a = o.a ?? 0.005;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  const oscs = o.det ? [-o.det, o.det] : [0];
+  for (const dt of oscs) {
+    const s = c.createOscillator();
+    s.type = type;
+    s.detune.value = dt;
+    s.frequency.setValueAtTime(f, t);
+    if (slide) s.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+    s.connect(g);
+    s.start(t);
+    s.stop(t + d + 0.05);
+  }
+  out(g, o.send ?? 0.25, o.dest);
+}
+let nbuf = null;
+function noise(d = 0.3, vol = 0.25, when = 0, hp = 800, o = {}) {
+  const c = ctx();
+  nbuf ||= (() => {
+    const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate),
+      x = b.getChannelData(0);
+    for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
+    return b;
+  })();
+  const t = c.currentTime + when,
+    s = c.createBufferSource(),
     f = c.createBiquadFilter(),
     g = c.createGain();
-  f.type = 'highpass';
-  f.frequency.value = hp;
-  s.buffer = b;
-  g.gain.value = vol;
-  s.connect(f).connect(g).connect(c.destination);
-  s.start(c.currentTime + when);
+  f.type = o.bp ? 'bandpass' : 'highpass';
+  f.frequency.value = o.bp || hp;
+  if (o.q) f.Q.value = o.q;
+  s.buffer = nbuf;
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(f).connect(g);
+  out(g, o.send ?? 0.15, o.dest);
+  s.start(t, Math.random() * 1.5, d + 0.05);
 }
+/** çan sesi: temel + uyumsuz kısmi tonlar */
+const bell = (f, d = 0.8, vol = 0.14, when = 0) => {
+  tone(f, d, 'sine', vol, when, 0, { send: 0.4 });
+  tone(f * 2.76, d * 0.5, 'sine', vol * 0.35, when, 0, { send: 0.4 });
+  tone(f * 5.4, d * 0.25, 'sine', vol * 0.15, when, 0, { send: 0.4 });
+};
+/** tahta tık: taş, zar, pul */
+const knock = (f = 1800, vol = 0.3, when = 0) => {
+  noise(0.05, vol, when, 0, { bp: f, q: 6, send: 0.2 });
+  tone(f / 4.5, 0.06, 'sine', vol * 0.6, when, -40, { send: 0.1 });
+};
+const chord = (fs, d, type, vol, when = 0, o = {}) => fs.forEach(f => tone(f, d, type, vol, when, 0, o));
+
 const S = {
-  ding: () => {
-    tone(880, 0.2);
-    tone(1320, 0.25, 'sine', 0.15, 0.08);
+  ding: () => bell(1046, 0.7, 0.16),
+  buzz: () => {
+    tone(155, 0.32, 'square', 0.08, 0, -30, { det: 12 });
+    tone(110, 0.32, 'sawtooth', 0.06, 0, -20);
   },
-  buzz: () => tone(140, 0.35, 'square', 0.15),
-  tada: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.3, 'triangle', 0.18, i * 0.09)),
-  fanfare: () => [392, 523, 659, 784, 659, 784, 1046].forEach((f, i) => tone(f, 0.25, 'square', 0.1, i * 0.12)),
-  win: () => [660, 880, 990].forEach((f, i) => tone(f, 0.2, 'triangle', 0.18, i * 0.1)),
-  boo: () => tone(300, 0.7, 'sawtooth', 0.12, 0, -180),
-  boing: () => tone(200, 0.4, 'sine', 0.25, 0, 400),
+  tada: () => {
+    [523, 659, 784].forEach((f, i) => tone(f, 0.18, 'triangle', 0.14, i * 0.08));
+    chord([523, 659, 784, 1046], 0.9, 'triangle', 0.08, 0.26, { det: 6, send: 0.4 });
+  },
+  fanfare: () => {
+    [392, 392, 523, 659, 784].forEach((f, i) => tone(f, 0.2, 'sawtooth', 0.06, i * 0.11, 0, { det: 8 }));
+    chord([523, 659, 784, 1046], 1.1, 'sawtooth', 0.05, 0.6, { det: 10, a: 0.03, send: 0.45 });
+    knock(300, 0.3, 0.6);
+  },
+  win: () => {
+    [660, 880, 990, 1320].forEach((f, i) => tone(f, 0.25, 'triangle', 0.14, i * 0.09, 0, { send: 0.35 }));
+    bell(1760, 0.6, 0.06, 0.36);
+  },
+  boo: () => tone(300, 0.75, 'sawtooth', 0.1, 0, -180, { det: 15 }),
+  boing: () => tone(180, 0.45, 'sine', 0.25, 0, 420),
   drum: () => {
-    for (let i = 0; i < 10; i++) noise(0.06, 0.2, i * 0.06, 200);
-    tone(80, 0.3, 'sine', 0.4, 0.62);
+    for (let i = 0; i < 12; i++) noise(0.07, 0.12 + i * 0.012, i * 0.05, 0, { bp: 900, q: 1.5 });
+    tone(70, 0.5, 'sine', 0.45, 0.62, -30);
+    noise(0.5, 0.25, 0.62, 4000, { send: 0.5 });
   },
   join: () => {
-    tone(600, 0.1);
-    tone(900, 0.12, 'sine', 0.15, 0.08);
+    tone(587, 0.12, 'sine', 0.16);
+    tone(880, 0.22, 'sine', 0.14, 0.08, 0, { send: 0.4 });
   },
-  start: () => [440, 554, 659].forEach((f, i) => tone(f, 0.18, 'triangle', 0.15, i * 0.08)),
+  leave: () => {
+    tone(880, 0.12, 'sine', 0.12);
+    tone(587, 0.22, 'sine', 0.1, 0.08);
+  },
+  start: () => {
+    [440, 554, 659].forEach((f, i) => tone(f, 0.16, 'triangle', 0.13, i * 0.08));
+    tone(880, 0.5, 'triangle', 0.12, 0.24, 0, { send: 0.4 });
+  },
   spin: () => {
-    for (let i = 0; i < 24; i++) tone(500 + (i % 2) * 200, 0.04, 'square', 0.06, i * (0.05 + i * 0.006));
+    for (let i = 0; i < 26; i++) knock(2200 - (i % 2) * 500, 0.16, i * (0.045 + i * 0.006));
   },
-  pop: () => tone(700, 0.08, 'sine', 0.3, 0, 500),
-  magic: () => [1200, 1500, 1800, 2200, 2600].forEach((f, i) => tone(f, 0.25, 'sine', 0.08, i * 0.05)),
+  pop: () => tone(520, 0.09, 'sine', 0.28, 0, 700, { send: 0.1 }),
+  tap: () => tone(1200, 0.025, 'sine', 0.05, 0, -300, { send: 0 }),
+  magic: () => [1319, 1568, 1976, 2349, 2637, 3136].forEach((f, i) => bell(f, 0.5, 0.05, i * 0.05)),
   boom: () => {
-    noise(0.8, 0.5, 0, 60);
-    tone(70, 0.6, 'sine', 0.5, 0, -40);
+    noise(1, 0.5, 0, 0, { bp: 120, q: 0.7, send: 0.5 });
+    tone(80, 0.8, 'sine', 0.55, 0, -50);
   },
   coin: () => {
-    tone(988, 0.08, 'square', 0.1);
-    tone(1319, 0.2, 'square', 0.1, 0.08);
+    tone(988, 0.07, 'square', 0.07, 0, 0, { send: 0.1 });
+    tone(1319, 0.35, 'square', 0.07, 0.07, 0, { send: 0.35 });
   },
   dice: () => {
-    for (let i = 0; i < 6; i++) noise(0.04, 0.2, i * 0.05, 1500);
+    for (let i = 0; i < 7; i++) knock(1500 + Math.random() * 1200, 0.22 - i * 0.02, i * 0.045 + Math.random() * 0.02);
   },
-  evil: () => [220, 207, 196, 185].forEach((f, i) => tone(f, 0.3, 'sawtooth', 0.1, i * 0.15)),
+  evil: () =>
+    [220, 207.6, 196, 185].forEach((f, i) => tone(f, 0.4, 'sawtooth', 0.07, i * 0.17, 0, { det: 20, send: 0.5 })),
   siren: () => {
-    for (let i = 0; i < 4; i++) tone(i % 2 ? 600 : 800, 0.25, 'sine', 0.15, i * 0.25);
+    for (let i = 0; i < 4; i++) tone(i % 2 ? 620 : 820, 0.25, 'triangle', 0.13, i * 0.25, i % 2 ? 200 : -200);
   },
   gavel: () => {
-    noise(0.05, 0.4, 0, 300);
-    noise(0.05, 0.4, 0.15, 300);
+    knock(500, 0.5);
+    knock(500, 0.45, 0.16);
   },
-  tick: () => tone(1500, 0.03, 'square', 0.08),
-  card: () => noise(0.08, 0.15, 0, 2000),
-  tile: () => tone(300, 0.05, 'square', 0.12),
-  whoosh: () => noise(0.25, 0.2, 0, 3000),
+  tick: () => knock(3200, 0.12),
+  card: () => {
+    noise(0.07, 0.22, 0, 0, { bp: 2600, q: 0.8, send: 0.08 });
+    noise(0.04, 0.12, 0.02, 0, { bp: 600, q: 1.2, send: 0 });
+  },
+  shuffle: () => {
+    for (let i = 0; i < 14; i++) noise(0.04, 0.12, i * 0.035, 0, { bp: 2400 + Math.random() * 800, q: 1 });
+  },
+  tile: () => knock(1700, 0.32),
+  whoosh: () => noise(0.35, 0.18, 0, 0, { bp: 1800, q: 0.6, send: 0.3 }),
   build: () => {
-    tone(400, 0.06, 'square', 0.1);
-    tone(500, 0.06, 'square', 0.1, 0.08);
+    knock(900, 0.3);
+    knock(1100, 0.3, 0.1);
+    tone(784, 0.25, 'triangle', 0.08, 0.18, 0, { send: 0.3 });
   },
   jackpot: () => {
-    for (let i = 0; i < 12; i++) tone(800 + i * 60, 0.08, 'square', 0.08, i * 0.06);
+    for (let i = 0; i < 12; i++) tone(800 + i * 70, 0.08, 'square', 0.06, i * 0.055, 0, { send: 0.2 });
+    chord([1046, 1319, 1568], 0.8, 'triangle', 0.08, 0.7, { send: 0.5 });
   },
   alarm: () => {
     for (let i = 0; i < 3; i++) {
-      tone(880, 0.15, 'square', 0.1, i * 0.3);
-      tone(660, 0.15, 'square', 0.1, i * 0.3 + 0.15);
+      tone(880, 0.14, 'square', 0.08, i * 0.3);
+      tone(660, 0.14, 'square', 0.08, i * 0.3 + 0.15);
     }
   },
-  ghost: () => tone(500, 1, 'sine', 0.12, 0, -300),
-  night: () => [330, 294, 262].forEach((f, i) => tone(f, 0.5, 'sine', 0.12, i * 0.3)),
-  rooster: () => tone(700, 0.6, 'sawtooth', 0.1, 0, 500),
+  ghost: () => tone(500, 1.2, 'sine', 0.12, 0, -300, { det: 25, a: 0.2, send: 0.7 }),
+  night: () => [330, 294, 262].forEach((f, i) => tone(f, 0.7, 'sine', 0.11, i * 0.32, 0, { a: 0.08, send: 0.6 })),
+  rooster: () => tone(700, 0.6, 'sawtooth', 0.09, 0, 500, { det: 10 }),
   alkis: () => {
-    for (let i = 0; i < 30; i++) noise(0.03, 0.15, Math.random() * 1.2, 1200);
+    for (let i = 0; i < 40; i++)
+      noise(0.03, 0.12, Math.random() * 1.4, 0, { bp: 1500 + Math.random() * 1500, q: 1.5, send: 0.3 });
   },
-  korna: () => {
-    tone(400, 0.4, 'square', 0.12);
-    tone(500, 0.4, 'square', 0.1);
-  },
+  korna: () => chord([400, 503], 0.45, 'square', 0.08, 0, { det: 6 }),
   gulme: () => {
-    for (let i = 0; i < 6; i++) tone(500 - i * 20, 0.1, 'sawtooth', 0.1, i * 0.13, 150);
+    for (let i = 0; i < 6; i++) tone(520 - i * 22, 0.11, 'sawtooth', 0.08, i * 0.13, 160);
   },
   davul: () => {
-    tone(90, 0.2, 'sine', 0.5);
-    tone(90, 0.2, 'sine', 0.5, 0.25);
-    noise(0.1, 0.3, 0.5, 2000);
+    tone(95, 0.2, 'sine', 0.5, 0, -30);
+    tone(95, 0.2, 'sine', 0.5, 0.25, -30);
+    noise(0.5, 0.25, 0.5, 5000, { send: 0.5 });
   },
-  osuruk: () => tone(110, 0.5, 'sawtooth', 0.2, 0, -50),
-};
-S.turn = () => {
-  tone(660, 0.12, 'triangle', 0.2);
-  tone(990, 0.18, 'triangle', 0.18, 0.1);
+  osuruk: () => tone(110, 0.5, 'sawtooth', 0.18, 0, -50, { det: 30 }),
+  turn: () => {
+    tone(660, 0.12, 'triangle', 0.16);
+    tone(990, 0.3, 'triangle', 0.14, 0.1, 0, { send: 0.4 });
+  },
 };
 
-/* arka plan müziği: sakin, döngüsel bir akor dizisi (sentez) */
+/* ---- arka plan müziği: ruh haline göre değişen döngüler ---- */
+const n = s => 440 * Math.pow(2, (s - 9) / 12); // 0=C4
+const MOODS = {
+  // lobi: sakin, majör
+  calm: {
+    bpm: 84,
+    prog: [
+      [0, 4, 7],
+      [-3, 0, 4],
+      [-7, -3, 0],
+      [-5, -1, 2],
+    ],
+    scale: [0, 2, 4, 7, 9, 12],
+    pad: 'sine',
+    drums: 0,
+  },
+  // kart masası: caz, yedili akorlar, salınım
+  card: {
+    bpm: 96,
+    prog: [
+      [2, 5, 9, 12],
+      [7, 11, 14, 17],
+      [0, 4, 7, 11],
+      [9, 12, 16, 19],
+    ],
+    scale: [0, 2, 3, 5, 7, 9, 10, 12],
+    pad: 'triangle',
+    drums: 1,
+    swing: 0.18,
+  },
+  // parti: hızlı, bas ve zil
+  party: {
+    bpm: 118,
+    prog: [
+      [0, 4, 7],
+      [7, 11, 14],
+      [9, 12, 16],
+      [5, 9, 12],
+    ],
+    scale: [0, 2, 4, 7, 9, 12, 14],
+    pad: 'triangle',
+    drums: 2,
+  },
+  // gerilim: minör, yavaş
+  tense: {
+    bpm: 72,
+    prog: [
+      [-3, 0, 4],
+      [-7, -4, 0],
+      [-8, -4, -1],
+      [-5, -1, 2],
+    ],
+    scale: [-3, -1, 0, 2, 4, 5, 8],
+    pad: 'sawtooth',
+    drums: 0,
+    low: 1,
+  },
+  // masa oyunu: halk ezgisi havası
+  board: {
+    bpm: 104,
+    prog: [
+      [-3, 0, 4],
+      [-5, -1, 2],
+      [-7, -3, 0],
+      [-8, -4, -1],
+    ],
+    scale: [-3, -2, 1, 2, 4, 5, 8, 9],
+    pad: 'triangle',
+    drums: 1,
+  },
+};
+const MOOD_OF = { kart: 'card', parti: 'party', takim: 'party', masa: 'board', duel: 'calm', grup: 'party' };
+const TENSE = ['vampir', 'casus', 'yalanci', 'blof', 'patates'];
+export const moodFor = (cat, id) => (TENSE.includes(id) ? 'tense' : MOOD_OF[cat] || 'calm');
+
 let mOn = localStorage.getItem('muzik') === '1',
   mTimer = null,
-  mStep = 0;
-const PROG = [
-  [261.6, 329.6, 392],
-  [220, 261.6, 329.6],
-  [174.6, 220, 261.6],
-  [196, 246.9, 293.7],
-];
-const MEL = [523.3, 587.3, 659.3, 784, 659.3, 587.3, 523.3, 440];
+  mStep = 0,
+  mood = 'calm';
 function mtick() {
-  if (!on) return;
-  const ch = PROG[Math.floor(mStep / 8) % 4];
-  if (mStep % 8 === 0) ch.forEach(f => tone(f / 2, 2.6, 'sine', 0.035));
-  if (mStep % 2 === 0) tone(ch[(mStep / 2) % 3], 0.35, 'triangle', 0.03);
-  if (mStep % 4 === 1 && Math.random() < 0.6) tone(MEL[Math.floor(Math.random() * MEL.length)], 0.4, 'sine', 0.025);
+  if (!on || document.hidden) return;
+  const M = MOODS[mood],
+    bar = Math.floor(mStep / 8),
+    ch = M.prog[bar % M.prog.length].map(n),
+    st = mStep % 8,
+    d = { dest: bus.mus };
+  const sw = M.swing && st % 2 ? M.swing * (60 / M.bpm / 2) : 0;
+  if (st === 0)
+    ch.forEach(f =>
+      tone(f / 2, (60 / M.bpm) * 4.2, M.pad, M.low ? 0.016 : 0.022, 0, 0, { ...d, a: 0.25, det: 7, send: 0.5 }),
+    );
+  if (st % 4 === 0) tone(ch[0] / 4, 0.4, 'sine', 0.07, 0, 0, { ...d, send: 0 });
+  if (M.drums === 2 && st % 2 === 1) tone(ch[(st >> 1) % ch.length] / 4, 0.18, 'sine', 0.05, sw, 0, { ...d, send: 0 });
+  if (st % 2 === 0) tone(ch[(st / 2) % ch.length], 0.3, 'triangle', 0.02, 0, 0, { ...d, send: 0.3 });
+  if (st % 3 === 1 && Math.random() < 0.55) {
+    const f = n(M.scale[Math.floor(Math.random() * M.scale.length)] + 12);
+    tone(f, 0.45, 'sine', 0.018, sw, 0, { ...d, send: 0.5 });
+  }
+  if (M.drums) {
+    if (st % 4 === 0) tone(110, 0.14, 'sine', 0.09, 0, -60, { ...d, send: 0 });
+    if (M.drums === 2 && st % 4 === 2) noise(0.1, 0.05, 0, 0, { bp: 1800, q: 0.8, ...d, send: 0.2 });
+    if (st % 2 === 1) noise(0.03, 0.025, sw, 7000, { ...d, send: 0 });
+  }
   mStep++;
+}
+function restart() {
+  clearInterval(mTimer);
+  mTimer = null;
+  if (!mOn) return;
+  try {
+    ctx().resume?.();
+  } catch {}
+  mTimer = setInterval(mtick, (60 / MOODS[mood].bpm / 2) * 1000);
 }
 export const musicOn = () => mOn;
 export function music(v) {
   mOn = v;
   localStorage.setItem('muzik', v ? '1' : '0');
-  clearInterval(mTimer);
-  mTimer = null;
-  if (v) {
-    try {
-      ctx().resume?.();
-    } catch {}
-    mTimer = setInterval(mtick, 330);
+  restart();
+}
+/** oyun türüne göre müziğin ruh hali */
+export function setMood(m) {
+  if (!MOODS[m] || m === mood) return;
+  mood = m;
+  mStep = 0;
+  if (mOn && bus) {
+    // yumuşak geçiş
+    const g = bus.mus.gain,
+      t = ac.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(0.0001, t + 0.4);
+    g.linearRampToValueAtTime(1, t + 1.2);
   }
+  restart();
 }
+
+const vibOk = () => localStorage.getItem('vib') !== 'false';
 export function haptic(p) {
-  if (localStorage.getItem('vib') !== 'false') navigator.vibrate?.(p);
+  if (vibOk()) navigator.vibrate?.(p);
 }
+const HAPTIC = {
+  boom: [60, 40, 120],
+  buzz: 110,
+  siren: [80, 60, 80],
+  dice: [8, 40, 8, 40, 8],
+  tile: 8,
+  card: 6,
+  coin: 12,
+  win: [20, 50, 30],
+  tada: [20, 50, 30],
+  fanfare: [30, 60, 30, 60, 60],
+  turn: [14, 50, 14],
+  gavel: [25, 120, 25],
+  evil: 60,
+  pop: 5,
+};
 
 export const SOUNDS = {
   alkis: '👏 Alkış',
@@ -168,12 +386,19 @@ export const SOUNDS = {
   boing: '🤪 Boing',
   osuruk: '💨 Pırt',
 };
+const last = {};
 export function play(name) {
+  const h = HAPTIC[name];
+  if (h && vibOk()) navigator.vibrate?.(h);
   if (!on) return;
+  // aynı ses çok kısa arayla üst üste binmesin
+  const t = performance.now();
+  if (t - (last[name] || 0) < 45) return;
+  last[name] = t;
   try {
+    ctx().resume?.();
     (S[name] || S.ding)();
   } catch {}
-  if (navigator.vibrate && ['boom', 'buzz', 'siren'].includes(name)) navigator.vibrate(120);
 }
 
 // ekran efektleri

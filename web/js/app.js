@@ -8,7 +8,7 @@ import { XRAY } from './games/devtools.js';
 import { morphHTML } from './morph.js';
 import { voiceJoin, voiceLeave, voiceMute, voiceState } from './voice.js';
 import { esc, uid, AVATARS, pick, fmtTime, monthKey, nameKey, sha, ranking, tr, RANK_PTS } from './util.js';
-import { play, effect, setSound, soundOn, SOUNDS, EFFECTS, music, musicOn, haptic } from './sfx.js';
+import { play, effect, setSound, soundOn, SOUNDS, EFFECTS, music, musicOn, haptic, setMood, moodFor } from './sfx.js';
 import { devPanel, devBind } from './dev.js';
 
 /* ───────── yerel durum ───────── */
@@ -507,6 +507,7 @@ function checkSchedule() {
 
 export function leave(silent) {
   voiceLeave();
+  setMood('calm');
   document.body.classList.remove('tvmode');
   wakeLock?.release?.().catch(() => {});
   wakeLock = null;
@@ -995,6 +996,11 @@ function moments() {
   document.body.classList.toggle('myturn', tp === me.pid);
   const pk = S.phase + (S.gameId || '');
   app.phaseChanged = pk !== app.lastPhaseKey;
+  if (app.phaseChanged) {
+    const G = S.phase === 'game' && GAMES[S.gameId];
+    setMood(G ? moodFor(G.cat, G.id) : S.phase === 'nightEnd' || S.phase === 'result' ? 'party' : 'calm');
+    if (G?.cat === 'kart') play('shuffle');
+  }
   if (app.phaseChanged) app.ui.rules = null;
   app.lastPhaseKey = pk;
 }
@@ -1135,6 +1141,7 @@ function bind() {
       const need = t.dataset.needfill;
       if (need && [...root.querySelectorAll(need)].some(i => !i.value.trim())) return toast('Önce tüm kutuları doldur');
       flushLive();
+      play('tap');
       send(JSON.parse(t.dataset.a));
       return;
     }
