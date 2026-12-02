@@ -3247,13 +3247,52 @@ body.myturn .rh .code {
   border-color: #ffffff22;
   border-top-color: var(--ivory);
 }
-body[data-game=ish]{--panel:#fffaf0;--panel-2:#fffdf7;--edge:#00000014}
-body[data-game=ish] .card{box-shadow:inset 0 0 0 1px #0000001a,0 4px 10px -6px #0004}
-body[data-game=ish] .rh{background:linear-gradient(180deg,#f3ecd9 70%,transparent)}
-body[data-game=ish] .players .chip{background:#fff;color:var(--tx)}
-body[data-game=ish] .ib{background:#0000000f;color:#243b6b}
-body[data-game=ish] .gbar{box-shadow:inset 0 0 0 1px #0000001a}
-body[data-game=ish] .gname small{opacity:.7}
-body[data-game=ish] .btn.ghost{background:#0000000f;color:var(--tx);box-shadow:0 3px 0 #0002}
-body[data-game=ish] .warn{color:#b45309}
-body[data-game=ish] .timer{background:#0000000f}
+body[data-game='ish'] {
+  --panel: #fffaf0;
+  --panel-2: #fffdf7;
+  --edge: #00000014;
+}
+body[data-game='ish'] .card {
+  box-shadow:
+    inset 0 0 0 1px #0000001a,
+    0 4px 10px -6px #0004;
+}
+body[data-game='ish'] .rh {
+  background: linear-gradient(180deg, #f3ecd9 70%, transparent);
+}
+body[data-game='ish'] .players .chip {
+  background: #fff;
+  color: var(--tx);
+}
+body[data-game='ish'] .ib {
+  background: #0000000f;
+  color: #243b6b;
+}
+body[data-game='ish'] .gbar {
+  box-shadow: inset 0 0 0 1px #0000001a;
+}
+body[data-game='ish'] .gname small {
+  opacity: 0.7;
+}
+body[data-game='ish'] .btn.ghost {
+  background: #0000000f;
+  color: var(--tx);
+  box-shadow: 0 3px 0 #0002;
+}
+body[data-game='ish'] .warn {
+  color: #b45309;
+}
+body[data-game='ish'] .timer {
+  background: #0000000f;
+}
+/* çekmeceler sadece açılırken kayarak gelsin (her yenilemede değil) */
+.drawer,
+.reactbar {
+  animation: none;
+}
+.drawer.opening {
+  animation: left 0.25s;
+}
+.reactbar.opening {
+  animation: up 0.2s;
+}

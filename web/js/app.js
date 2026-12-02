@@ -269,6 +269,8 @@ async function becomeHost(S0) {
   app.skew = 0;
   db.set(rp('meta/host'), me.pid);
   await loadFamily();
+
+  app.subs.push(db.on('config', c => (app.cfg = c || {})));
   app.subs.push(
     db.onAdded(rp('inbox'), (k, m) => {
       db.remove(rp('inbox/' + k));
@@ -905,6 +907,7 @@ function draw() {
     if (i.name && i.value) formVals[i.name] = i.value;
   });
   const scroll = root.querySelector('.msgs')?.scrollTop;
+  const devScroll = root.querySelector('.devbody')?.scrollTop;
   const persist = {};
   root.querySelectorAll('[data-persist]').forEach(n => (persist[n.dataset.persist] = n));
   let html = '';
@@ -940,6 +943,10 @@ function draw() {
         } catch {}
     }
   }
+  const db_ = root.querySelector('.devbody');
+  if (db_ && devScroll) db_.scrollTop = devScroll;
+  if (Date.now() - (app.ui.openAt || 0) < 350)
+    root.querySelectorAll('.drawer,.reactbar').forEach(x => x.classList.add('opening'));
   const m = root.querySelector('.msgs');
   if (m) m.scrollTop = app.ui.chat ? m.scrollHeight : scroll;
   root.querySelectorAll('[data-flip]').forEach(f => {
@@ -1110,11 +1117,13 @@ function bind() {
       if (confirm('Odadan çıkılsın mı?')) leave();
     } else if (u === 'chat') {
       app.ui.chat = !app.ui.chat;
+      app.ui.openAt = Date.now();
       app.ui.react = false;
       app.ui.unread = 0;
       render();
     } else if (u === 'react') {
       app.ui.react = !app.ui.react;
+      app.ui.openAt = Date.now();
       app.ui.chat = false;
       render();
     } else if (u === 'share') {
@@ -1150,6 +1159,7 @@ function bind() {
       }
     } else if (u === 'devpanel') {
       app.ui.devOpen = !app.ui.devOpen;
+      app.ui.openAt = Date.now();
       render();
     }
   });

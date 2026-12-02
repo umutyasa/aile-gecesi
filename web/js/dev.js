@@ -126,13 +126,82 @@ export function devPanel(app, S) {
   return home(app);
 }
 
+// Olaylar kök elemana bir kez bağlanır: ekran sık yenilense de tıklamalar kaybolmaz.
 export function devBind(root, app) {
-  const q = s => root.querySelectorAll(s);
-  const f = root.querySelector('[data-devlogin]');
-  if (f)
-    f.onsubmit = async e => {
+  if (root._devBound) return;
+  root._devBound = true;
+  const T = () => app.ui.devT || 'all';
+  const pickTarget = () => {
+    const S = app.S;
+    let t = T();
+    if (['all', 'random', 'first', 'last'].includes(t)) {
+      const ps = S.order.filter(p => S.players[p] && !S.players[p].spec);
+      t = ps[Math.floor(Math.random() * ps.length)];
+    }
+    return t;
+  };
+  root.addEventListener('click', async e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const d = b.dataset;
+    if (d.devreload !== undefined) return loadCfg();
+    if (d.devlogout !== undefined) {
+      localStorage.removeItem('devkey');
+      app.dev = null;
+      app.screen = 'home';
+      return render();
+    }
+    if (d.devjoin) {
+      app.ui.devOpen = true;
+      return joinRoom(d.devjoin, 'dev');
+    }
+    if (d.devdel) {
+      await db.remove('config/' + d.devdel);
+      return loadCfg();
+    }
+    if (d.devev) {
+      const ev = JSON.parse(d.devev);
+      if (ev.target && T() !== 'all') ev.target = T();
+      devSend({ op: 'event', ev });
+      return toast('Gönderildi: ' + ev.text.slice(0, 30));
+    }
+    if (d.devpts) {
+      devSend({ op: 'give', pid: T(), pts: +d.devpts });
+      return toast(`${+d.devpts > 0 ? '+' : ''}${d.devpts} puan gönderildi`);
+    }
+    if (d.devitem) {
+      devSend({ op: 'item', id: d.devitem, pid: pickTarget() });
+      return toast('Eşya verildi');
+    }
+    if (d.devgame) {
+      devSend({ op: 'event', ev: { game: d.devgame, text: 'Dünya olayı!', em: '🌍' } });
+      return toast('Dünya olayı başlatıldı');
+    }
+    if (d.devdice) {
+      devSend({ op: 'dice', n: +d.devdice });
+      return toast('Sonraki zar: ' + d.devdice);
+    }
+    if (d.devfx) return devSend({ op: 'fx', kind: d.devfx });
+    if (d.devsnd) return devSend({ op: 'fx', kind: 'sound', data: d.devsnd });
+    if (d.devop) {
+      const op = d.devop,
+        t = T();
+      if ((op === 'kick' || op === 'host') && !app.S?.players?.[t]) return toast('Önce hedef olarak bir oyuncu seç');
+      if (op === 'kick' && !confirm('Oyuncu odadan atılsın mı?')) return;
+      devSend({ op, pid: t });
+      return toast('Yapıldı');
+    }
+  });
+  root.addEventListener('change', e => {
+    const t = e.target;
+    if (t.matches('[data-devtarget]')) app.ui.devT = t.value;
+    if (t.matches('[data-devshow]')) devSend({ op: 'show', v: t.checked });
+  });
+  root.addEventListener('submit', async e => {
+    const fm = e.target;
+    if (fm.matches('[data-devlogin]')) {
       e.preventDefault();
-      const pin = new FormData(f).get('pin');
+      const pin = new FormData(fm).get('pin');
       if (!pin || pin.length < 4) return toast('PIN en az 4 hane');
       const h = await sha('aile-gecesi:' + pin);
       if (!cfg.devpin) {
@@ -142,102 +211,25 @@ export function devBind(root, app) {
       if (h !== cfg.devpin) return toast('PIN yanlış');
       localStorage.setItem('devkey', h);
       app.dev = { key: h };
-      render();
-    };
-  q('[data-devreload]').forEach(b => (b.onclick = loadCfg));
-  q('[data-devlogout]').forEach(
-    b =>
-      (b.onclick = () => {
-        localStorage.removeItem('devkey');
-        app.dev = null;
-        app.screen = 'home';
-        render();
-      }),
-  );
-  q('[data-devjoin]').forEach(
-    b =>
-      (b.onclick = () => {
-        app.ui.devOpen = true;
-        joinRoom(b.dataset.devjoin, 'dev');
-      }),
-  );
-  q('[data-devadd]').forEach(
-    fm =>
-      (fm.onsubmit = async e => {
-        e.preventDefault();
-        const d = Object.fromEntries(new FormData(fm));
-        if (d.pts) d.pts = +d.pts;
-        d.double = !!d.double;
-        await db.push('config/' + fm.dataset.devadd, d);
-        toast('Kaydedildi');
-        loadCfg();
-      }),
-  );
-  q('[data-devdel]').forEach(
-    b =>
-      (b.onclick = async () => {
-        await db.remove('config/' + b.dataset.devdel);
-        loadCfg();
-      }),
-  );
-  const T = () => app.ui.devT || 'all';
-  q('[data-devtarget]').forEach(
-    s =>
-      (s.onchange = () => {
-        app.ui.devT = s.value;
-      }),
-  );
-  q('[data-devshow]').forEach(c => (c.onchange = () => devSend({ op: 'show', v: c.checked })));
-  q('[data-devev]').forEach(
-    b =>
-      (b.onclick = () => {
-        const e = JSON.parse(b.dataset.devev);
-        if (e.target && T() !== 'all') e.target = T();
-        devSend({ op: 'event', ev: e });
-      }),
-  );
-  q('[data-devpts]').forEach(b => (b.onclick = () => devSend({ op: 'give', pid: T(), pts: +b.dataset.devpts })));
-  q('[data-devitem]').forEach(
-    b =>
-      (b.onclick = () => {
-        const S = app.S;
-        let t = T();
-        if (['all', 'random', 'first', 'last'].includes(t)) {
-          const ps = S.order.filter(p => S.players[p] && !S.players[p].spec);
-          t = ps[Math.floor(Math.random() * ps.length)];
-        }
-        devSend({ op: 'item', id: b.dataset.devitem, pid: t });
-      }),
-  );
-  q('[data-devgame]').forEach(
-    b => (b.onclick = () => devSend({ op: 'event', ev: { game: b.dataset.devgame, text: 'Dünya olayı!', em: '🌍' } })),
-  );
-  q('[data-devdice]').forEach(
-    b =>
-      (b.onclick = () => {
-        devSend({ op: 'dice', n: +b.dataset.devdice });
-        toast('Sonraki zar: ' + b.dataset.devdice);
-      }),
-  );
-  q('[data-devfx]').forEach(b => (b.onclick = () => devSend({ op: 'fx', kind: b.dataset.devfx })));
-  q('[data-devsnd]').forEach(b => (b.onclick = () => devSend({ op: 'fx', kind: 'sound', data: b.dataset.devsnd })));
-  q('[data-devbanner]').forEach(
-    fm =>
-      (fm.onsubmit = e => {
-        e.preventDefault();
-        const t = new FormData(fm).get('t');
-        if (t) devSend({ op: 'banner', text: t, em: '📣' });
-        fm.reset();
-      }),
-  );
-  q('[data-devop]').forEach(
-    b =>
-      (b.onclick = () => {
-        const op = b.dataset.devop;
-        const t = T();
-        if ((op === 'kick' || op === 'host') && !app.S?.players?.[t]) return toast('Hedef olarak bir oyuncu seç');
-        if (op === 'kick' && !confirm('Oyuncu odadan atılsın mı?')) return;
-        devSend({ op, pid: t });
-      }),
-  );
+      return render();
+    }
+    if (fm.matches('[data-devadd]')) {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(fm));
+      if (d.pts) d.pts = +d.pts;
+      d.double = !!d.double;
+      await db.push('config/' + fm.dataset.devadd, d);
+      toast('Kaydedildi');
+      return loadCfg();
+    }
+    if (fm.matches('[data-devbanner]')) {
+      e.preventDefault();
+      const t = new FormData(fm).get('t');
+      if (t) {
+        devSend({ op: 'banner', text: t, em: '📣' });
+        toast('Duyuru gönderildi');
+      }
+      fm.reset();
+    }
+  });
 }
