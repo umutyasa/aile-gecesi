@@ -3,6 +3,7 @@ import { APP_VERSION } from './config.js';
 import { newRoom, apply, tick, activeIds, DEFAULT_CARDS, SURPRISES } from './engine.js';
 import { GAMES, CATS } from './games/index.js';
 import { META } from './games/meta.js';
+import { gicon, ui } from './icons.js';
 import { esc, uid, AVATARS, pick, fmtTime, monthKey, nameKey, sha, ranking, tr, RANK_PTS } from './util.js';
 import { play, effect, setSound, soundOn, SOUNDS, EFFECTS, music, musicOn, haptic } from './sfx.js';
 import { devPanel, devBind } from './dev.js';
@@ -487,8 +488,8 @@ const pchip = (S, p) => {
 };
 
 function header(S) {
-  return `<header class="rh"><button class="ib" data-ui="leave" title="Çık">⬅</button><div class="code" data-ui="share">ODA <b>${app.code}</b></div><div class="spacer"></div><button class="ib" data-ui="music" title="Müzik">${musicOn() ? '🎵' : '🔇'}</button>
-    ${app.role === 'player' ? `<button class="ib" data-ui="react">😀</button><button class="ib" data-ui="chat">💬${app.ui.unread ? `<i class="badge">${app.ui.unread}</i>` : ''}</button>` : ''}${app.dev ? '<button class="ib dev" data-ui="devpanel">🛠️</button>' : ''}</header>
+  return `<header class="rh"><button class="ib" data-ui="leave" title="Odadan çık" aria-label="Odadan çık">${ui('back')}</button><div class="code" data-ui="share" title="Oda bağlantısını paylaş"><small>ODA</small> <b>${app.code}</b>${ui('share')}</div><div class="spacer"></div><button class="ib" data-ui="music" title="Müzik" aria-label="Müzik">${ui(musicOn() ? 'music' : 'mute')}</button>
+    ${app.role === 'player' ? `<button class="ib" data-ui="react" aria-label="Tepki gönder">${ui('smile')}</button><button class="ib" data-ui="chat" aria-label="Sohbet">${ui('chat')}${app.ui.unread ? `<i class="badge">${app.ui.unread}</i>` : ''}</button>` : ''}${app.dev ? '<button class="ib dev" data-ui="devpanel">🛠️</button>' : ''}</header>
     <div class="players">${S.order.map(p => pchip(S, p)).join('')}</div>`;
 }
 
@@ -499,7 +500,7 @@ function lobby(S) {
   const host = S.players[S.host];
   h += `<section class="lobby-hero"><div><h2>Bu akşam ne oynuyoruz?</h2><p>${n} oyuncu masada${app.isHost ? '. Bir oyun seç ya da çarkı çevir.' : `. Oyunu ${esc(host?.name || '')} seçiyor, sen de önerebilirsin.`}</p></div></section>`;
   if (app.isHost)
-    h += `<div class="night-cta"><span class="nc-ico">🎡</span><div class="nc-txt"><b>Oyun Gecesi</b><small>Çark oyunları seçer, sonunda şampiyon ve ceza kartı</small></div><select data-ui-night aria-label="Oyun sayısı">${[3, 4, 5, 6, 8, 10].map(x => `<option value="${x}" ${x === app.ui.nightN ? 'selected' : ''}>${x} oyun</option>`).join('')}</select><button class="btn" data-ui="night">Başlat</button></div>`;
+    h += `<div class="night-cta"><span class="nc-ico">${ui('wheel')}</span><div class="nc-txt"><b>Oyun Gecesi</b><small>Çark oyunları seçer, sonunda şampiyon ve ceza kartı</small></div><select data-ui-night aria-label="Oyun sayısı">${[3, 4, 5, 6, 8, 10].map(x => `<option value="${x}" ${x === app.ui.nightN ? 'selected' : ''}>${x} oyun</option>`).join('')}</select><button class="btn" data-ui="night">${ui('play')} Başlat</button></div>`;
   const cat = app.ui.cat || 'all';
   h += `<nav class="catbar">${[['all', 'Tümü'], ...CATS.map(([k, l]) => [k, l.replace(/^\S+\s/, '')])].map(([k, l]) => `<button class="${cat === k ? 'on' : ''}" data-cat="${k}">${l}</button>`).join('')}</nav>`;
   const list = Object.values(GAMES).filter(G => cat === 'all' || G.cat === cat);
@@ -507,12 +508,12 @@ function lobby(S) {
     .map(G => {
       const M = META[G.id] || {};
       const can = n >= G.min;
-      return `<button class="gcard ${can ? '' : 'dis'}" data-game="${G.id}" style="--gc:${M.c || '#555'}"><span class="gi">${G.icon}</span><b>${G.name}</b><small>${G.min}${G.max > G.min ? '-' + G.max : ''} kişi${M.m ? `, ${M.m} dk` : ''}</small>${G.cat === 'duel' && G.min === 1 ? '<em class="botb" title="Bilgisayara karşı oynanabilir">🤖</em>' : ''}</button>`;
+      return `<button class="gcard ${can ? '' : 'dis'}" data-game="${G.id}" style="--gc:${M.c || '#555'}"><span class="gi">${gicon(G.id, G.icon)}</span><b>${G.name}</b><small>${G.min}${G.max > G.min ? '-' + G.max : ''} kişi${M.m ? `, ${M.m} dk` : ''}</small>${G.cat === 'duel' && G.min === 1 ? '<em class="botb" title="Bilgisayara karşı oynanabilir">🤖</em>' : ''}</button>`;
     })
     .join('')}</div>`;
   if (sel) {
     const o = app.ui.opts;
-    h += `<div class="modal" data-ui="closesel"><div class="sheet"><div class="sheet-head" style="--gc:${META[sel.id]?.c || '#555'}"><span>${sel.icon}</span><div><b>${sel.name}</b><small>${sel.min}${sel.max > sel.min ? '-' + sel.max : ''} kişi${META[sel.id]?.m ? `, yaklaşık ${META[sel.id].m} dakika` : ''}</small></div></div>
+    h += `<div class="modal" data-ui="closesel"><div class="sheet"><div class="sheet-head" style="--gc:${META[sel.id]?.c || '#555'}"><span class="gi">${gicon(sel.id, sel.icon)}</span><div><b>${sel.name}</b><small>${sel.min}${sel.max > sel.min ? '-' + sel.max : ''} kişi${META[sel.id]?.m ? `, yaklaşık ${META[sel.id].m} dakika` : ''}</small></div></div>
       <ul class="rules">${(META[sel.id]?.r || [sel.desc]).map(r => `<li>${esc(r)}</li>`).join('')}</ul>
       ${(sel.options || []).map(op => `<div class="opt"><label>${op.l}</label><div class="row wrap">${op.multi ? op.multi.map(x => `<button class="pill ${(o[op.k] || op.d).includes(x) ? 'on' : ''}" data-optm="${op.k}" data-v="${esc(x)}">${esc(x)}</button>`).join('') : op.v.map(x => `<button class="pill ${(o[op.k] ?? op.d) === x ? 'on' : ''}" data-opt="${op.k}" data-v="${esc(JSON.stringify(x))}">${x}</button>`).join('')}</div></div>`).join('')}
       ${n < sel.min ? `<div class="warn">En az ${sel.min} oyuncu gerekli (şu an ${n})</div>` : ''}
@@ -542,9 +543,9 @@ function wheel(S) {
   const n = pool.length,
     ri = w ? pool.indexOf(w.result) : -1;
   const rot = w ? 360 * 6 - (ri * 360) / n - 180 / n : 0;
-  h += `<div class="wheel-wrap"><div class="pointer">▼</div><div class="wheel ${w ? 'spin' : ''}" style="--rot:${rot}deg">${pool.map((id, i) => `<div class="seg" style="--i:${i};--n:${n}"><span>${GAMES[id].icon}</span></div>`).join('')}</div></div>`;
+  h += `<div class="wheel-wrap"><div class="pointer">▼</div><div class="wheel ${w ? 'spin' : ''}" style="--rot:${rot}deg">${pool.map((id, i) => `<div class="seg" style="--i:${i};--n:${n}"><span>${gicon(id, GAMES[id].icon)}</span></div>`).join('')}</div></div>`;
   if (w)
-    h += `<div class="center big pop" style="animation-delay:4.2s">${GAMES[w.result].icon} ${GAMES[w.result].name}!</div>`;
+    h += `<div class="center big pop" style="animation-delay:4.2s"><span class="inl-ico">${gicon(w.result)}</span> ${GAMES[w.result].name}!</div>`;
   else
     h += app.isHost
       ? `<button class="btn big" ${A_({ t: 'spin' })}>🎡 Çarkı çevir</button>`
@@ -558,7 +559,7 @@ function results(S) {
   const L = S.last,
     G = GAMES[L.gameId];
   const r = ranking(L.raw);
-  let h = `<div class="gtitle"><span>${G.icon}</span> ${G.name} bitti!</div>`;
+  let h = `<div class="gbar" style="--gc:${META[G.id]?.c || '#555'}"><span class="gico">${gicon(G.id, G.icon)}</span><div class="gname"><b>${G.name}</b><small>Oyun bitti</small></div></div>`;
   if (L.title) h += `<div class="center big">${esc(L.title)}</div>`;
   h += `<div class="podium">${r
     .slice(0, 3)
@@ -689,29 +690,29 @@ function home() {
   return `<div class="home">
     <div class="logo" data-ui="logo" role="banner"><h1 class="sr">Aile Gecesi</h1>${tiles('AİLE', 0)}${tiles('GECESİ', 4)}</div>
     <div class="card prof2" data-ui="editprof"><div class="pav">${me.av}</div><div class="pinfo"><b>${esc(me.name)}</b><small>Seviye ${L.lv}: ${TITLES[Math.min(TITLES.length - 1, Math.floor((L.lv - 1) / 3))]}</small><div class="xp"><i style="width:${L.pct}%"></i></div><small class="muted">${st.games} oyun, ${st.wins} galibiyet${fav && GAMES[fav] ? `, en çok ${GAMES[fav].icon} ${GAMES[fav].name}` : ''}</small></div><span class="edit">✎</span></div>
-    <button class="btn big" data-ui="create">🏠 Oda kur</button>
+    <button class="btn big" data-ui="create">${ui('plus')} Oda kur</button>
     <form class="row joinf" data-join><input name="c" inputmode="numeric" maxlength="4" placeholder="Oda kodu" autocomplete="off" value="${esc(new URLSearchParams(location.search).get('oda') || '')}"><button class="btn">Katıl</button></form>
     ${last && Date.now() - last.at < 36e5 * 6 ? `<button class="btn ghost" data-rejoin="${last.code}">↩ ${last.code} odasına geri dön</button>` : ''}
-    <div class="grid2"><button class="btn ghost" data-ui="family">🏆 Aile ligi</button><button class="btn ghost" data-ui="screen">📺 Ortak ekran</button></div>
-    <div class="grid2"><button class="btn ghost sm" data-ui="howto">❓ Nasıl oynanır</button><button class="btn ghost sm" data-ui="settings">⚙️ Ayarlar</button></div>
+    <div class="grid2"><button class="btn ghost" data-ui="family">${ui('trophy')} Aile ligi</button><button class="btn ghost" data-ui="screen">${ui('tv')} Ortak ekran</button></div>
+    <div class="grid2"><button class="btn ghost sm" data-ui="howto">${ui('help')} Nasıl oynanır</button><button class="btn ghost sm" data-ui="settings">${ui('gear')} Ayarlar</button></div>
     ${db.local ? '<div class="small muted center">Test modu: sadece bu cihazdaki sekmeler arasında çalışır.</div>' : ''}
     <div id="upd"></div>
   </div>`;
 }
 
 function howto() {
-  return `<div class="pagehead"><button class="ib" data-ui="home">⬅</button><h2>Nasıl oynanır</h2></div>
+  return `<div class="pagehead"><button class="ib" data-ui="home" aria-label="Geri">${ui('back')}</button><h2>Nasıl oynanır</h2></div>
   <div class="card"><ol class="steps"><li>Bir kişi <b>Oda kur</b>'a basar, 4 haneli kod çıkar.</li><li>Diğerleri kendi telefonundan kodu girip <b>Katıl</b>'a basar.</li><li>Odayı kuran oyunu seçer ya da <b>Oyun Gecesi</b> ile çarkı çevirir.</li><li>Televizyon ya da tablet varsa <b>Ortak ekran</b> olarak açın, herkes oradan da izlesin.</li></ol></div>
   ${CATS.map(([cat, label]) => {
     const gs = Object.values(GAMES).filter(G => G.cat === cat);
     return gs.length
-      ? `<h3 class="cat">${label}</h3>${gs.map(G => `<details class="card rule" style="--gc:${META[G.id]?.c || '#555'}"><summary>${G.icon} ${G.name}</summary><ul>${(META[G.id]?.r || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>`).join('')}`
+      ? `<h3 class="cat">${label}</h3>${gs.map(G => `<details class="card rule" style="--gc:${META[G.id]?.c || '#555'}"><summary><span class="inl-ico">${gicon(G.id, G.icon)}</span> ${G.name}</summary><ul>${(META[G.id]?.r || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>`).join('')}`
       : '';
   }).join('')}`;
 }
 
 function settings() {
-  return `<div class="pagehead"><button class="ib" data-ui="home">⬅</button><h2>⚙️ Ayarlar</h2></div>
+  return `<div class="pagehead"><button class="ib" data-ui="home" aria-label="Geri">${ui('back')}</button><h2>⚙️ Ayarlar</h2></div>
   <div class="card"><label>Aile kodu <small class="muted">(lig ve sorular bu koda kaydedilir, tüm aile aynı kodu kullanmalı)</small></label><input id="famIn" value="${esc(app.fam)}" maxlength="20"><button class="btn sm" data-ui="savefam">Kaydet</button></div>
   <div class="card"><label class="row"><input type="checkbox" data-ui-sound ${soundOn() ? 'checked' : ''} style="width:auto"> Ses efektleri</label><label class="row"><input type="checkbox" data-ui-music ${musicOn() ? 'checked' : ''} style="width:auto"> Arka plan müziği</label><label class="row"><input type="checkbox" data-ui-vib ${LS('vib', true) ? 'checked' : ''} style="width:auto"> Titreşim</label></div>
   <div class="card small muted">Sürüm ${APP_VERSION}${window.AndroidApp ? ' · APK ' + (window.AndroidApp.version?.() || '') : ''}</div>`;
@@ -754,7 +755,7 @@ function family() {
     ['soru', '❓ Sorularımız'],
     ['kart', '🃏 Kartlar'],
   ];
-  let h = `<div class="pagehead"><button class="ib" data-ui="home">⬅</button><h2>Aile: ${esc(app.fam)}</h2></div><div class="tabs">${tabs.map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-ftab="${k}">${l}</button>`).join('')}</div>`;
+  let h = `<div class="pagehead"><button class="ib" data-ui="home" aria-label="Geri">${ui('back')}</button><h2>Aile: ${esc(app.fam)}</h2></div><div class="tabs">${tabs.map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-ftab="${k}">${l}</button>`).join('')}</div>`;
   if (t === 'lig') {
     const L = Object.values(fcache.lig || {}).sort((a, b) => b.pts - a.pts);
     h += `<div class="row"><select data-ui-month>${[monthKey(), ...(fcache.months || []).filter(m => m !== monthKey())].map(m => `<option ${m === (app.ui.month || monthKey()) ? 'selected' : ''}>${m}</option>`).join('')}</select></div>`;
@@ -773,7 +774,7 @@ function family() {
                   const G = GAMES[gid];
                   if (!G) return '';
                   const tier = n >= 25 ? 3 : n >= 10 ? 2 : n >= 3 ? 1 : 0;
-                  return `<div class="bdg ${tier ? '' : 'lock'}"><span>${G.icon}</span><b>${G.badge}</b><small>${n} galibiyet ${'⭐'.repeat(tier)}</small></div>`;
+                  return `<div class="bdg ${tier ? '' : 'lock'}"><span class="gi">${gicon(G.id, G.icon)}</span><b>${G.badge}</b><small>${n} galibiyet ${'⭐'.repeat(tier)}</small></div>`;
                 })
                 .join('')}</div></div>`,
           )
@@ -859,7 +860,7 @@ function countdown(G) {
   if (!L || !G) return;
   const d = document.createElement('div');
   d.className = 'cd';
-  d.innerHTML = `<div class="cd-game"><span>${G.icon}</span>${esc(G.name)}</div>${['3', '2', '1', 'BAŞLA!'].map((x, i) => `<b style="animation-delay:${i * 0.7}s">${x}</b>`).join('')}`;
+  d.innerHTML = `<div class="cd-game"><span class="gi">${gicon(G.id, G.icon)}</span>${esc(G.name)}</div>${['3', '2', '1', 'BAŞLA!'].map((x, i) => `<b style="animation-delay:${i * 0.7}s">${x}</b>`).join('')}`;
   L.appendChild(d);
   [0, 700, 1400].forEach(t => setTimeout(() => play('tick'), t));
   setTimeout(() => play('start'), 2100);

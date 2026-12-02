@@ -30,7 +30,7 @@ async function loadCfg() {
 }
 
 function login(app) {
-  return `<div class="pagehead"><button class="ib" data-ui="home">⬅</button><h2>🛠️ Geliştirici</h2></div>
+  return `<div class="pagehead"><button class="ib" data-ui="home" aria-label="Geri">⬅</button><h2>🛠️ Geliştirici</h2></div>
   <form class="card" data-devlogin><p class="small muted">${cfg?.devpin ? 'PIN gir' : 'İlk giriş: kendine bir PIN belirle (en az 4 hane). Bunu sadece sen bileceksin.'}</p><input name="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off"><button class="btn">${cfg?.devpin ? 'Giriş' : 'PIN belirle'}</button></form>`;
 }
 
@@ -49,7 +49,7 @@ function home(app) {
     .filter(([, r]) => r?.meta)
     .sort((a, b) => b[1].meta.created - a[1].meta.created);
   const L = k => Object.entries(cfg?.[k] || {});
-  return `<div class="pagehead"><button class="ib" data-ui="home">⬅</button><h2>🛠️ Geliştirici</h2><button class="ib" data-devreload>↻</button></div>
+  return `<div class="pagehead"><button class="ib" data-ui="home" aria-label="Geri">⬅</button><h2>🛠️ Geliştirici</h2><button class="ib" data-devreload>↻</button></div>
   <div class="card"><h4>📡 Açık odalar</h4>${
     list
       .map(([code, r]) => {

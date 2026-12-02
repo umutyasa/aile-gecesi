@@ -2977,6 +2977,283 @@ body.myturn .rh .code {
 .prof2 {
   padding: 14px;
 }
-.night-cta{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"i t" "s b";gap:8px 10px}
-.nc-ico{grid-area:i}.nc-txt{grid-area:t}.night-cta select{grid-area:s;width:100%}.night-cta .btn{grid-area:b}
-@media (min-width:520px){.night-cta{grid-template-columns:auto 1fr auto auto;grid-template-areas:"i t s b"}}
+.night-cta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: 'i t' 's b';
+  gap: 8px 10px;
+}
+.nc-ico {
+  grid-area: i;
+}
+.nc-txt {
+  grid-area: t;
+}
+.night-cta select {
+  grid-area: s;
+  width: 100%;
+}
+.night-cta .btn {
+  grid-area: b;
+}
+@media (min-width: 520px) {
+  .night-cta {
+    grid-template-columns: auto 1fr auto auto;
+    grid-template-areas: 'i t s b';
+  }
+}
+
+/* ═════════ v1.3: ikonlar ve son rötuşlar ═════════ */
+.uic {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  vertical-align: -0.22em;
+}
+.ib {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ivory);
+}
+.ib .uic {
+  width: 22px;
+  height: 22px;
+}
+.btn .uic {
+  width: 1.2em;
+  height: 1.2em;
+}
+.gi {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.gi svg,
+.gico svg {
+  width: 78%;
+  height: 78%;
+}
+.gcard .gi {
+  padding: 0;
+}
+.inl-ico {
+  display: inline-flex;
+  width: 1.4em;
+  height: 1.4em;
+  vertical-align: -0.35em;
+  background: var(--ivory);
+  border-radius: 0.35em;
+  padding: 0.12em;
+  box-shadow: 0 2px 0 var(--ivory-sh);
+}
+.inl-ico svg {
+  width: 100%;
+  height: 100%;
+}
+.sheet-head .gi {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  background: var(--ivory);
+  box-shadow: 0 3px 0 var(--ivory-sh);
+  flex: none;
+}
+.seg span {
+  width: 38px;
+  height: 38px;
+  background: var(--ivory);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 0 var(--ivory-sh);
+  font-size: 1.4rem;
+}
+.seg span svg {
+  width: 80%;
+  height: 80%;
+}
+.cd-game .gi {
+  width: 96px;
+  height: 96px;
+  border-radius: 26px;
+  background: var(--ivory);
+  box-shadow: 0 6px 0 var(--ivory-sh);
+  margin-bottom: 10px;
+}
+.bdg .gi {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 4px;
+  border-radius: 12px;
+  background: var(--ivory);
+}
+.nc-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #0003;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ivory);
+}
+.nc-ico .uic {
+  width: 28px;
+  height: 28px;
+}
+.code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.code small {
+  font-weight: 800;
+  opacity: 0.6;
+  font-size: 0.7rem;
+  letter-spacing: 0.5px;
+}
+.code .uic {
+  width: 16px;
+  height: 16px;
+  opacity: 0.55;
+}
+/* başlık oyuncu şeridi */
+.players .chip {
+  border-radius: 22px;
+  background: #0b3d26cc;
+}
+/* alt sayfa */
+.sheet {
+  border-radius: 24px 24px 0 0;
+  padding-top: 22px;
+  position: relative;
+}
+.sheet::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 44px;
+  height: 5px;
+  margin-left: -22px;
+  border-radius: 3px;
+  background: #ffffff40;
+}
+.opt label {
+  font-weight: 700;
+  color: var(--tx);
+  opacity: 0.75;
+}
+.pill {
+  padding: 7px 13px;
+  font-weight: 700;
+}
+/* bildirim ve sohbet */
+.toast {
+  background: var(--ivory);
+  color: var(--black);
+  font-weight: 700;
+  border-radius: 30px;
+  padding: 10px 18px;
+  box-shadow:
+    0 4px 0 var(--ivory-sh),
+    0 12px 24px #0007;
+}
+.drawer {
+  background: linear-gradient(180deg, #0f5132, #08321f);
+  border-left: 1px solid #ffffff14;
+}
+.msg div {
+  background: #ffffff14;
+  border-radius: 14px 14px 14px 4px;
+}
+.msg.mine div {
+  background: var(--ivory);
+  color: var(--black);
+  border-radius: 14px 14px 4px 14px;
+}
+.msg.mine small {
+  color: #6b6250;
+}
+.reactbar {
+  background: linear-gradient(180deg, #105a39, #08321f);
+  border-radius: 22px;
+  box-shadow:
+    0 12px 30px #000a,
+    inset 0 0 0 1px #ffffff14;
+}
+/* sonuç ekranı */
+.podium {
+  gap: 10px;
+  margin: 16px 0;
+}
+.pd {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  padding: 12px 6px;
+}
+.pd .av {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--ivory);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  box-shadow: 0 3px 0 var(--ivory-sh);
+  margin-bottom: 6px;
+}
+.pd.p0 {
+  background: linear-gradient(180deg, #f3d27a, #c89b2c);
+  color: var(--black);
+}
+.pd.p0 .av {
+  width: 68px;
+  height: 68px;
+  font-size: 2.5rem;
+}
+.pd b {
+  font-size: 0.95rem;
+}
+.pd span {
+  font-size: 1.6rem;
+}
+.surprise {
+  border-radius: 18px;
+}
+/* ana ekran */
+.home .logo {
+  padding: 30px 0 6px;
+}
+.prof2 .edit {
+  display: none;
+}
+.joinf input {
+  background: var(--ivory);
+}
+/* ayarlar ve sayfalar */
+.card label.row {
+  gap: 10px;
+  padding: 6px 0;
+}
+.tabs button {
+  border-radius: 20px;
+  font-weight: 700;
+}
+/* boş ve bekleme durumları */
+.spinner {
+  border-color: #ffffff22;
+  border-top-color: var(--ivory);
+}
+body[data-game=ish]{--panel:#fffaf0;--panel-2:#fffdf7;--edge:#00000014}
+body[data-game=ish] .card{box-shadow:inset 0 0 0 1px #0000001a,0 4px 10px -6px #0004}
+body[data-game=ish] .rh{background:linear-gradient(180deg,#f3ecd9 70%,transparent)}
+body[data-game=ish] .players .chip{background:#fff;color:var(--tx)}
+body[data-game=ish] .ib{background:#0000000f;color:#243b6b}
+body[data-game=ish] .gbar{box-shadow:inset 0 0 0 1px #0000001a}
+body[data-game=ish] .gname small{opacity:.7}
+body[data-game=ish] .btn.ghost{background:#0000000f;color:var(--tx);box-shadow:0 3px 0 #0002}
+body[data-game=ish] .warn{color:#b45309}
+body[data-game=ish] .timer{background:#0000000f}

@@ -1,5 +1,6 @@
 import { esc, shuffle, pick } from '../util.js';
 import { META } from './meta.js';
+import { gicon } from '../icons.js';
 
 export const A = o => `data-a="${esc(JSON.stringify(o))}"`;
 export const F = o => `data-f="${esc(JSON.stringify(o))}"`;
@@ -22,7 +23,7 @@ export const waiting = (v, ps, done) =>
 export const hostBtn = (v, label, a, cls = '') =>
   v.isHost ? `<button class="btn ${cls}" ${A(a)}>${label}</button>` : '';
 export const title = (G, sub = '') =>
-  `<div class="gbar" style="--gc:${META[G.id]?.c || '#555'}"><span class="gico">${G.icon}</span><div class="gname"><b>${G.name}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`;
+  `<div class="gbar" style="--gc:${META[G.id]?.c || '#555'}"><span class="gico">${gicon(G.id, G.icon)}</span><div class="gname"><b>${G.name}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`;
 export const isPlayer = (g, v) => g.ps?.includes(v.me);
 
 // 2 kişilik oyunlar için turnuva sarmalayıcı
