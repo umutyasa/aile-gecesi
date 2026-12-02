@@ -47,9 +47,26 @@ export const casus = {
     g.end = Date.now() + g.time * 60000;
     g.votes = {};
     g.res = null;
+    g.asker = g.first;
+    g.log = [];
     g.opts = shuffle([g.loc, ...shuffle(CASUS_YER.filter(x => x !== g.loc)).slice(0, 15)]);
   },
   act(g, p, a, ctx) {
+    // sorgu sırası: soran kişi soruyu kime sorduğunu seçer, sıra ona geçer (geri sormak yasak)
+    if (
+      a.x === 'ask' &&
+      g.phase === 'play' &&
+      (p === g.asker || isHost(p, ctx)) &&
+      g.ps.includes(a.p) &&
+      a.p !== g.asker
+    ) {
+      const last = g.log[g.log.length - 1];
+      if (last && last[0] === a.p && last[1] === g.asker) return;
+      g.log = [...g.log, [g.asker, a.p]].slice(-6);
+      g.asker = a.p;
+      ctx.fx('sound', 'tick');
+      return;
+    }
     if (a.x === 'vote-start' && g.phase === 'play') {
       g.phase = 'vote';
       ctx.fx('sound', 'buzz');
@@ -107,38 +124,109 @@ export const casus = {
   },
   view(g, v) {
     const me = v.me,
-      spy = me === g.spy;
+      spy = me === g.spy,
+      inG = g.ps.includes(me);
     let h = title(casus, `Tur ${g.round}/${g.rounds}`);
-    if (g.phase !== 'done' && g.ps.includes(me))
-      h += `<div class="flip card center" data-flip><div class="front">👆 Kartını görmek için dokun</div><div class="back">${spy ? '<div class="big">🕵️ CASUSSUN!</div><div class="muted">Yeri bilmiyorsun. Belli etme, soruları dinle ve yeri tahmin et.</div>' : `<div class="muted">Yer</div><div class="big">📍 ${esc(g.loc)}</div><div class="muted small">Casusu bulmak için sorular sor.</div>`}</div></div>`;
+    if (g.phase !== 'done' && inG)
+      h += `<div class="flip cs-file ${spy ? 'spy' : ''}" data-flip><div class="front"><span class="cs-stamp">GİZLİ</span><b>Dosyan hazır</b><small>Kimse görmeden dokun ve aç</small></div><div class="back">${
+        spy
+          ? `<span class="cs-ico">🕵️</span><b class="cs-loc">Casus sensin</b><small>Yeri bilmiyorsun. Soruları dinle, belli etme, yeri tahmin et.</small>`
+          : `<small>Bulunduğunuz yer</small><span class="cs-ico">${locIco(g.loc)}</span><b class="cs-loc">${esc(g.loc)}</b><small>Casusa yeri belli etmeden sorular sor.</small>`
+      }</div></div>`;
     if (g.phase === 'play') {
-      h += `<div class="center">${timer(g.end, 1)}</div><div class="card small">İlk soruyu ${chip(v, g.first)} soruyor. Sırayla birbirinize yerle ilgili sorular sorun.</div>`;
-      h += `<button class="btn" ${A({ t: 'g', x: 'vote-start' })}>🗳️ Oylamaya geç</button>`;
+      const last = g.log[g.log.length - 1];
+      const canAsk = me === g.asker || v.isHost;
+      h += `<div class="cs-top">${timer(g.end, 1)}<button class="btn sm" ${A({ t: 'g', x: 'vote-start' })}>🗳️ Oylamaya geç</button></div>`;
+      h += `<div class="card cs-ring"><div class="cs-now">${v.av(g.asker)} <span><b>${esc(v.name(g.asker))}</b> soruyor</span></div><div class="cs-seats">${g.ps
+        .map(p => {
+          const back = last && last[0] === p && last[1] === g.asker;
+          const dis = !canAsk || p === g.asker || back;
+          return `<button class="cs-seat ${p === g.asker ? 'on' : ''}" data-k="${p}" style="--c:${v.col(p)}" ${dis ? 'disabled' : A({ t: 'g', x: 'ask', p })}><span>${v.av(p)}</span><small>${esc(v.name(p))}</small></button>`;
+        })
+        .join(
+          '',
+        )}</div><p class="small muted">${me === g.asker ? 'Sorunu sor, sonra soruyu kime sorduğuna dokun. Sıra ona geçer.' : 'Soruyu cevaplayan kişi sıradaki soruyu sorar. Sana soranı geri soramazsın.'}</p>${
+        g.log.length
+          ? `<div class="cs-log">${g.log.map(([x, y]) => `<span data-k="${x}${y}">${v.av(x)}→${v.av(y)}</span>`).join('')}</div>`
+          : ''
+      }</div>`;
       if (spy)
-        h += `<details class="card"><summary>🎯 Yeri biliyorum! (tahmin et)</summary><div class="grid3">${g.opts.map(l => `<button class="btn ghost sm" ${A({ t: 'g', x: 'guess', loc: l })}>${esc(l)}</button>`).join('')}</div></details>`;
-      h += `<details class="card small"><summary>Olası yerler</summary>${CASUS_YER.map(esc).join(' · ')}</details>`;
+        h += `<details class="card cs-guess"><summary>🎯 Yeri biliyorum, tahmin et</summary><div class="cs-grid">${g.opts.map(l => `<button class="cs-tile" ${A({ t: 'g', x: 'guess', loc: l })}><span>${locIco(l)}</span>${esc(l)}</button>`).join('')}</div></details>`;
+      h += `<details class="card cs-note"><summary>📒 Not defteri <small>elediğin yerlere dokun</small></summary><div class="cs-grid">${CASUS_YER.map(l => `<div class="cs-tile" data-flip><span>${locIco(l)}</span>${esc(l)}</div>`).join('')}</div></details>`;
     } else if (g.phase === 'vote') {
       h += `<div class="card"><h4>Casus kim?</h4>${
-        g.ps.includes(me)
-          ? `<div class="grid2">${g.ps
+        inG
+          ? `<div class="cs-seats vote">${g.ps
               .filter(p => p !== me)
               .map(
                 p =>
-                  `<button class="btn ${g.votes[me] === p ? '' : 'ghost'}" ${A({ t: 'g', x: 'vote', p })}>${v.av(p)} ${esc(v.name(p))}</button>`,
+                  `<button class="cs-seat ${g.votes[me] === p ? 'on' : ''}" data-k="${p}" style="--c:${v.col(p)}" ${A({ t: 'g', x: 'vote', p })}><span>${v.av(p)}</span><small>${esc(v.name(p))}</small></button>`,
               )
               .join('')}</div>`
           : ''
       }${waiting(v, g.ps, g.votes)}</div>`;
     } else if (g.phase === 'spyguess') {
-      h += `<div class="card center">🚨 Casus yakalandı: ${chip(v, g.spy)}<br>Son şans: casus yeri tahmin ediyor…</div>`;
+      h += `<div class="card center cs-caught"><span class="cs-ico">🚨</span>Casus yakalandı: ${chip(v, g.spy)}<br><small>Son şans: casus yeri tahmin ediyor</small></div>`;
       if (spy)
-        h += `<div class="grid3">${g.opts.map(l => `<button class="btn ghost sm" ${A({ t: 'g', x: 'guess', loc: l })}>${esc(l)}</button>`).join('')}</div>`;
+        h += `<div class="cs-grid">${g.opts.map(l => `<button class="cs-tile" ${A({ t: 'g', x: 'guess', loc: l })}><span>${locIco(l)}</span>${esc(l)}</button>`).join('')}</div>`;
     } else {
-      h += `<div class="card center pop"><div class="big">${g.res.who === 'spy' ? '🕵️ Casus kazandı!' : '🎉 Köylüler kazandı!'}</div><div>${esc(g.res.msg)}</div><div>Casus: ${chip(v, g.spy)} · Yer: <b>${esc(g.loc)}</b></div></div>${board(v, g.score)}${hostBtn(v, g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki tur ▶', { t: 'g', x: 'next' }, 'big')}`;
+      const cnt = {};
+      Object.values(g.votes || {}).forEach(x => (cnt[x] = (cnt[x] || 0) + 1));
+      h += `<div class="cs-reveal ${g.res.who}"><div class="cs-rv-head">${g.res.who === 'spy' ? '🕵️ Casus kazandı' : '🎉 Masa kazandı'}</div><div class="cs-rv-body"><div><small>Casus</small>${chip(v, g.spy)}</div><div><small>Yer</small><b>${locIco(g.loc)} ${esc(g.loc)}</b></div></div><p>${esc(g.res.msg)}</p>${
+        Object.keys(cnt).length
+          ? `<div class="cs-votes">${Object.entries(cnt)
+              .map(([p, c]) => `<span style="--c:${v.col(p)}">${v.av(p)} ${c} oy</span>`)
+              .join('')}</div>`
+          : ''
+      }</div>${board(v, g.score)}${hostBtn(v, g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki tur', { t: 'g', x: 'next' }, 'big')}`;
     }
     return h;
   },
 };
+
+const LOC_ICO = {
+  Hastane: '🏥',
+  Okul: '🏫',
+  Uçak: '✈️',
+  Plaj: '🏖️',
+  Sinema: '🎬',
+  Restoran: '🍽️',
+  Kuaför: '💇',
+  'Polis Merkezi': '🚓',
+  Market: '🛒',
+  'Düğün Salonu': '💒',
+  Hamam: '🧖',
+  'Futbol Stadyumu': '🏟️',
+  'Uzay İstasyonu': '🛰️',
+  Denizaltı: '🌊',
+  'Korsan Gemisi': '🏴‍☠️',
+  'Hayvanat Bahçesi': '🦁',
+  Kütüphane: '📚',
+  Banka: '🏦',
+  'Otobüs Terminali': '🚌',
+  'Kamp Alanı': '🏕️',
+  'Kayak Merkezi': '⛷️',
+  Tren: '🚆',
+  Sirk: '🎪',
+  Müze: '🏛️',
+  'Cami Avlusu': '🕌',
+  'Pazar Yeri': '🧺',
+  Berber: '💈',
+  Eczane: '💊',
+  'Çay Bahçesi': '🫖',
+  Lunapark: '🎡',
+  İtfaiye: '🚒',
+  Otel: '🏨',
+  'Spor Salonu': '🏋️',
+  Kasap: '🥩',
+  Fırın: '🥖',
+  'Köy Kahvesi': '☕',
+  Hapishane: '⛓️',
+  'Mısır Piramidi': '🔺',
+  'Askeri Kışla': '🪖',
+  Tiyatro: '🎭',
+};
+const locIco = l => LOC_ICO[l] || '📍';
 
 /* ───────── KİM YAPAR? ───────── */
 export const kim = {
@@ -189,28 +277,38 @@ export const kim = {
     ctx.end(g.score);
   },
   view(g, v) {
-    let h = title(kim, `${g.i + 1}/${g.qs.length}`) + `<div class="q big center pop">${esc(g.qs[g.i])}</div>`;
+    let h =
+      title(kim, `Soru ${g.i + 1}/${g.qs.length}`) +
+      `<div class="km-q" data-k="q${g.i}"><span class="km-mark">?</span><p>${esc(g.qs[g.i])}</p></div>`;
     if (g.phase === 'vote') {
-      h += g.ps.includes(v.me)
-        ? `<div class="grid2">${g.ps.map(p => `<button class="btn ${g.votes[v.me] === p ? '' : 'ghost'}" ${A({ t: 'g', x: 'vote', p })}>${v.av(p)} ${esc(v.name(p))}</button>`).join('')}</div>`
-        : '';
+      if (g.ps.includes(v.me))
+        h += `<div class="km-grid">${g.ps
+          .map(
+            p =>
+              `<button class="km-card ${g.votes[v.me] === p ? 'on' : ''}" data-k="${p}" style="--c:${v.col(p)}" ${A({ t: 'g', x: 'vote', p })}><span class="km-av">${v.av(p)}</span><b>${esc(v.name(p))}</b>${p === v.me ? '<small>sen</small>' : ''}</button>`,
+          )
+          .join('')}</div>`;
       h += waiting(v, g.ps, g.votes);
     } else {
-      h += `<div class="card">${Object.entries(g.cnt)
-        .sort((a, b) => b[1] - a[1])
-        .map(
-          ([p, c]) =>
-            `<div class="bar" style="--w:${(c / g.ps.length) * 100}%;--c:${v.col(p)}">${v.av(p)} ${esc(v.name(p))} <b>${c}</b></div>`,
-        )
+      const rows = Object.entries(g.cnt).sort((a, b) => b[1] - a[1]);
+      const mine = g.win.includes(g.votes[v.me]);
+      h += `<div class="km-res">${rows
+        .map(([p, c], i) => {
+          const voters = g.ps.filter(q => g.votes[q] === p);
+          return `<div class="km-row ${g.win.includes(p) ? 'win' : ''}" data-k="r${p}" style="--c:${v.col(p)};--w:${(c / g.ps.length) * 100}%;--d:${i * 0.12}s"><span class="km-av">${v.av(p)}</span><div class="km-bar"><b>${esc(v.name(p))}</b><i></i><span class="km-voters">${voters.map(q => v.av(q)).join('')}</span></div><span class="km-n">${c}</span></div>`;
+        })
         .join('')}</div>`;
-      h +=
-        `<div class="center big">👑 ${g.win.map(p => chip(v, p)).join(' ')}</div>` +
-        board(v, g.score) +
-        hostBtn(v, 'Sonraki ▶', { t: 'g', x: 'next' }, 'big');
+      h += `<div class="km-crown">${ui_crown}<span>Masanın seçimi</span><b>${g.win.map(p => `${v.av(p)} ${esc(v.name(p))}`).join(', ')}</b></div>`;
+      if (g.ps.includes(v.me))
+        h += `<div class="km-me ${mine ? 'ok' : ''}">${mine ? 'Çoğunlukla aynı düşündün, +1 puan' : 'Bu sefer çoğunluktan ayrıldın'}</div>`;
+      h += board(v, g.score) + hostBtn(v, 'Sonraki soru', { t: 'g', x: 'next' }, 'big');
     }
     return h;
   },
 };
+
+const ui_crown =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4z" fill="currentColor"/></svg>';
 
 /* ───────── BLÖF ───────── */
 export const blof = {
@@ -295,31 +393,42 @@ export const blof = {
   },
   view(g, v) {
     const [q] = g.qs[g.i];
-    const me = v.me;
+    const me = v.me,
+      L = 'ABCDEFGHI';
     let h =
-      title(blof, `${g.i + 1}/${g.qs.length}`) +
-      `<div class="q big center">${esc(q).replace('___', '<u>&nbsp;?&nbsp;</u>')}</div>`;
+      title(blof, `Soru ${g.i + 1}/${g.qs.length}`) +
+      `<div class="bf-q" data-k="q${g.i}"><small>Boşluğu doldur</small><p>${esc(q).replace('___', '<u>&nbsp;?&nbsp;</u>')}</p></div>`;
     if (g.phase === 'write') {
-      h += `<div class="center">${timer(g.end)}</div>`;
+      const n = g.ps.filter(p => g.fake[p]).length;
+      h += `<div class="bf-top">${timer(g.end)}<span class="bf-prog"><i style="width:${(n / g.ps.length) * 100}%"></i></span><small>${n}/${g.ps.length} yalan hazır</small></div>`;
       if (g.ps.includes(me))
         h += g.fake[me]
-          ? `<div class="card center">✍️ Yalanın: <b>${esc(g.fake[me])}</b></div>`
-          : `<form class="row" ${F({ t: 'g', x: 'fake' })}><input name="v" maxlength="40" placeholder="İnandırıcı bir yalan yaz…" autocomplete="off" data-keep="blof"><button class="btn">Gönder</button></form>${g.err[me] ? `<div class="warn">${g.err[me]}</div>` : ''}`;
+          ? `<div class="bf-mine"><small>Senin yalanın</small><b>${esc(g.fake[me])}</b><span>Diğerleri yazıyor…</span></div>`
+          : `<form class="bf-form" ${F({ t: 'g', x: 'fake' })}><input name="v" maxlength="40" placeholder="Gerçek gibi duran bir yalan yaz" autocomplete="off" data-keep="blof"><button class="btn">Gönder</button></form><p class="small muted">İpucu: gerçek cevaba benzeyen kısa bir şey yaz. Kanan her kişi için +1 puan.</p>${g.err[me] ? `<div class="warn">${g.err[me]}</div>` : ''}`;
       h += waiting(v, g.ps, g.fake);
     } else if (g.phase === 'pick') {
       h +=
-        `<div class="muted small center">Gerçek cevap hangisi?</div><div class="grid1">${g.opts.map((o, i) => `<button class="btn ${g.pick[me] === i ? '' : 'ghost'}" ${o.by.includes(me) ? 'disabled' : A({ t: 'g', x: 'pick', i })}>${esc(o.t)}${o.by.includes(me) ? ' (senin)' : ''}</button>`).join('')}</div>` +
-        waiting(v, g.ps, g.pick);
-    } else {
-      h +=
-        `<div class="grid1">${g.opts
+        `<p class="small muted center">Hangisi gerçek? Doğru bilene +2 puan.</p><div class="bf-opts">${g.opts
           .map((o, i) => {
+            const own = o.by.includes(me);
+            return `<button class="bf-opt ${g.pick[me] === i ? 'on' : ''} ${own ? 'own' : ''}" data-k="o${i}" style="--d:${i * 0.06}s" ${own ? 'disabled' : A({ t: 'g', x: 'pick', i })}><span class="bf-l">${L[i]}</span><b>${esc(o.t)}</b>${own ? '<small>senin yalanın</small>' : ''}</button>`;
+          })
+          .join('')}</div>` + waiting(v, g.ps, g.pick);
+    } else {
+      const order = g.opts.map((o, i) => [o, i]).sort((a, b) => (a[0].truth ? 1 : 0) - (b[0].truth ? 1 : 0));
+      h +=
+        `<div class="bf-opts rev">${order
+          .map(([o, i], k) => {
             const who = g.ps.filter(p => g.pick[p] === i);
-            return `<div class="card ${o.truth ? 'ok' : ''}"><b>${esc(o.t)}</b> ${o.truth ? '✅ GERÇEK' : `· ${o.by.map(p => chip(v, p)).join(' ')} uydurdu`}<div class="small">Seçenler: ${who.map(p => v.av(p)).join(' ') || '—'}</div></div>`;
+            return `<div class="bf-opt ${o.truth ? 'truth' : who.length ? 'fooled' : 'flop'}" data-k="r${i}" style="--d:${k * 0.25}s"><span class="bf-l">${o.truth ? '✓' : L[i]}</span><div class="bf-body"><b>${esc(o.t)}</b><small>${
+              o.truth
+                ? 'Gerçek cevap'
+                : `${o.by.map(p => `${v.av(p)} ${esc(v.name(p))}`).join(', ')} uydurdu${who.length ? `, ${who.length} kişiyi kandırdı` : ', kimse inanmadı'}`
+            }</small></div><span class="bf-who">${who.map(p => v.av(p)).join('')}</span>${!o.truth && who.length ? `<em>+${who.length}</em>` : o.truth && who.length ? `<em>+2</em>` : ''}</div>`;
           })
           .join('')}</div>` +
         board(v, g.score) +
-        hostBtn(v, 'Sonraki ▶', { t: 'g', x: 'next' }, 'big');
+        hostBtn(v, 'Sonraki soru', { t: 'g', x: 'next' }, 'big');
     }
     return h;
   },
@@ -373,7 +482,12 @@ export const bilgi = {
       const q = g.qs[g.i];
       const ok = q.o[a.i] === q.a;
       const left = Math.max(0, g.end - Date.now());
-      g.ans[p] = { i: a.i, ok, pts: ok ? 500 + Math.round((500 * left) / (g.time * 1000)) : 0 };
+      g.ans[p] = {
+        i: a.i,
+        ok,
+        t: g.time * 1000 - left,
+        pts: ok ? 500 + Math.round((500 * left) / (g.time * 1000)) : 0,
+      };
       if (g.ps.every(x => g.ans[x])) this._rev(g, ctx);
       return;
     }
@@ -382,8 +496,22 @@ export const bilgi = {
   _rev(g, ctx) {
     g.phase = 'rev';
     g.revAt = Date.now();
-    Object.entries(g.ans).forEach(([p, r]) => (g.score[p] += r.pts));
-    ctx.fx('sound', 'ding');
+    g.streak ||= {};
+    g.prev = Object.values(g.score).some(x => x)
+      ? Object.fromEntries(ranking(g.score).map(([p, , rk]) => [p, rk]))
+      : null;
+    // seri bonusu: üst üste 3+ doğru cevapta +100, +200, en fazla +300
+    g.ps.forEach(p => {
+      const r = g.ans[p];
+      if (r?.ok) {
+        g.streak[p] = (g.streak[p] || 0) + 1;
+        if (g.streak[p] >= 3) r.bonus = 100 * Math.min(g.streak[p] - 2, 3);
+        g.score[p] += r.pts + (r.bonus || 0);
+      } else g.streak[p] = 0;
+    });
+    const ok = g.ps.filter(p => g.ans[p]?.ok).sort((a, b) => g.ans[a].t - g.ans[b].t);
+    g.fast = ok[0] || null;
+    ctx.fx('sound', ok.length ? 'ding' : 'buzz');
   },
   _adv(g, ctx) {
     if (g.i + 1 >= g.qs.length) return ctx.end(g.score, { album: `Bilgi Yarışması: ${top(ctx, g.score)} şampiyon` });
@@ -399,30 +527,36 @@ export const bilgi = {
   view(g, v) {
     const q = g.qs[g.i],
       me = v.me,
-      my = g.ans[me];
+      my = g.ans[me],
+      rev = g.phase === 'rev';
+    const SH = ['▲', '◆', '●', '■'];
+    const cols = ['#e04a3f', '#2f7fe0', '#e0a100', '#2d9d5c'];
+    const n = Object.keys(g.ans).length;
     let h =
       title(bilgi, `Soru ${g.i + 1}/${g.qs.length}`) +
-      `<div class="center">${g.phase === 'ask' ? timer(g.end, 1) : ''}</div><div class="q big center">${esc(q.q)}</div>`;
-    const cols = ['#e74c3c', '#3498db', '#f1c40f', '#2ecc71'];
-    h += `<div class="grid2 quiz">${q.o
+      `<div class="bq-head">${g.phase === 'ask' ? timer(g.end, 1) : `<span class="bq-tag">${g.fast ? `⚡ En hızlı: ${v.av(g.fast)} ${esc(v.name(g.fast))}` : 'Kimse bilemedi'}</span>`}<span class="bq-cnt">${n}/${g.ps.length} cevap</span></div><div class="bq-q" data-k="q${g.i}">${esc(q.q)}</div>`;
+    h += `<div class="bq-opts">${q.o
       .map((o, i) => {
-        const rev = g.phase === 'rev';
-        const cls = rev ? (o === q.a ? 'right' : my?.i === i ? 'wrong' : 'dim') : my?.i === i ? 'sel' : '';
-        const who = rev
-          ? g.ps
-              .filter(p => g.ans[p]?.i === i)
-              .map(p => v.av(p))
-              .join('')
-          : '';
-        return `<button class="qbtn ${cls}" style="--c:${cols[i]}" ${!rev && g.ps.includes(me) && !my ? A({ t: 'g', x: 'ans', i }) : ''}>${esc(o)} <small>${who}</small></button>`;
+        const cls = rev ? (o === q.a ? 'right' : my?.i === i ? 'wrong' : 'dim') : my?.i === i ? 'sel' : my ? 'dim' : '';
+        const who = rev ? g.ps.filter(p => g.ans[p]?.i === i) : [];
+        const pct = rev && g.ps.length ? Math.round((who.length / g.ps.length) * 100) : 0;
+        return `<button class="bq-o ${cls}" data-k="o${g.i}-${i}" style="--c:${cols[i]};--p:${pct}%" ${!rev && g.ps.includes(me) && !my ? A({ t: 'g', x: 'ans', i }) : ''}><span class="bq-sh">${SH[i]}</span><b>${esc(o)}</b>${rev ? `<small>${who.map(p => v.av(p)).join('')} ${pct}%</small>` : ''}</button>`;
       })
       .join('')}</div>`;
-    if (g.phase === 'ask') h += waiting(v, g.ps, g.ans);
-    else
-      h +=
-        (my ? `<div class="center big">${my.ok ? `✅ +${my.pts}` : '❌'}</div>` : '') +
-        board(v, g.score) +
-        hostBtn(v, 'Sonraki ▶', { t: 'g', x: 'next' }, 'ghost');
+    if (!rev) {
+      if (my) h += `<div class="bq-lock">Cevabın kilitlendi. Diğerleri bekleniyor…</div>`;
+      h += waiting(v, g.ps, g.ans);
+    } else {
+      if (my)
+        h += `<div class="bq-me ${my.ok ? 'ok' : 'no'}">${my.ok ? `<b>+${my.pts}</b>${my.bonus ? `<span>🔥 ${g.streak[me]} seri, +${my.bonus}</span>` : ''}${g.fast === me ? '<span>⚡ en hızlı sendin</span>' : ''}` : '<b>Yanlış</b><span>Seri sıfırlandı</span>'}</div>`;
+      const r = ranking(g.score);
+      h += `<div class="card bq-board">${r
+        .map(([p, sc, rk]) => {
+          const d = (g.prev?.[p] ?? rk) - rk;
+          return `<div class="bq-row" data-k="b${p}" style="--c:${v.col(p)}"><span class="bq-rk">${rk + 1}</span>${v.av(p)} <b>${esc(v.name(p))}</b>${g.streak?.[p] >= 2 ? `<em>🔥${g.streak[p]}</em>` : ''}<span class="bq-d ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲' + d : d < 0 ? '▼' + -d : ''}</span><span class="bq-pts">${sc}</span></div>`;
+        })
+        .join('')}</div>${hostBtn(v, 'Sonraki soru', { t: 'g', x: 'next' }, 'ghost')}`;
+    }
     return h;
   },
 };
