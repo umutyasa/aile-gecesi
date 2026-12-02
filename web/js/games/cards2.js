@@ -80,8 +80,8 @@ export const sonkart = {
     let first;
     do {
       first = g.deck.pop();
-      if (first === 'W' || first === 'F') g.deck.unshift(first);
-    } while (first === 'W' || first === 'F');
+      if (!/^[RYGB]\d$/.test(first)) g.deck.unshift(first);
+    } while (!/^[RYGB]\d$/.test(first));
     g.disc = [first];
     g.color = ucol(first);
     g.dir = 1;
@@ -127,9 +127,41 @@ export const sonkart = {
     if (p !== cur) return;
     if (g.phase === 'color' && a.x === 'color' && UC[a.c]) {
       g.color = a.c;
-      g.phase = 'play';
       g.msg = `${ctx.name(p)} rengi ${UN[a.c]} yaptı`;
-      return this.advance(g, ctx, g.pendSkip);
+      if (g.f4) {
+        g.phase = 'f4';
+        g.drawn = null;
+        g.ti = nextI(g);
+        return;
+      }
+      g.phase = 'play';
+      return this.advance(g, ctx, 0);
+    }
+    // +4'e itiraz (resmi kural): yasa dışı oynandıysa atan 4, değilse itiraz eden 6 kart çeker
+    if (g.phase === 'f4' && (a.x === 'accept' || a.x === 'challenge')) {
+      const by = g.f4.by;
+      if (a.x === 'accept') {
+        draw(g, p, 4);
+        g.msg = `💥 ${ctx.name(p)} 4 kart çekti`;
+        ctx.fx('shake');
+        g.f4 = null;
+        g.phase = 'play';
+        return this.advance(g, ctx, 0);
+      }
+      if (!g.f4.legal) {
+        draw(g, by, 4);
+        g.msg = `🕵️ İtiraz haklı! ${ctx.name(by)} kuralı çiğnemişti, 4 kartı o çekti`;
+        ctx.fx('sound', 'siren');
+        g.f4 = null;
+        g.phase = 'play';
+        return;
+      }
+      draw(g, p, 6);
+      g.msg = `😬 İtiraz boşa çıktı, ${ctx.name(p)} 6 kart çekti`;
+      ctx.fx('sound', 'boo');
+      g.f4 = null;
+      g.phase = 'play';
+      return this.advance(g, ctx, 0);
     }
     if (g.phase !== 'play') return;
     if (a.x === 'draw' && !g.drawn) {
@@ -150,6 +182,7 @@ export const sonkart = {
       if (i < 0 || !canPlay(g, a.c)) return;
       if (g.drawn && a.c !== g.drawn) return;
       if (g.uno && g.uno !== p) g.uno = null;
+      const legal4 = !h.some(c => c !== a.c && ucol(c) === g.color);
       h.splice(i, 1);
       g.disc.push(a.c);
       ctx.fx('sound', 'card');
@@ -158,12 +191,7 @@ export const sonkart = {
       if (!h.length) return this.win(g, p, ctx);
       const v = uval(a.c);
       if (v === 'W' || v === 'F') {
-        if (v === 'F') {
-          draw(g, g.ps[nextI(g)], 4);
-          g.msg = `💥 ${ctx.name(g.ps[nextI(g)])} 4 kart çekti!`;
-          ctx.fx('shake');
-        }
-        g.pendSkip = v === 'F' ? 1 : 0;
+        g.f4 = v === 'F' ? { by: p, legal: legal4 } : null;
         g.phase = 'color';
         g.drawn = null;
         return;
@@ -232,7 +260,9 @@ export const sonkart = {
           ? `<button class="btn big" ${A({ t: 'g', x: 'next' })}>${g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki el ▶'}</button>`
           : '')
       );
-    if (myTurn && g.phase === 'color')
+    if (myTurn && g.phase === 'f4')
+      h += `<div class="card center"><h4>${esc(v.name(g.f4.by))} sana +4 attı</h4><p class="small muted">Elinde önceki renkten kart varken attığını düşünüyorsan itiraz et. Haklıysan 4 kartı o çeker, haksızsan sen 6 çekersin.</p><div class="grid2"><button class="btn" ${A({ t: 'g', x: 'accept' })}>Kabul (+4)</button><button class="btn danger" ${A({ t: 'g', x: 'challenge' })}>İtiraz et</button></div></div>`;
+    else if (myTurn && g.phase === 'color')
       h += `<div class="card center"><h4>Renk seç</h4><div class="grid2">${Object.keys(UC)
         .map(
           c =>

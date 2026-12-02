@@ -258,7 +258,8 @@ export const META = {
       'Ortadan ya da yandan taş çek, bir taş at.',
       'Taşlarını seri (aynı renk sıralı) ya da per (aynı sayı farklı renk) diz.',
       'Okey taşı joker gibi kullanılır.',
-      'Elin tamamlanınca son taşı "Bitir" ile at. Çiftten bitmek 2 kat.',
+      'Elin tamamlanınca son taşı "Bitir" ile at. Çiftten ya da okey atarak bitmek 2 kat.',
+      'Göstergenin aynısı elindeyse ilk sıranda "Gösterge" butonuyla +1 puan al.',
     ],
   },
   sonkart: {
@@ -267,7 +268,7 @@ export const META = {
     r: [
       'Yerdeki kartla aynı renk ya da aynı sayı/simge at.',
       '+2 ve +4 sıradakine kart çektirir, ⊘ pas geçirir, ⇄ yönü değiştirir.',
-      'Renk Seç ve +4 her zaman atılabilir, rengi sen seçersin.',
+      'Renk Seç her zaman atılır. +4 ise sadece elinde o renkten kart yokken atılmalı: rakip itiraz edebilir (haklıysa sen 4, haksızsa o 6 kart çeker).',
       'Oynayacak kartın yoksa çek. Tek kart kalınca UNO! bas, unutursan yakalanırsın: +2.',
       'Elini ilk bitiren, diğerlerinin kartları kadar puan alır.',
     ],

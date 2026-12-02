@@ -146,6 +146,8 @@ export const okey = tables({
     t.msg = '';
     t.phase = 'play';
     t.err = {};
+    t.shown = {};
+    t.turns = {};
   },
   prev(t, p) {
     const i = t.ps.indexOf(p);
@@ -160,6 +162,18 @@ export const okey = tables({
         }
         this.dealO(t);
       }
+      return;
+    }
+    if (
+      a.x === 'gosterge' &&
+      !t.shown[p] &&
+      (t.turns[p] || 0) === 0 &&
+      t.racks[p]?.some(x => x[0] !== 'F' && x.slice(0, -1) === t.ind.slice(0, -1))
+    ) {
+      t.shown[p] = 1;
+      t.score[p] += 1;
+      t.msg = `👁️ ${ctx.name(p)} göstergeyi gösterdi: +1`;
+      ctx.fx('sound', 'ding');
       return;
     }
     if (t.ps[t.ti] !== p) return;
@@ -207,6 +221,7 @@ export const okey = tables({
       t.racks[p] = rest;
       t.disc[p].push(a.c);
       t.drew = false;
+      t.turns[p] = (t.turns[p] || 0) + 1;
       delete t.err[p];
       t.ti = (t.ti + 1) % t.ps.length;
       ctx.fx('sound', 'tile');
@@ -242,7 +257,7 @@ export const okey = tables({
       if (myTurn && t.drew) h += `<div class="center small ok">Atacağın taşı seç → "At" ya da "Bitir"</div>`;
       if (t.err[me]) h += `<div class="warn center small">${esc(t.err[me])}</div>`;
       h += `<div class="rack" data-rack data-turn="${myTurn && t.drew ? 1 : 0}">${my.map(x => tileHtml(x, ok, `data-t="${x}"`)).join('')}</div>`;
-      h += `<div class="row center"><button class="btn sm ghost" data-sort="seri">Seri diz</button><button class="btn sm ghost" data-sort="cift">Çift diz</button>${myTurn && t.drew ? `<button class="btn" data-do="disc" disabled>⬆️ At</button><button class="btn danger" data-do="finish" disabled>🏁 Bitir</button>` : ''}</div>`;
+      h += `<div class="row center"><button class="btn sm ghost" data-sort="seri">Seri diz</button><button class="btn sm ghost" data-sort="cift">Çift diz</button>${!t.shown?.[me] && !t.turns?.[me] && my.some(x => x[0] !== 'F' && x.slice(0, -1) === t.ind.slice(0, -1)) ? `<button class="btn sm" ${A({ t: 'g', x: 'gosterge' })}>👁️ Gösterge</button>` : ''}${myTurn && t.drew ? `<button class="btn" data-do="disc" disabled>⬆️ At</button><button class="btn danger" data-do="finish" disabled>🏁 Bitir</button>` : ''}</div>`;
       h += `<div class="small center">Senin attıkların: ${t.disc[me]
         .slice(-5)
         .map(x => tileHtml(x, ok, 'disabled', 'mini'))

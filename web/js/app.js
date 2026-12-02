@@ -496,15 +496,20 @@ function lobby(S) {
   const n = activeIds(S).length;
   const sel = app.ui.sel && GAMES[app.ui.sel];
   let h = '';
-  if (app.isHost) {
-    h += `<div class="card night-cta"><div><b>🎡 Oyun Gecesi</b><div class="small muted">Çark oyunları seçer, en sonda şampiyon ve ceza kartı!</div></div><div class="row"><select data-ui-night>${[3, 4, 5, 6, 8, 10].map(x => `<option ${x === app.ui.nightN ? 'selected' : ''}>${x}</option>`).join('')}</select><button class="btn" data-ui="night">Başlat</button></div></div>`;
-  } else
-    h += `<div class="card center muted">👑 ${esc(S.players[S.host]?.name || '')} oyun seçiyor… Sen de önerebilirsin.</div>`;
-  for (const [cat, label] of CATS) {
-    const gs = Object.values(GAMES).filter(G => G.cat === cat);
-    if (!gs.length) continue;
-    h += `<h3 class="cat">${label}</h3><div class="ggrid">${gs.map(G => `<button class="gcard ${n < G.min ? 'dis' : ''}" data-game="${G.id}" style="--gc:${META[G.id]?.c || '#555'}"><span>${G.icon}</span><b>${G.name}</b><small>${G.min}${G.max > G.min ? '-' + G.max : ''} kişi${META[G.id]?.m ? ` · ~${META[G.id].m} dk` : ''}</small>${G.cat === 'duel' && G.min === 1 ? '<em class="botb">🤖</em>' : ''}</button>`).join('')}</div>`;
-  }
+  const host = S.players[S.host];
+  h += `<section class="lobby-hero"><div><h2>Bu akşam ne oynuyoruz?</h2><p>${n} oyuncu masada${app.isHost ? '. Bir oyun seç ya da çarkı çevir.' : `. Oyunu ${esc(host?.name || '')} seçiyor, sen de önerebilirsin.`}</p></div></section>`;
+  if (app.isHost)
+    h += `<div class="night-cta"><span class="nc-ico">🎡</span><div class="nc-txt"><b>Oyun Gecesi</b><small>Çark oyunları seçer, sonunda şampiyon ve ceza kartı</small></div><select data-ui-night aria-label="Oyun sayısı">${[3, 4, 5, 6, 8, 10].map(x => `<option value="${x}" ${x === app.ui.nightN ? 'selected' : ''}>${x} oyun</option>`).join('')}</select><button class="btn" data-ui="night">Başlat</button></div>`;
+  const cat = app.ui.cat || 'all';
+  h += `<nav class="catbar">${[['all', 'Tümü'], ...CATS.map(([k, l]) => [k, l.replace(/^\S+\s/, '')])].map(([k, l]) => `<button class="${cat === k ? 'on' : ''}" data-cat="${k}">${l}</button>`).join('')}</nav>`;
+  const list = Object.values(GAMES).filter(G => cat === 'all' || G.cat === cat);
+  h += `<div class="ggrid">${list
+    .map(G => {
+      const M = META[G.id] || {};
+      const can = n >= G.min;
+      return `<button class="gcard ${can ? '' : 'dis'}" data-game="${G.id}" style="--gc:${M.c || '#555'}"><span class="gi">${G.icon}</span><b>${G.name}</b><small>${G.min}${G.max > G.min ? '-' + G.max : ''} kişi${M.m ? `, ${M.m} dk` : ''}</small>${G.cat === 'duel' && G.min === 1 ? '<em class="botb" title="Bilgisayara karşı oynanabilir">🤖</em>' : ''}</button>`;
+    })
+    .join('')}</div>`;
   if (sel) {
     const o = app.ui.opts;
     h += `<div class="modal" data-ui="closesel"><div class="sheet"><div class="sheet-head" style="--gc:${META[sel.id]?.c || '#555'}"><span>${sel.icon}</span><div><b>${sel.name}</b><small>${sel.min}${sel.max > sel.min ? '-' + sel.max : ''} kişi${META[sel.id]?.m ? `, yaklaşık ${META[sel.id].m} dakika` : ''}</small></div></div>
@@ -844,6 +849,7 @@ function moments() {
   }
   app.prevTurn = tp;
   if (S.phase === 'result') trackResult(S);
+  document.body.classList.toggle('myturn', tp === me.pid);
   const pk = S.phase + (S.gameId || '');
   app.phaseChanged = pk !== app.lastPhaseKey;
   app.lastPhaseKey = pk;
@@ -859,14 +865,20 @@ function countdown(G) {
   setTimeout(() => play('start'), 2100);
   setTimeout(() => d.remove(), 3000);
 }
+// Hızlı sıra değişen oyunlarda uyarı yok; diğerlerinde en fazla 12 saniyede bir, ekranın üstünde küçük bir şerit.
+const QUIET_TURN = ['hafiza', 'tkm', 'xox', 'dort', 'okey', 'pisti', 'batak', 'sonkart', 'papaz', 'yalanci'];
+let lastPing = 0;
 function turnPing() {
+  haptic(40);
+  if (QUIET_TURN.includes(app.S?.gameId) || Date.now() - lastPing < 12000 || document.querySelector('.turnping'))
+    return;
+  lastPing = Date.now();
   play('turn');
-  haptic(80);
   const d = document.createElement('div');
   d.className = 'turnping';
-  d.textContent = 'Sıra sende!';
+  d.textContent = 'Sıra sende';
   document.getElementById('fx')?.appendChild(d);
-  setTimeout(() => d.remove(), 1800);
+  setTimeout(() => d.remove(), 1600);
 }
 
 /* ───────── çizim (render) ───────── */
@@ -974,6 +986,11 @@ function bind() {
       if (need && [...root.querySelectorAll(need)].some(i => !i.value.trim())) return toast('Önce tüm kutuları doldur');
       flushLive();
       send(JSON.parse(t.dataset.a));
+      return;
+    }
+    if (t.dataset.cat) {
+      app.ui.cat = t.dataset.cat;
+      render();
       return;
     }
     if (t.dataset.game) {

@@ -10,8 +10,12 @@ const suit = c => c[0],
   rank = c => c.slice(1),
   rv = c => RK.indexOf(rank(c));
 const red = c => suit(c) === 'H' || suit(c) === 'D';
-export const cardHtml = (c, attrs = '', cls = '') =>
-  `<button class="pc-card ${red(c) ? 'red' : ''} ${cls}" ${attrs}><b>${rank(c)}</b><i>${SYM[suit(c)]}</i></button>`;
+const FACE = { J: 'V', Q: 'K', K: 'P', A: 'A' };
+export const cardHtml = (c, attrs = '', cls = '') => {
+  const r = FACE[rank(c)] || rank(c),
+    s = SYM[suit(c)];
+  return `<button class="pc-card ${red(c) ? 'red' : ''} ${cls}" ${attrs}><span class="ci">${r}<br>${s}</span><i>${['J', 'Q', 'K'].includes(rank(c)) ? { J: '🤵', Q: '👸', K: '🤴' }[rank(c)] : s}</i><span class="ci rb">${r}<br>${s}</span></button>`;
+};
 const back = n => `<span class="pc-back">${n}</span>`;
 const sortHand = h => h.slice().sort((a, b) => SU.indexOf(suit(a)) - SU.indexOf(suit(b)) || rv(a) - rv(b));
 
