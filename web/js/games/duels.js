@@ -433,6 +433,7 @@ export const dama = duel({
     m.b[mv.to] = m.b[mv.f];
     m.b[mv.f] = 0;
     m.last = [mv.f, mv.to];
+    m.lastOv = mv.ov ?? null;
     if (mv.ov !== undefined) {
       m.b[mv.ov] = 0;
       m.quiet = 0;
@@ -462,15 +463,27 @@ export const dama = duel({
     const flip = me === 1;
     const order = flip ? range(64).reverse() : range(64);
     const from = [...new Set(mv.map(x => x.f))];
+    const left = s2 => m.b.filter(x => x && side(x) === s2).length;
+    // her oyuncunun aldığı taşlar: rakibin eksik taşları
+    const tray = s2 => {
+      const lost = 16 - left(1 - s2);
+      return `<div class="dm-tray ${m.t === s2 && !m.win ? 'cur' : ''}">${v.av(m.p[s2])}<b>${esc(v.name(m.p[s2]))}</b><span class="dm-caps">${Array.from({ length: lost }, () => `<i class="pc ${s2 ? 'w' : 'b'}"></i>`).join('')}</span><small>${lost} aldı</small></div>`;
+    };
+    const top = flip ? 0 : 1,
+      bot = 1 - top;
     return (
       turnLine(m, v) +
-      (mv.some(x => x.ov !== undefined) && mine ? '<div class="center small warn">Alma zorunlu!</div>' : '') +
-      `<div class="dama" data-dama="${esc(JSON.stringify(mv))}">${order
+      (mv.some(x => x.ov !== undefined) && mine
+        ? `<div class="center small warn">${m.chain !== null ? 'Almaya devam et!' : 'Alma zorunlu!'}</div>`
+        : '') +
+      tray(top) +
+      `<div class="dama ${m.t ? 'tb' : 'tw'}" data-dama="${esc(JSON.stringify(mv))}">${order
         .map(i => {
           const x = m.b[i];
-          return `<button data-i="${i}" class="${(Math.floor(i / 8) + i) % 2 ? 'dk' : 'lt'} ${m.last?.includes(i) ? 'last' : ''} ${from.includes(i) ? 'can' : ''}">${x ? `<i class="pc ${side(x) ? 'b' : 'w'} ${king(x) ? 'k' : ''}"></i>` : ''}</button>`;
+          return `<button data-i="${i}" class="${(Math.floor(i / 8) + i) % 2 ? 'dk' : 'lt'} ${m.last?.includes(i) ? 'last' : ''} ${from.includes(i) ? 'can' : ''} ${m.lastOv === i ? 'ov' : ''}">${x ? `<i class="pc ${side(x) ? 'b' : 'w'} ${king(x) ? 'k' : ''}" data-k="p${i}"></i>` : ''}</button>`;
         })
-        .join('')}</div><div class="center small">${v.av(m.p[0])} ⚪ · ${v.av(m.p[1])} ⚫</div>`
+        .join('')}</div>` +
+      tray(bot)
     );
   },
   mount(root, v, send) {
@@ -478,6 +491,18 @@ export const dama = duel({
     if (!el) return;
     const mv = JSON.parse(el.dataset.dama || '[]');
     let sel = null;
+    const mark = () =>
+      el.querySelectorAll('button').forEach(x => {
+        const j = +x.dataset.i;
+        x.classList.toggle('sel', j === sel);
+        x.classList.toggle('dest', sel !== null && mv.some(m => m.f === sel && m.to === j));
+      });
+    // tek oynanabilir taş varsa (ya da zincirleme almada) kendiliğinden seçili gelsin
+    const fs = [...new Set(mv.map(x => x.f))];
+    if (fs.length === 1) {
+      sel = fs[0];
+      mark();
+    }
     el.querySelectorAll('button').forEach(
       b =>
         (b.onclick = () => {

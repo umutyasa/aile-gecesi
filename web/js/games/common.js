@@ -149,3 +149,8 @@ function finish(g, ctx, champ) {
 // süre yardımcıları
 export const secs = (g, k) => g.opts?.[k] || 0;
 export const allDone = (ps, done) => ps.every(p => done[p] !== undefined && done[p] !== null);
+
+/** gerçek zar yüzü (noktalı) */
+const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+export const die = n =>
+  `<span class="die">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<i class="${PIPS[n]?.includes(k) ? 'on' : ''}"></i>`).join('')}</span>`;

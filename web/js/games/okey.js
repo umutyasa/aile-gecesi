@@ -267,7 +267,7 @@ export const okey = tables({
         h += `<div class="row center"><button class="btn" ${A({ t: 'g', x: 'draw', from: 'mid' })}>⬇️ Ortadan çek</button>${pd.length ? `<button class="btn ghost" ${A({ t: 'g', x: 'draw', from: 'side' })}>⬅️ Yandan al ${tileHtml(pd.at(-1), ok, 'disabled', 'mini')}</button>` : ''}</div>`;
       if (myTurn && t.drew) h += `<div class="center small ok">Atacağın taşı seç → "At" ya da "Bitir"</div>`;
       if (t.err[me]) h += `<div class="warn center small">${esc(t.err[me])}</div>`;
-      h += `<div class="rack" data-rack data-turn="${myTurn && t.drew ? 1 : 0}">${my.map(x => tileHtml(x, ok, `data-t="${x}"`)).join('')}</div>`;
+      h += `<div hidden data-racksrc data-ok="${ok.c}${ok.n}" data-hand="${t.hand}">${my.map(x => tileHtml(x, ok, `data-t="${x}"`)).join('')}</div><div class="rack istaka" data-rack data-persist="istaka"></div>`;
       h += `<div class="row center"><button class="btn sm ghost" data-sort="seri">Seri diz</button><button class="btn sm ghost" data-sort="cift">Çift diz</button>${!t.shown?.[me] && !t.turns?.[me] && my.some(x => x[0] !== 'F' && x.slice(0, -1) === t.ind.slice(0, -1)) ? `<button class="btn sm" ${A({ t: 'g', x: 'gosterge' })}>👁️ Gösterge</button>` : ''}${myTurn && t.drew ? `<button class="btn" data-do="disc" disabled>⬆️ At</button><button class="btn danger" data-do="finish" disabled>🏁 Bitir</button>` : ''}</div>`;
       h += `<div class="small center">Senin attıkların: ${t.disc[me]
         .slice(-5)
@@ -283,43 +283,116 @@ export const okey = tables({
     return h;
   },
   mount(root, v, send) {
-    const rack = root.querySelector('[data-rack]');
-    if (!rack) return;
-    const key = 'okeySort';
-    const st = (window.__okey ||= { sort: 'seri', sel: null });
-    const tiles = [...rack.querySelectorAll('[data-t]')];
-    const sorter =
-      st.sort === 'cift'
-        ? (a, b) => a.dataset.t.slice(1, -1) - b.dataset.t.slice(1, -1) || a.dataset.t.localeCompare(b.dataset.t)
-        : (a, b) =>
-            a.dataset.t[0].localeCompare(b.dataset.t[0]) ||
-            parseInt(a.dataset.t.slice(1)) - parseInt(b.dataset.t.slice(1));
-    tiles.sort(sorter).forEach(x => rack.appendChild(x));
+    const rack = root.querySelector('[data-rack]'),
+      src = root.querySelector('[data-racksrc]');
+    if (!rack || !src) return;
+    const N = 26; // iki katlı ıstaka, kat başına 13 yuva
+    const st = (window.__okey ||= { sort: 'seri', sel: null, slots: null, hand: null });
+    const ok = parse(src.dataset.ok + 'x');
+    // ıstaka düğümü eşitleyiciden muaf: taşları kaynaktan alıp mevcut düğümleri yeniden kullan
+    const have = Object.fromEntries([...rack.querySelectorAll('[data-t]')].map(x => [x.dataset.t, x]));
+    const tiles = [...src.querySelectorAll('[data-t]')].map(x => have[x.dataset.t] || x.cloneNode(true));
+    const byId = Object.fromEntries(tiles.map(x => [x.dataset.t, x]));
+    const ids = tiles.map(x => x.dataset.t);
+    const arrange = mode => {
+      const wild = ids.filter(t => t[0] !== 'F' && isOkey(t, ok));
+      const val = t => (t[0] === 'F' ? { c: ok.c, n: ok.n } : parse(t));
+      const rest = ids.filter(t => !wild.includes(t));
+      const groups = [];
+      if (mode === 'cift') {
+        rest.sort((a, b) => val(a).n - val(b).n || COLS.indexOf(val(a).c) - COLS.indexOf(val(b).c));
+        rest.forEach(t => {
+          const g = groups.at(-1);
+          const x = val(t);
+          if (g && val(g.at(-1)).n === x.n && val(g.at(-1)).c === x.c) g.push(t);
+          else groups.push([t]);
+        });
+      } else {
+        rest.sort((a, b) => COLS.indexOf(val(a).c) - COLS.indexOf(val(b).c) || val(a).n - val(b).n);
+        rest.forEach(t => {
+          const g = groups.at(-1);
+          const x = val(t),
+            y = g && val(g.at(-1));
+          if (g && y.c === x.c && x.n - y.n === 1) g.push(t);
+          else groups.push([t]);
+        });
+      }
+      if (wild.length) groups.push(wild);
+      // grupları aralıklı yerleştir; sığmayan grup alt kata geçer
+      const out = Array(N).fill(null);
+      let k = 0;
+      for (const g of groups) {
+        const row = Math.floor(k / 13),
+          room = (row + 1) * 13 - k;
+        if (g.length > room && row === 0 && g.length <= 13) k = 13;
+        for (const t of g) {
+          while (k < N && out[k]) k++;
+          if (k >= N) k = out.indexOf(null);
+          out[k++] = t;
+        }
+        if (k < N && k % 13) k++;
+      }
+      ids.forEach(t => {
+        if (!out.includes(t)) out[out.indexOf(null)] = t;
+      });
+      return out;
+    };
+    tiles.forEach(x => x.classList.remove('new'));
+    const fresh =
+      !st.slots || st.hand !== src.dataset.hand || ids.filter(t => st.slots.includes(t)).length < ids.length - 2;
+    if (fresh) {
+      st.slots = arrange(st.sort);
+      st.hand = src.dataset.hand;
+    } else {
+      st.slots = st.slots.map(t => (t && ids.includes(t) ? t : null));
+      ids.forEach(t => {
+        if (!st.slots.includes(t)) {
+          const k = st.slots.lastIndexOf(null);
+          st.slots[k] = t;
+          byId[t]?.classList.add('new');
+        }
+      });
+    }
+    const btns = root.querySelectorAll('[data-do]');
+    const paint = () => {
+      while (rack.children.length < N) {
+        const d = document.createElement('div');
+        d.dataset.slot = rack.children.length;
+        rack.appendChild(d);
+      }
+      st.slots.forEach((t, k) => {
+        const d = rack.children[k],
+          el = t && byId[t];
+        d.className = 'slot' + (st.sel && !t ? ' drop' : '');
+        if (el) {
+          el.classList.toggle('sel', t === st.sel);
+          if (d.firstChild !== el) d.replaceChildren(el);
+        } else if (d.firstChild) d.replaceChildren();
+      });
+      btns.forEach(b => (b.disabled = !st.sel || !ids.includes(st.sel)));
+    };
+    rack.onclick = e => {
+      const tile = e.target.closest('[data-t]');
+      if (tile) {
+        st.sel = st.sel === tile.dataset.t ? null : tile.dataset.t;
+        return paint();
+      }
+      const slot = e.target.closest('[data-slot]');
+      if (slot && st.sel) {
+        // seçili taşı boş yuvaya taşı
+        const from = st.slots.indexOf(st.sel);
+        st.slots[from] = null;
+        st.slots[+slot.dataset.slot] = st.sel;
+        st.sel = null;
+        paint();
+      }
+    };
     root.querySelectorAll('[data-sort]').forEach(
       b =>
         (b.onclick = () => {
           st.sort = b.dataset.sort;
-          tiles
-            .sort(
-              st.sort === 'cift'
-                ? (a, b) =>
-                    parseInt(a.dataset.t.slice(1)) - parseInt(b.dataset.t.slice(1)) ||
-                    a.dataset.t[0].localeCompare(b.dataset.t[0])
-                : sorter,
-            )
-            .forEach(x => rack.appendChild(x));
-        }),
-    );
-    const btns = root.querySelectorAll('[data-do]');
-    const upd = () => {
-      tiles.forEach(x => x.classList.toggle('sel', x.dataset.t === st.sel));
-      btns.forEach(b => (b.disabled = !st.sel || !tiles.some(x => x.dataset.t === st.sel)));
-    };
-    tiles.forEach(
-      x =>
-        (x.onclick = () => {
-          st.sel = st.sel === x.dataset.t ? null : x.dataset.t;
-          upd();
+          st.slots = arrange(st.sort);
+          paint();
         }),
     );
     btns.forEach(
@@ -331,6 +404,6 @@ export const okey = tables({
           }
         }),
     );
-    upd();
+    paint();
   },
 });

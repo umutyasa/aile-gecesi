@@ -1,6 +1,6 @@
-import { A, chip } from './common.js';
+import { A, chip, die } from './common.js';
 import { tables } from './tables.js';
-import { range } from '../util.js';
+import { range, esc } from '../util.js';
 
 const PATH = [
   [4, 0],
@@ -97,7 +97,6 @@ const BASE = [
   ],
 ];
 const COL = ['#ff4d4d', '#4aa8ff', '#3ddc84', '#ffd23f'];
-const DIE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 const abs = (seat, r) => (seat * 10 + r) % 40;
 
 export function legalK(t, seat, d) {
@@ -233,6 +232,14 @@ export const kizma = tables({
     HOME.forEach((h, s) => h.forEach(([r, c]) => (cells[r + ',' + c] = { cls: 'hm', col: COL[s] })));
     BASE.forEach((b, s) => b.forEach(([r, c]) => (cells[r + ',' + c] = { cls: 'bs', col: COL[s] })));
     const movable = mine && t.phase === 'move' ? t.lg.map(x => x[0]) : [];
+    // hamle önizlemesi: oynanabilir taşların varacağı kareler
+    if (mine && t.phase === 'move')
+      t.lg.forEach(([, nr]) => {
+        const [rr, cc] = nr >= 40 ? HOME[seat][nr - 40] : PATH[abs(seat, nr)];
+        const key = rr + ',' + cc;
+        cells[key] = { ...(cells[key] || {}), tgt: 1 };
+      });
+    cells['5,5'] = { cls: 'ctr' };
     for (const q of t.ps) {
       const s = t.seat[q];
       t.pc[s].forEach((r, k) => {
@@ -241,19 +248,32 @@ export const kizma = tables({
         cells[key] = { ...(cells[key] || {}), pc: { col: COL[s], q, k, can: q === me && movable.includes(k) } };
       });
     }
-    let h = `<div class="center">${t.winner ? `🏆 ${chip(v, t.winner)} kazandı!` : `Sıra: ${chip(v, cur)} <span class="dice roll" data-k="${t.rollAt || 0}">${t.die ? DIE[t.die] : ''}</span>`}</div><div class="small center muted">${t.log || ''}</div>`;
-    h += `<div class="ludo">${range(121)
+    const curCol = COL[t.seat[cur]];
+    let h = `<div class="kz-head" style="--c:${curCol}">${
+      t.winner
+        ? `<b>🏆 ${esc(v.name(t.winner))} kazandı!</b>`
+        : `<span class="kz-turn">${v.av(cur)} <b>${esc(v.name(cur))}</b><small>${mine ? (t.phase === 'roll' ? 'zar at' : 'taşını seç') : 'oynuyor'}</small></span><span class="dice roll" data-k="${t.rollAt || 0}">${t.die ? die(t.die) : ''}</span>`
+    }</div><div class="small center muted kz-log">${t.log || '&nbsp;'}</div>`;
+    h += `<div class="ludo" style="--turn:${curCol}">${range(121)
       .map(i => {
         const r = Math.floor(i / 11),
           c = i % 11,
           x = cells[r + ',' + c];
         if (!x) return '<i></i>';
-        return `<b class="${x.cls}" style="${x.col ? `--c:${x.col}` : ''}">${x.pc ? `<button class="lp ${x.pc.can ? 'can' : ''}" style="--p:${x.pc.col}" ${x.pc.can ? A({ t: 'g', x: 'mv', k: x.pc.k }) : ''}>${v.av(x.pc.q)}</button>` : ''}</b>`;
+        return `<b class="${x.cls || ''} ${x.tgt ? 'tgt' : ''}" style="${x.col ? `--c:${x.col}` : ''}">${x.pc ? `<button class="lp ${x.pc.can ? 'can' : ''}" data-k="${x.pc.q}-${x.pc.k}" style="--p:${x.pc.col}" ${x.pc.can ? A({ t: 'g', x: 'mv', k: x.pc.k }) : ''}>${v.av(x.pc.q)}</button>` : ''}</b>`;
       })
       .join('')}</div>`;
-    h += `<div class="center small">${t.ps.map(q => `<span style="color:${COL[t.seat[q]]}">●</span> ${v.av(q)}`).join(' · ')}</div>`;
+    h += `<div class="kz-seats">${t.ps
+      .map(q => {
+        const pcs = t.pc[t.seat[q]];
+        const home = pcs.filter(r => r >= 40).length,
+          out = pcs.filter(r => r >= 0 && r < 40).length;
+        return `<div class="kz-seat ${q === cur ? 'cur' : ''}" style="--c:${COL[t.seat[q]]}">${v.av(q)}<b>${esc(v.name(q))}</b><small>${home}/4 evde${out ? `, ${out} yolda` : ''}</small></div>`;
+      })
+      .join('')}</div>`;
     if (mine && t.phase === 'roll') h += `<button class="btn big" ${A({ t: 'g', x: 'roll' })}>🎲 Zar at</button>`;
-    if (mine && t.phase === 'move') h += `<div class="center">Parlayan taşına dokun</div>`;
+    if (mine && t.phase === 'move')
+      h += `<div class="center small">Parlayan taşına dokun. Noktalı kareler varacağı yerler.</div>`;
     return h;
   },
 });

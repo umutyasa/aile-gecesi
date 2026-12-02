@@ -1,4 +1,4 @@
-import { A, F, timer, chip, title } from './common.js';
+import { A, F, timer, chip, title, die } from './common.js';
 import { esc, pick, shuffle, range } from '../util.js';
 
 /* ───── TAHTA ───── */
@@ -388,6 +388,62 @@ function finishVote(g, ctx) {
 }
 
 /* ───── OYUN ───── */
+let LAST = null;
+const centerHere = w => {
+  const c = w.querySelector('.sq.here')?.parentElement;
+  if (!c) return;
+  w.scrollTo({
+    left: c.offsetLeft - w.clientWidth / 2 + c.offsetWidth / 2,
+    top: c.offsetTop - w.clientHeight / 2 + c.offsetHeight / 2,
+    behavior: 'smooth',
+  });
+};
+const zoomed = () => globalThis.localStorage?.getItem('ezoom') === '1';
+const SPEC_D = {
+  start: g => `Her geçişte ${g.law?.id === 'maas' ? 400 : 200} maaş alırsın.`,
+  kader: () => 'Kader kartı çekersin. İyi de olabilir, kötü de.',
+  sans: () => 'Şans kartı çekersin. İyi de olabilir, kötü de.',
+  tax: g =>
+    g.law?.id === 'vergisiz'
+      ? 'Seçim kararıyla vergi şu an yok.'
+      : 'Servetinin %10’u kadar vergi (50 ile 200 arası) piyango kasasına gider.',
+  jail: () => 'Sadece ziyaret. Hapse düşen çift atarak, 50 ödeyerek ya da rüşvetle çıkar.',
+  gojail: () => 'Doğrudan hapse gidersin.',
+  pot: g => `Vergiler ve cezalar burada birikir. Buraya gelen kasanın tamamını alır. Şu an: ${g.pot}`,
+  borsa: () => 'Rastgele bir hissenin fiyatı %30 yükselir ya da düşer.',
+};
+function inspect(i) {
+  const { g, v } = LAST,
+    s = BOARD[i];
+  document.querySelector('.deed-ov')?.remove();
+  const here = g.ps.filter(p => g.pl[p].pos === i && !g.pl[p].ghost);
+  let body;
+  if (s.k === 'p') {
+    const o = g.own[i],
+      h = g.h[i] || 0,
+      base = Math.round(s.price / 10);
+    const rows = RENT_MULT.map(
+      (m, k) =>
+        `<tr class="${o !== undefined && h === k ? 'cur' : ''}"><td>${k === 0 ? 'Arsa' : k === 5 ? '🏨 Otel' : '🏠'.repeat(k)}</td><td>${base * m}${k === 0 ? ' <small>(grubun tamamı x2)</small>' : ''}</td></tr>`,
+    ).join('');
+    body = `<div class="dv-band" style="--g:${GC[s.gr]}"><small>TAPU SENEDİ</small><b>${esc(s.n)}</b></div><div class="dv-body"><div class="dv-meta"><span>Fiyat <b>${s.price}</b></span><span>Ev <b>${s.hc}</b></span>${s.coast ? '<span>🏖️ Sahil</span>' : ''}</div><table class="dv-rent">${rows}</table>${
+      o !== undefined
+        ? `<div class="dv-own" style="--c:${v.col(o)}">Sahibi: ${v.av(o)} <b>${esc(v.name(o))}</b>${g.co[i] ? ` 🤝 ${v.av(g.co[i])} ${esc(v.name(g.co[i]))}` : ''}<br>Şu anki kira: <b>${rentOf(g, i)}</b>${g.frozen[i] ? ' · ⛓️ hacizli' : ''}</div>`
+        : '<div class="dv-own free">Sahipsiz. Üstüne gelen satın alabilir ya da açık artırmaya çıkarabilir.</div>'
+    }</div>`;
+  } else
+    body = `<div class="dv-band sp"><span>${s.e}</span><b>${esc(s.n)}</b></div><div class="dv-body"><p>${esc(SPEC_D[s.k]?.(g) || '')}</p></div>`;
+  if (here.length)
+    body += `<div class="dv-here">Burada: ${here.map(p => `${v.av(p)} ${esc(v.name(p))}`).join(', ')}</div>`;
+  const ov = document.createElement('div');
+  ov.className = 'deed-ov';
+  ov.innerHTML = `<div class="deed-card">${body}<button class="btn">Kapat</button></div>`;
+  ov.onclick = e => {
+    if (e.target === ov || e.target.closest('button')) ov.remove();
+  };
+  document.body.appendChild(ov);
+}
+
 export const emlak = {
   id: 'emlak',
   name: 'Emlak Kralı',
@@ -841,16 +897,19 @@ export const emlak = {
     };
     let center = '';
     const d = g.dice
-      ? `<div class="dice roll" data-k="${g.rollAt}">${['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][g.dice[0]]}${['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][g.dice[1]]}${g.dice[2] !== null && g.dice[2] !== undefined ? `<small class="spd">${g.dice[2] === 'b' ? '🚌' : g.dice[2] ? '+' + g.dice[2] : '·'}</small>` : ''}</div>`
+      ? `<div class="dice roll" data-k="${g.rollAt}">${die(g.dice[0])}${die(g.dice[1])}${g.dice[2] !== null && g.dice[2] !== undefined ? `<small class="spd">${g.dice[2] === 'b' ? '🚌' : g.dice[2] ? '+' + g.dice[2] : '·'}</small>` : ''}</div>`
       : '';
     center += `<div class="ectr">${d}<div class="small">Sıra: ${v.av(cur)} ${esc(v.name(cur))}</div><div class="small">🎰 ${g.pot} · ⏱ ${timer(g.endAt)}</div>${g.ev.kriz ? '<div class="tag">📉 Kriz</div>' : ''}${g.ev.turizm ? '<div class="tag">🏖️ Turizm</div>' : ''}${g.law ? `<div class="tag">🗳️ ${esc(g.law.n)}</div>` : ''}<div class="elog">${g.log.slice(0, 4).map(esc).join('<br>')}</div></div>`;
+    LAST = { g, v };
     let h = title(emlak, `Tur ${g.rnd + 1}`);
-    h += `<div class="eboard">${range(32)
+    h += `<div class="etools"><button class="pill" data-ezoom>${zoomed() ? '🔎 Küçült' : '🔍 Büyüt'}</button><small>Bilgi için bir kareye dokun</small></div><div class="ewrap"><div class="eboard">${range(
+      32,
+    )
       .map(i => {
         const [r, c] = pos(i);
         return `<div style="grid-row:${r};grid-column:${c}">${cell(i)}</div>`;
       })
-      .join('')}<div class="ecenter">${center}</div></div>`;
+      .join('')}<div class="ecenter">${center}</div></div></div>`;
     // oyuncu şeridi
     h += `<div class="estrip">${g.ps.map(p => `<div class="ep ${p === cur ? 'cur' : ''} ${g.pl[p].ghost ? 'ghost' : ''}" style="--c:${v.col(p)}">${g.pl[p].ghost ? '👻' : v.av(p)}<b>${g.pl[p].ghost ? 'Hayalet' : '₺' + g.pl[p].m}</b><small>${esc(v.name(p))}${g.pl[p].jail ? ' 🚔' : ''}${g.pl[p].strike ? ' ✊' : ''}</small></div>`).join('')}</div>`;
     if (g.card && Date.now() - g.card.at < 6000)
@@ -960,6 +1019,30 @@ export const emlak = {
     return h;
   },
   mount(root, v, send) {
+    const wrap = root.querySelector('.ewrap');
+    if (wrap) {
+      wrap.classList.toggle('zoom', zoomed());
+      if (zoomed() && wrap.dataset.pos !== String(this.cur(LAST.g) + ':' + LAST.g.pl[this.cur(LAST.g)]?.pos)) {
+        wrap.dataset.pos = this.cur(LAST.g) + ':' + LAST.g.pl[this.cur(LAST.g)]?.pos;
+        centerHere(wrap);
+      }
+    }
+    if (!root._emlak) {
+      root._emlak = true;
+      root.addEventListener('click', e => {
+        const z = e.target.closest('[data-ezoom]');
+        if (z) {
+          localStorage.setItem('ezoom', zoomed() ? '0' : '1');
+          const w = root.querySelector('.ewrap');
+          w?.classList.toggle('zoom', zoomed());
+          if (w && zoomed()) centerHere(w);
+          z.textContent = zoomed() ? '🔎 Küçült' : '🔍 Büyüt';
+          return;
+        }
+        const q = e.target.closest('[data-sq]');
+        if (q && LAST) inspect(+q.dataset.sq);
+      });
+    }
     root.querySelectorAll('[data-part]').forEach(
       b =>
         (b.onclick = () => {
