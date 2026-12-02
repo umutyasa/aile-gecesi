@@ -142,6 +142,7 @@ function enterRoom(code, role, S0) {
   app.subs.push(
     db.on(rp('state'), raw => {
       const s = parseState(raw);
+      if (s?.ver && s.ver !== APP_VERSION && !sessionStorage.getItem('reloaded' + s.ver)) { sessionStorage.setItem('reloaded' + s.ver, '1'); location.reload(); return; }
       if (!s) {
         if (app.screen === 'room') {
           toast('Oda kapandı');
@@ -215,7 +216,7 @@ export const parseState = raw => {
 let lastPub = '',
   pubQ = false;
 const pub = S => {
-  const o = { ...S, now: Date.now() };
+  const o = { ...S, now: Date.now(), ver: APP_VERSION };
   delete o._fx;
   delete o._league;
   delete o._album;

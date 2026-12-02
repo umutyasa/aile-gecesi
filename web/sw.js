@@ -1,12 +1,12 @@
 // Ağ öncelikli önbellek: çevrimiçiyken her zaman en yeni sürüm, çevrimdışıyken son kopya.
-const C = 'ag-v1';
+const C = 'ag-v2';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-store' })
       .then(r => {
         const c = r.clone();
         caches.open(C).then(x => x.put(e.request, c));

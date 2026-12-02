@@ -49,6 +49,7 @@ class MainActivity : Activity() {
             settings.databaseEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
             settings.textZoom = 100
+            settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
             addJavascriptInterface(Bridge(), "AndroidApp")
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
