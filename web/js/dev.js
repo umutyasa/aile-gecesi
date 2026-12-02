@@ -22,15 +22,20 @@ const EMLAK_EV = [
   ['secim', '🗳️ Seçim'],
 ];
 let cfg = null,
-  rooms = null;
+  rooms = null,
+  logs = [];
 async function loadCfg() {
   cfg = (await db.get('config')) || {};
   rooms = (await db.get('rooms')) || {};
+  const lg = (await db.get('logs')) || {};
+  logs = Object.values(lg)
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 60);
   render();
 }
 
 function login(app) {
-  return `<div class="pagehead"><button class="ib" data-ui="home" aria-label="Geri">⬅</button><h2>🛠️ Geliştirici</h2></div>
+  return `<div class="pagehead"><button class="ib" data-ui="home" aria-label="Geri">⬅</button><h2>🛠️ Geliştirici araçları</h2></div>
   <form class="card" data-devlogin><p class="small muted">${cfg?.devpin ? 'PIN gir' : 'İlk giriş: kendine bir PIN belirle (en az 4 hane). Bunu sadece sen bileceksin.'}</p><input name="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off"><button class="btn">${cfg?.devpin ? 'Giriş' : 'PIN belirle'}</button></form>`;
 }
 
@@ -49,7 +54,7 @@ function home(app) {
     .filter(([, r]) => r?.meta)
     .sort((a, b) => b[1].meta.created - a[1].meta.created);
   const L = k => Object.entries(cfg?.[k] || {});
-  return `<div class="pagehead"><button class="ib" data-ui="home" aria-label="Geri">⬅</button><h2>🛠️ Geliştirici</h2><button class="ib" data-devreload>↻</button></div>
+  return `<div class="pagehead"><button class="ib" data-ui="home" aria-label="Geri">⬅</button><h2>🛠️ Geliştirici araçları</h2><button class="ib" data-devreload>↻</button></div>
   <div class="card"><h4>📡 Açık odalar</h4>${
     list
       .map(([code, r]) => {
@@ -59,6 +64,7 @@ function home(app) {
       })
       .join('') || '<div class="muted small">Açık oda yok</div>'
   }</div>
+  <div class="card"><h4>🕘 Oyun geçmişi (sadece sen görürsün)</h4>${logs.length ? logs.map(l => `<div class="row small"><span class="muted">${new Date(l.at).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span> <b>${esc(GAMES[l.game]?.name || l.game)}</b> <span>${esc((l.players || []).join(', '))}</span> <span class="ok">🏆 ${esc(l.winner || '-')}</span></div>`).join('') : '<div class="muted small">Henüz kayıt yok</div>'}</div>
   <div class="card"><h4>✨ Olay oluşturucu</h4><p class="small muted">Kendi sürprizlerini yaz. Odadayken tek dokunuşla tetiklenir, güncelleme gerekmez.</p>
     <form data-devadd="events"><input name="text" placeholder="Metin (ör: Ejderha uyandı! Herkes 3 puan kaybetti)" required><div class="row"><input name="em" placeholder="Emoji" maxlength="4" style="max-width:70px"><input name="pts" type="number" placeholder="Puan (+/-)"></div><div class="row">${sel('target', TG, 'all')}${sel('fx', FX, '')}</div><label class="small"><input type="checkbox" name="double"> Sonraki oyun 2 kat puan</label><button class="btn sm">+ Kaydet</button></form>
     ${L('events')
@@ -93,11 +99,12 @@ function roomPanel(app, S) {
   const custom = Object.values(cfg?.events || {});
   return `<div class="drawer devdrawer"><div class="dh"><b>🛠️ Kontrol paneli</b><button class="ib" data-ui="devpanel">✕</button></div><div class="devbody">
     <div class="devhost small">👑 Ev sahibi: <b>${esc(S.players[S.host]?.name || '?')}</b> · sürüm ${esc(S.ver || 'eski')}${S.ver ? '' : ' <span class="warn">(güncel değil, uygulamayı kapatıp açsın)</span>'}</div>
+    <div class="row small"><label><input type="checkbox" data-devxray ${app.ui.xray !== false ? 'checked' : ''}> 👁️ Röntgen: oyundaki gizli bilgileri göster</label></div>
     <div class="row small"><label><input type="checkbox" data-devshow ${S.devShow ? 'checked' : ''}> Sürprizlerde "Geliştirici'den" yazsın</label></div>
     <div class="row small">Hedef: ${tsel}</div>
     <h5>⚡ Anlık sürprizler</h5><div class="grid2">${[...PRESETS, ...custom].map((e, i) => `<button class="btn sm ghost" data-devev="${esc(JSON.stringify(e))}">${esc(e.em || '✨')} ${esc(e.text.slice(0, 28))}</button>`).join('')}</div>
     <h5>🎁 Puan</h5><div class="row">${[-10, -5, 5, 10, 25].map(n => `<button class="btn sm ${n < 0 ? 'danger' : ''}" data-devpts="${n}">${n > 0 ? '+' : ''}${n}</button>`).join('')}</div>
-    ${G?.items ? `<h5>🧪 Gizli eşyalar (${esc(G.name)})</h5><div class="grid1">${G.items.map(it => `<button class="btn sm ghost" data-devitem="${it.id}">${esc(it.n)}</button>`).join('')}</div>` : ''}
+    ${G?.items ? `<h5>🧪 Kolaylıklar ve gizli eşyalar: ${esc(G.name)}</h5><div class="grid1">${G.items.map(it => `<button class="btn sm ghost" data-devitem="${it.id}">${esc(it.n)}</button>`).join('')}</div>` : ''}
     ${G?.id === 'emlak' ? `<h5>🌍 Dünya olayı</h5><div class="grid2">${EMLAK_EV.map(([k, l]) => `<button class="btn sm ghost" data-devgame="${k}">${l}</button>`).join('')}</div>` : ''}
     ${G && ['emlak', 'kizma'].includes(G.id) ? `<h5>🎲 Sonraki zar</h5><div class="row wrap">${(G.id === 'kizma' ? [1, 2, 3, 4, 5, 6] : [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]).map(n => `<button class="pill" data-devdice="${n}">${n}</button>`).join('')}</div>` : ''}
     <h5>🎆 Efektler</h5><div class="row wrap">${Object.entries(EFFECTS)
@@ -197,6 +204,10 @@ export function devBind(root, app) {
     const t = e.target;
     if (t.matches('[data-devtarget]')) app.ui.devT = t.value;
     if (t.matches('[data-devshow]')) devSend({ op: 'show', v: t.checked });
+    if (t.matches('[data-devxray]')) {
+      app.ui.xray = t.checked;
+      render();
+    }
   });
   root.addEventListener('submit', async e => {
     const fm = e.target;

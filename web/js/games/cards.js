@@ -132,7 +132,7 @@ export const pisti = tables({
 });
 
 /* ───────── BATAK (ihaleli) ───────── */
-function legalB(t, p) {
+export function legalB(t, p) {
   const h = t.hands[p];
   const tr = t.trick;
   if (!tr.length) {
@@ -184,10 +184,14 @@ export const batak = tables({
   minT: 3,
   badge: 'Batak Kralı',
   desc: 'İhaleli batak: koz seç, el al. Renge uy, yükselt, yoksa koz çak. 3-4 kişilik masa.',
-  options: [{ k: 'hands', l: 'El sayısı', v: [3, 5, 8], d: 5 }],
+  options: [
+    { k: 'hands', l: 'El sayısı', v: [3, 5, 8], d: 5 },
+    { k: 'esli', l: 'Eşli (4 kişide, karşılıklı oturan eşler)', v: ['Kapalı', 'Açık'], d: 'Kapalı' },
+  ],
   initT(ps, o) {
     const t = {
       ps,
+      esli: o.esli === 'Açık' && ps.length === 4,
       dealer: 0,
       hand: 1,
       hands_n: o.hands || 5,
@@ -251,14 +255,14 @@ export const batak = tables({
         t.ti = t.ps.indexOf(w);
         t.msg = `${ctx.name(w)} eli aldı`;
         if (!t.hands[p].length) {
-          t.ps.forEach(q => {
-            if (q === t.bidder) t.score[q] += t.won[q] >= t.bid ? t.won[q] : -t.bid;
-            else t.score[q] += t.won[q];
-          });
-          const made = t.won[t.bidder] >= t.bid;
+          const mate = q => t.ps[(t.ps.indexOf(q) + 2) % 4];
+          const tricks = q => (t.esli ? t.won[q] + t.won[mate(q)] : t.won[q]);
+          const onBid = q => q === t.bidder || (t.esli && mate(q) === t.bidder);
+          const made = tricks(t.bidder) >= t.bid;
+          t.ps.forEach(q => (t.score[q] += onBid(q) ? (made ? tricks(q) : -t.bid) : tricks(q)));
           t.msg = made
-            ? `✅ ${ctx.name(t.bidder)} ihaleyi çıkardı (${t.won[t.bidder]}/${t.bid})`
-            : `💥 ${ctx.name(t.bidder)} BATTI! (${t.won[t.bidder]}/${t.bid})`;
+            ? `✅ ${ctx.name(t.bidder)} ihaleyi çıkardı (${tricks(t.bidder)}/${t.bid})`
+            : `💥 ${ctx.name(t.bidder)} BATTI! (${tricks(t.bidder)}/${t.bid})`;
           ctx.fx('sound', made ? 'tada' : 'boo');
           if (t.hand >= t.hands_n) {
             t.done = { ...t.score };
@@ -282,7 +286,7 @@ export const batak = tables({
       .filter(q => q !== me)
       .map(
         q =>
-          `<div class="${(t.phase === 'play' && t.ps[t.ti] === q) || (t.phase === 'bid' && t.ps[t.bi] === q) ? 'cur' : ''}">${chip(v, q)} ${back(t.hands[q].length)}<small>${t.phase === 'bid' ? (t.bids[q] ?? '…') : `Aldı ${t.won[q]}`} · ${t.score[q]}p</small></div>`,
+          `<div class="${(t.phase === 'play' && t.ps[t.ti] === q) || (t.phase === 'bid' && t.ps[t.bi] === q) ? 'cur' : ''}">${chip(v, q)}${t.esli && t.ps[(t.ps.indexOf(me) + 2) % 4] === q ? ' 🤝' : ''} ${back(t.hands[q].length)}<small>${t.phase === 'bid' ? (t.bids[q] ?? '…') : `Aldı ${t.won[q]}`} · ${t.score[q]}p</small></div>`,
       )
       .join('')}</div>`;
     h += `<div class="trick">${t.trick.map(x => `<div>${cardHtml(x.c)}<small>${v.av(x.p)}</small></div>`).join('') || (t.lastTrick && t.phase === 'play' ? `<div class="muted small">Son el: ${t.lastTrick.map(x => v.av(x.p) + rank(x.c) + SYM[suit(x.c)]).join(' ')}</div>` : '')}</div>`;

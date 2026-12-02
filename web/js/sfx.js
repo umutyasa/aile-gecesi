@@ -178,9 +178,15 @@ export function play(name) {
 
 // ekran efektleri
 const layer = () => document.getElementById('fx');
+// Aynı efekt üst üste gelirse taşmasın: süreli efektler tekrar başlatılır, parçacıklar sınırlanır.
+const busy = {};
 export function effect(kind, data) {
   const L = layer();
   if (!L) return;
+  const now = Date.now();
+  if (['hack', 'flip', 'disco', 'lightning'].includes(kind) && busy[kind] > now) return;
+  if (['confetti', 'rain', 'snow'].includes(kind) && L.childElementCount > 160) return;
+  busy[kind] = now + ({ hack: 5200, flip: 4200, disco: 4200, lightning: 1000 }[kind] || 0);
   if (kind === 'confetti' || kind === 'rain') {
     const em = kind === 'rain' ? data || '💰' : null;
     for (let i = 0; i < 60; i++) {

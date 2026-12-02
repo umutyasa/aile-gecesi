@@ -6,19 +6,44 @@
       ".read": true,
       "$code": {
         ".write": "$code.matches(/^[0-9]{4}$/)",
-        "inbox": { "$m": { ".validate": "newData.hasChildren(['pid', 'a'])" } },
-        "chat": { "$m": { ".validate": "newData.child('text').isString() && newData.child('text').val().length <= 120" } }
+        "inbox": {
+          "$m": {
+            ".validate": "newData.hasChildren(['pid', 'a'])"
+          }
+        },
+        "chat": {
+          "$m": {
+            ".validate": "newData.child('text').isString() && newData.child('text').val().length <= 120"
+          }
+        }
       }
     },
     "aile": {
-      "$fam": { ".read": true, ".write": true }
+      "$fam": {
+        ".read": true,
+        ".write": true
+      }
     },
     "config": {
       ".read": true,
-      "devpin": { ".write": "!data.exists()" },
-      "events": { ".write": true },
-      "scheduled": { ".write": true },
-      "codes": { ".write": true }
+      "devpin": {
+        ".write": "!data.exists()"
+      },
+      "events": {
+        ".write": true
+      },
+      "scheduled": {
+        ".write": true
+      },
+      "codes": {
+        ".write": true
+      }
+    },
+    "logs": {
+      ".read": true,
+      "$id": {
+        ".write": "!data.exists()"
+      }
     }
   }
 }

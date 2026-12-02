@@ -21,6 +21,13 @@ export function tables(def) {
       const sub = groups.map(gp => ({ ...def.initT(gp, opts || {}, ctx), ps: gp, done: null }));
       return { ps: groups.flat(), tabs: sub, opts, spec: ps.filter(p => !groups.flat().includes(p)) };
     },
+    waiting(g) {
+      return def.waitingT ? g.tabs.flatMap(t => (t.done ? [] : def.waitingT(t))) : [];
+    },
+    auto(g, p) {
+      const t = g.tabs.find(t => t.ps.includes(p));
+      return t && !t.done && def.autoT ? def.autoT(t, p) : null;
+    },
     tab(g, p) {
       return g.tabs.findIndex(t => t.ps.includes(p));
     },

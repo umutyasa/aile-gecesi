@@ -104,10 +104,25 @@ export function newRoom(code, hostPid, fam) {
 }
 
 export function removeBot(S) {
-  if (S.players.bot) { delete S.players.bot; S.order = S.order.filter(p => p !== 'bot'); delete S.tot.bot; }
+  if (S.players.bot) {
+    delete S.players.bot;
+    S.order = S.order.filter(p => p !== 'bot');
+    delete S.tot.bot;
+  }
 }
 
-export const activeIds = S => S.order.filter(p => S.players[p] && !S.players[p].spec);
+export const activeIds = (S, G) =>
+  S.order.filter(p => S.players[p] && !S.players[p].spec && (!S.players[p].bot || !G || G.bots || p === 'bot'));
+export const isBot = (S, p) => !!S.players[p]?.bot;
+const BOT_NAMES = [
+  'Robo Ali',
+  'Mekanik Ayşe',
+  'Çip Cemil',
+  'Devre Derya',
+  'Pilli Piraye',
+  'Vidalı Veli',
+  'Sensör Selin',
+];
 export const nameOf = (S, p) => S.players[p]?.name || '?';
 
 function makeCtx(S, extra) {
@@ -117,7 +132,7 @@ function makeCtx(S, extra) {
     custom: extra.custom || {},
     cfg: extra.cfg || {},
     name: p => nameOf(S, p),
-    ids: () => activeIds(S),
+    ids: () => activeIds(S, GAMES[S.gameId]),
     fx: (kind, data) => (S._fx ||= []).push({ kind, data }),
     say: (text, em = '📣') => {
       S.banner = { text, em, at: Date.now() };
@@ -135,8 +150,10 @@ export function startGame(S, id, opts, extra) {
     S.players.bot = { name: 'Bilgisayar', av: '🤖', color: '#8d99ae', bot: true, spec: false, joined: Date.now() };
     S.order.push('bot');
   }
-  const ids = activeIds(S);
+  S.gameId = id;
+  const ids = activeIds(S, G);
   if (ids.length < G.min) {
+    S.gameId = S.last?.gameId || null;
     S.banner = { text: `${G.name} için en az ${G.min} oyuncu gerekli`, em: '⚠️', at: Date.now() };
     return;
   }
@@ -146,6 +163,8 @@ export function startGame(S, id, opts, extra) {
   const ctx = makeCtx(S, extra);
   S.g = G.init(ctx, opts || {});
   S.g.startAt = Date.now();
+  S.g.opts = S.g.opts || opts || {};
+  S.turn = null;
   ctx.fx('sound', 'start');
 }
 
@@ -170,6 +189,16 @@ function endGame(S, scores, info, extra) {
     if (S.night) S.night.tot[p] = (S.night.tot[p] || 0) + v;
   }
   const winners = r.filter(x => x[2] === 0).map(x => x[0]);
+  if (winners.length === 1) {
+    const w = winners[0];
+    S.streak = S.streak?.pid === w ? { pid: w, n: S.streak.n + 1 } : { pid: w, n: 1 };
+  } else S.streak = null;
+  (S._log ||= []).push({
+    at: Date.now(),
+    game: S.gameId,
+    players: Object.keys(raw).map(p => nameOf(S, p)),
+    winner: winners.map(p => nameOf(S, p)).join(', '),
+  });
   S.last = {
     gameId: S.gameId,
     raw,
@@ -226,6 +255,32 @@ export function apply(S, pid, a, extra = {}) {
       }
       return;
     }
+    case 'addbot': {
+      if (!isHost || activeIds(S).length >= 8) return;
+      const n = Object.values(S.players).filter(p => p.bot).length;
+      const pid2 = 'bot' + Date.now().toString(36);
+      const used = Object.values(S.players).map(p => p.color);
+      S.players[pid2] = {
+        name: BOT_NAMES[n % BOT_NAMES.length],
+        av: '🤖',
+        color: COLORS.find(c => !used.includes(c)) || pick(COLORS),
+        bot: true,
+        spec: false,
+        joined: Date.now(),
+      };
+      S.order.push(pid2);
+      S.tot[pid2] ||= 0;
+      return;
+    }
+    case 'rmbot':
+      if (isHost && S.players[a.pid]?.bot && S.phase !== 'game') {
+        delete S.players[a.pid];
+        S.order = S.order.filter(x => x !== a.pid);
+      }
+      return;
+    case 'turnlimit':
+      if (isHost) S.turnLimit = [0, 20, 30, 45, 60, 90].includes(+a.v) ? +a.v : 45;
+      return;
     case 'off':
       if (S.players[a.pid]) S.players[a.pid].off = !!a.v;
       return;
@@ -304,6 +359,7 @@ export function apply(S, pid, a, extra = {}) {
       if (S.phase !== 'game' || !S.g) return;
       const G = GAMES[S.gameId];
       G.act(S.g, pid, a, ctx());
+      if (S.turn?.ps?.includes(pid)) S.turn.since = Date.now();
       return;
     }
     case 'dev':
@@ -339,8 +395,44 @@ export function tick(S, extra = {}) {
   if (S.phase === 'game' && S.g) {
     const G = GAMES[S.gameId];
     G.tick?.(S.g, makeCtx(S, extra));
+    if (S.phase === 'game' && S.g) autoPlay(S, G, extra);
   }
   if (S.banner && now - S.banner.at > 6000) S.banner = null;
+}
+
+// Sırası gelen bilgisayar oyuncuları, bağlantısı kopanları ve süresi dolanları otomatik oynatır.
+function autoPlay(S, G, extra) {
+  if (!G.waiting || !G.auto) return;
+  const ctx = makeCtx(S, extra);
+  let w;
+  try {
+    w = (G.waiting(S.g, ctx) || []).filter(p => S.players[p]);
+  } catch {
+    return;
+  }
+  const key = S.gameId + '|' + w.join(',');
+  const now = Date.now();
+  if (!S.turn || S.turn.key !== key) S.turn = { key, ps: w, since: now };
+  const limit = S.turnLimit === undefined ? 45 : S.turnLimit;
+  for (const p of w) {
+    const pl = S.players[p];
+    const wait = pl.bot ? 1100 + Math.random() * 600 : pl.off ? 8000 : limit ? limit * 1000 : Infinity;
+    if (now - S.turn.since < wait) continue;
+    let acts;
+    try {
+      acts = G.auto(S.g, p, ctx);
+    } catch (e) {
+      acts = null;
+    }
+    S.turn.since = now;
+    if (!acts) continue;
+    for (const a of [].concat(acts)) {
+      if (S.phase !== 'game' || !S.g) return;
+      G.act(S.g, p, { t: 'g', ...a }, ctx);
+    }
+    if (!pl.bot && !pl.off) ctx.say(`${pl.name} süresini doldurdu, otomatik oynandı`, '⏱️');
+    return; // her tikte tek hamle: akış izlenebilir kalsın
+  }
 }
 
 function targets(S, t) {
@@ -412,11 +504,12 @@ function devOp(S, a, extra) {
       S.night = null;
       return;
     case 'kick':
+      if (a.pid === S.host || !S.players[a.pid]) return;
       delete S.players[a.pid];
       S.order = S.order.filter(x => x !== a.pid);
       return;
     case 'host':
-      if (S.players[a.pid]) S.host = a.pid;
+      if (S.players[a.pid] && !S.players[a.pid].bot) S.host = a.pid;
       return;
   }
 }

@@ -4,6 +4,7 @@ import { newRoom, apply, tick, activeIds, DEFAULT_CARDS, SURPRISES } from './eng
 import { GAMES, CATS } from './games/index.js';
 import { META } from './games/meta.js';
 import { gicon, ui } from './icons.js';
+import { XRAY } from './games/devtools.js';
 import { esc, uid, AVATARS, pick, fmtTime, monthKey, nameKey, sha, ranking, tr, RANK_PTS } from './util.js';
 import { play, effect, setSound, soundOn, SOUNDS, EFFECTS, music, musicOn, haptic } from './sfx.js';
 import { devPanel, devBind } from './dev.js';
@@ -124,6 +125,7 @@ export async function joinRoom(code, role = 'player') {
 function enterRoom(code, role, S0) {
   unsubAll();
   app.code = code;
+  app.wasIn = false;
   app.role = role;
   app.screen = 'room';
   app.S = S0 || null;
@@ -145,12 +147,20 @@ function enterRoom(code, role, S0) {
     db.on(rp('state'), raw => {
       const s = parseState(raw);
       app.oldHost = !!raw && typeof raw !== 'string';
+      if (s && app.role === 'player') {
+        if (s.players?.[me.pid]) app.wasIn = true;
+        else if (app.wasIn) {
+          app.wasIn = false;
+          toast('Odadan çıkarıldın');
+          return leave(true);
+        }
+      }
       if (app.dev && s?.devAck?.at && s.devAck.at !== app.lastAck) {
         if (app.lastAck) toast('✓ Ev sahibine ulaştı', 1200);
         app.lastAck = s.devAck.at;
       }
       if (s?.ver && verLess(s.ver, APP_VERSION)) db.set(rp('upgrade'), APP_VERSION);
-      if (s?.ver && s.ver !== APP_VERSION && !sessionStorage.getItem('reloaded' + s.ver)) {
+      if (s?.ver && verLess(APP_VERSION, s.ver) && !sessionStorage.getItem('reloaded' + s.ver)) {
         sessionStorage.setItem('reloaded' + s.ver, '1');
         location.reload();
         return;
@@ -254,11 +264,13 @@ function publish() {
       S._fx = [];
     }
     if (S._league?.length) {
-      S._league.forEach(saveLeague);
       S._league = [];
     }
+    if (S._log?.length) {
+      S._log.forEach(l => db.push('logs', { ...l, room: app.code }));
+      S._log = [];
+    }
     if (S._album?.length) {
-      S._album.forEach(a => db.push(`${fams()}/album`, a));
       S._album = [];
     }
     const o = pub(S);
@@ -322,6 +334,13 @@ function hostApply(pid, a) {
     console.error(e);
   }
   publish();
+  // ev sahipliği başkasına geçtiyse bu cihaz normal oyuncuya döner
+  if (app.S.host !== me.pid) {
+    const code = app.code;
+    db.set(rp('state'), JSON.stringify(pub(app.S)));
+    db.set(rp('meta/host'), app.S.host);
+    setTimeout(() => enterRoom(code, 'player'), 300);
+  }
 }
 let hostLostAt = 0;
 function maybeHost() {
@@ -539,6 +558,21 @@ function lobby(S) {
   h += `<section class="lobby-hero"><div><h2>Bu akşam ne oynuyoruz?</h2><p>${n} oyuncu masada${app.isHost ? '. Bir oyun seç ya da çarkı çevir.' : `. Oyunu ${esc(host?.name || '')} seçiyor, sen de önerebilirsin.`}</p></div></section>`;
   if (app.isHost)
     h += `<div class="night-cta"><span class="nc-ico">${ui('wheel')}</span><div class="nc-txt"><b>Oyun Gecesi</b><small>Çark oyunları seçer, sonunda şampiyon ve ceza kartı</small></div><select data-ui-night aria-label="Oyun sayısı">${[3, 4, 5, 6, 8, 10].map(x => `<option value="${x}" ${x === app.ui.nightN ? 'selected' : ''}>${x} oyun</option>`).join('')}</select><button class="btn" data-ui="night">${ui('play')} Başlat</button></div>`;
+  if (app.isHost) {
+    const bots = S.order.filter(p => S.players[p]?.bot);
+    h += `<div class="card tablecfg"><div class="row wrap"><b>Masa</b><span class="spacer"></span><label class="small">Hamle süresi <select data-ui-turn>${[
+      [0, 'Kapalı'],
+      [20, '20 sn'],
+      [30, '30 sn'],
+      [45, '45 sn'],
+      [60, '60 sn'],
+      [90, '90 sn'],
+    ]
+      .map(([v, l]) => `<option value="${v}" ${(S.turnLimit ?? 45) === v ? 'selected' : ''}>${l}</option>`)
+      .join('')}</select></label></div>
+      <div class="row wrap">${bots.map(b => `<span class="chip" style="--c:${S.players[b].color}">🤖 ${esc(S.players[b].name)} <button class="x" data-rmbot="${b}" aria-label="Çıkar">✕</button></span>`).join('')}<button class="btn sm ghost" ${A_({ t: 'addbot' })} ${n >= 8 ? 'disabled' : ''}>+ 🤖 Bilgisayar ekle</button></div>
+      <small class="muted">Bilgisayar oyuncular 🤖 işaretli oyunlarda oynar. Süresi dolan ya da bağlantısı kopan oyuncunun hamlesi otomatik yapılır.</small></div>`;
+  }
   const cat = app.ui.cat || 'all';
   h += `<nav class="catbar">${[['all', 'Tümü'], ...CATS.map(([k, l]) => [k, l.replace(/^\S+\s/, '')])].map(([k, l]) => `<button class="${cat === k ? 'on' : ''}" data-cat="${k}">${l}</button>`).join('')}</nav>`;
   const list = Object.values(GAMES).filter(G => cat === 'all' || G.cat === cat);
@@ -546,7 +580,7 @@ function lobby(S) {
     .map(G => {
       const M = META[G.id] || {};
       const can = n >= G.min;
-      return `<button class="gcard ${can ? '' : 'dis'}" data-game="${G.id}" style="--gc:${M.c || '#555'}"><span class="gi">${gicon(G.id, G.icon)}</span><b>${G.name}</b><small>${G.min}${G.max > G.min ? '-' + G.max : ''} kişi${M.m ? `, ${M.m} dk` : ''}</small>${G.cat === 'duel' && G.min === 1 ? '<em class="botb" title="Bilgisayara karşı oynanabilir">🤖</em>' : ''}</button>`;
+      return `<button class="gcard ${can ? '' : 'dis'}" data-game="${G.id}" style="--gc:${M.c || '#555'}"><span class="gi">${gicon(G.id, G.icon)}</span><b>${G.name}</b><small>${G.min}${G.max > G.min ? '-' + G.max : ''} kişi${M.m ? `, ${M.m} dk` : ''}</small>${G.bots ? '<em class="botb" title="Bilgisayar oyuncuyla oynanabilir">🤖</em>' : ''}</button>`;
     })
     .join('')}</div>`;
   if (sel) {
@@ -607,11 +641,13 @@ function results(S) {
     )
     .join('')}</div>`;
   h += `<div class="card">${r.map(([p, s, rk]) => `<div class="sbr"><b>${rk + 1}.</b> ${pchip(S, p)} <small class="muted">${s}</small><span class="pts">+${L.pts[p] ?? 0}</span></div>`).join('')}</div>`;
+  if (S.streak?.n >= 2 && S.players[S.streak.pid])
+    h += `<div class="streak pop">🔥 <b>${esc(S.players[S.streak.pid].name)}</b> üst üste <b>${S.streak.n}.</b> kez kazandı!</div>`;
   if (L.surprise)
     h += `<div class="card center surprise pop">${L.surprise.em} <b>SÜRPRİZ!</b><br>${esc(L.surprise.text)}</div>`;
   h += scoreTable(S, S.night ? S.night.tot : S.tot, S.night ? 'Gecenin puanları' : 'Bu akşamın puanları');
   if (app.isHost)
-    h += `<div class="row">${S.night ? `<button class="btn big" ${A_({ t: 'next' })}>${S.night.played.length >= S.night.count ? '🏆 Gece sonucu' : '🎡 Sıradaki oyun'}</button>` : `<button class="btn" ${A_({ t: 'again' })}>🔁 Tekrar</button><button class="btn ghost" ${A_({ t: 'next' })}>Lobiye dön</button>`}</div>`;
+    h += `<div class="row">${S.night ? `<button class="btn big" ${A_({ t: 'next' })}>${S.night.played.length >= S.night.count ? '🏆 Gece sonucu' : '🎡 Sıradaki oyun'}</button>` : `<button class="btn" ${A_({ t: 'again' })}>🔁 Rövanş</button><button class="btn ghost" ${A_({ t: 'next' })}>Lobiye dön</button>`}</div>`;
   return h;
 }
 
@@ -641,6 +677,20 @@ function roomView() {
     else if (S.phase === 'wheel') body = wheel(S);
     else if (S.phase === 'game' && S.g) {
       body = GAMES[S.gameId].view(S.g, V(S));
+      const lim = S.turnLimit ?? 45;
+      if (lim && S.turn?.ps?.includes(me.pid) && app.role === 'player') {
+        const el = Math.max(0, (now() - S.turn.since) / 1000);
+        body =
+          `<div class="turnbar" title="Hamle süren"><i style="animation-duration:${lim}s;animation-delay:-${el.toFixed(1)}s"></i></div>` +
+          body;
+      }
+      if (app.dev && app.ui.xray !== false && XRAY[S.gameId]) {
+        let x = '';
+        try {
+          x = XRAY[S.gameId](S.g, V(S), me.pid);
+        } catch {}
+        if (x) body += `<div class="xray"><b>👁️ Sadece sen görüyorsun</b>${x}</div>`;
+      }
       if (app.isHost)
         body += `<details class="hostmenu"><summary>⚙️ Ev sahibi</summary><button class="btn ghost sm" ${A_({ t: 'abort' })}>⏹ Oyunu bitir (puansız)</button></details>`;
     } else if (S.phase === 'result' && S.last) body = results(S);
@@ -731,8 +781,8 @@ function home() {
     <button class="btn big" data-ui="create">${ui('plus')} Oda kur</button>
     <form class="row joinf" data-join><input name="c" inputmode="numeric" maxlength="4" placeholder="Oda kodu" autocomplete="off" value="${esc(new URLSearchParams(location.search).get('oda') || '')}"><button class="btn">Katıl</button></form>
     ${last && Date.now() - last.at < 36e5 * 6 ? `<button class="btn ghost" data-rejoin="${last.code}">↩ ${last.code} odasına geri dön</button>` : ''}
-    <div class="grid2"><button class="btn ghost" data-ui="family">${ui('trophy')} Aile ligi</button><button class="btn ghost" data-ui="screen">${ui('tv')} Ortak ekran</button></div>
-    <div class="grid2"><button class="btn ghost sm" data-ui="howto">${ui('help')} Nasıl oynanır</button><button class="btn ghost sm" data-ui="settings">${ui('gear')} Ayarlar</button></div>
+    <div class="grid2"><button class="btn ghost" data-ui="screen">${ui('tv')} Ortak ekran</button><button class="btn ghost" data-ui="howto">${ui('help')} Nasıl oynanır</button></div>
+    <button class="btn ghost sm" data-ui="settings">${ui('gear')} Ayarlar</button>
     ${db.local ? '<div class="small muted center">Test modu: sadece bu cihazdaki sekmeler arasında çalışır.</div>' : ''}
     <div id="upd"></div>
   </div>`;
@@ -753,6 +803,7 @@ function settings() {
   return `<div class="pagehead"><button class="ib" data-ui="home" aria-label="Geri">${ui('back')}</button><h2>⚙️ Ayarlar</h2></div>
   <div class="card"><label>Aile kodu <small class="muted">(lig ve sorular bu koda kaydedilir, tüm aile aynı kodu kullanmalı)</small></label><input id="famIn" value="${esc(app.fam)}" maxlength="20"><button class="btn sm" data-ui="savefam">Kaydet</button></div>
   <div class="card"><label class="row"><input type="checkbox" data-ui-sound ${soundOn() ? 'checked' : ''} style="width:auto"> Ses efektleri</label><label class="row"><input type="checkbox" data-ui-music ${musicOn() ? 'checked' : ''} style="width:auto"> Arka plan müziği</label><label class="row"><input type="checkbox" data-ui-vib ${LS('vib', true) ? 'checked' : ''} style="width:auto"> Titreşim</label></div>
+  ${app.dev ? `<button class="btn ghost" data-ui="devtools">🛠️ Geliştirici araçları</button>` : ''}
   <div class="card small muted">Sürüm ${APP_VERSION}${window.AndroidApp ? ' · APK ' + (window.AndroidApp.version?.() || '') : ''}</div>`;
 }
 
@@ -1103,6 +1154,10 @@ function bind() {
       loadFam('kart');
       return;
     }
+    if (t.dataset.rmbot) {
+      send({ t: 'rmbot', pid: t.dataset.rmbot });
+      return;
+    }
     if (t.dataset.kick) {
       const pl = app.S?.players?.[t.dataset.kick];
       if (pl && confirm(`${pl.name} odadan çıkarılsın mı?`)) send({ t: 'kick', pid: t.dataset.kick });
@@ -1190,8 +1245,11 @@ function bind() {
       logoT = Date.now();
       if (++logoTaps >= 7) {
         logoTaps = 0;
-        app.screen = 'dev';
-        render();
+        if (app.dev) toast('Geliştirici modu zaten açık');
+        else {
+          app.screen = 'dev';
+          render();
+        }
       }
     } else if (u === 'devpanel') {
       app.ui.devOpen = !app.ui.devOpen;
@@ -1202,6 +1260,7 @@ function bind() {
   root.addEventListener('change', e => {
     const t = e.target;
     if (t.matches('[data-ui-night]')) app.ui.nightN = +t.value;
+    if (t.matches('[data-ui-turn]')) send({ t: 'turnlimit', v: +t.value });
     if (t.matches('[data-ui-sound]')) setSound(t.checked);
     if (t.matches('[data-ui-music]')) music(t.checked);
     if (t.matches('[data-ui-vib]')) SV('vib', t.checked);

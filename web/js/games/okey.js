@@ -10,12 +10,12 @@ const allTiles = () =>
     'F0a',
     'F0b',
   ]);
-const parse = t => ({ c: t[0], n: parseInt(t.slice(1)) });
+export const parse = t => ({ c: t[0], n: parseInt(t.slice(1)) });
 const okeyOf = ind => {
   const { c, n } = parse(ind);
   return { c, n: n === 13 ? 1 : n + 1 };
 };
-const isOkey = (t, ok) => {
+export const isOkey = (t, ok) => {
   const x = parse(t);
   return x.c === ok.c && x.n === ok.n;
 };
@@ -119,9 +119,19 @@ export const okey = tables({
   minT: 2,
   badge: 'Okey Ustası',
   desc: '106 taşlı klasik okey. Seri ya da çift dizip bitir. Gösterge ve okey otomatik.',
-  options: [{ k: 'hands', l: 'El sayısı', v: [1, 3, 5], d: 3 }],
+  options: [
+    { k: 'hands', l: 'El sayısı', v: [1, 3, 5], d: 3 },
+    { k: 'esli', l: 'Eşli (4 kişide, karşılıklı oturan eşler)', v: ['Kapalı', 'Açık'], d: 'Kapalı' },
+  ],
   initT(ps, o) {
-    const t = { ps, hand: 0, hands_n: o.hands || 3, score: Object.fromEntries(ps.map(p => [p, 0])), dealer: -1 };
+    const t = {
+      ps,
+      esli: o.esli === 'Açık' && ps.length === 4,
+      hand: 0,
+      hands_n: o.hands || 3,
+      score: Object.fromEntries(ps.map(p => [p, 0])),
+      dealer: -1,
+    };
     this.dealO(t);
     return t;
   },
@@ -208,6 +218,7 @@ export const okey = tables({
         const okeyThrow = isOkey(a.c, t.ok) && a.c[0] !== 'F';
         const pts = (res === 'cift' ? 4 : 2) * (okeyThrow ? 2 : 1);
         t.score[p] += pts;
+        if (t.esli) t.score[t.ps[(t.ps.indexOf(p) + 2) % 4]] += pts;
         t.racks[p] = rest;
         t.disc[p].push(a.c);
         t.phase = 'over';
@@ -246,7 +257,7 @@ export const okey = tables({
       .filter(q => q !== me)
       .map(
         q =>
-          `<div class="${q === cur ? 'cur' : ''}">${chip(v, q)}<small>${t.racks[q].length} taş · ${t.score[q]}p</small><div>${tileHtml(t.disc[q].at(-1), ok, 'disabled', 'mini')}</div></div>`,
+          `<div class="${q === cur ? 'cur' : ''}">${chip(v, q)}${t.esli && t.ps[(t.ps.indexOf(me) + 2) % 4] === q ? ' 🤝' : ''}<small>${t.racks[q].length} taş · ${t.score[q]}p</small><div>${tileHtml(t.disc[q].at(-1), ok, 'disabled', 'mini')}</div></div>`,
       )
       .join('')}</div>`;
     if (my) {

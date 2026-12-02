@@ -10,6 +10,8 @@ import { kizma } from './kizma.js';
 import { pisti, batak } from './cards.js';
 import { okey } from './okey.js';
 import { sonkart, papaz, yalanci, otuzbir } from './cards2.js';
+import { attachAuto } from './auto.js';
+import { attachTools } from './devtools.js';
 import { A, F, board, title } from './common.js';
 import { esc } from '../util.js';
 
@@ -83,6 +85,8 @@ const LIST = [
   yazboz,
 ];
 export const GAMES = Object.fromEntries(LIST.map(g => [g.id, g]));
+attachAuto(GAMES);
+attachTools(GAMES);
 export const CATS = [
   ['grup', '👨‍👩‍👧‍👦 Herkes birlikte'],
   ['parti', '🎉 Parti'],

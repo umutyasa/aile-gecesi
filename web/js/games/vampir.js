@@ -111,7 +111,7 @@ export const vampir = {
     const docs = this.al(g)
       .filter(p => g.role[p] === 'doktor')
       .map(p => g.night[p]);
-    if (target && !docs.includes(target)) {
+    if (target && !docs.includes(target) && g.shield?.[target] !== g.day) {
       g.alive[target] = false;
       g.killed = target;
       g.log.push(`🌙 Gece ${g.day}: ${ctx.name(target)} vampir saldırısında öldü`);

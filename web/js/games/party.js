@@ -10,7 +10,6 @@ const KATS = {
   Spor: 'spor',
   Bilim: 'bilim',
   Eğlence: 'eglence',
-  Ailemiz: 'aile',
 };
 const ZOR = { Hepsi: 0, Kolay: 1, Orta: 2, Zor: 3 };
 

@@ -39,7 +39,7 @@ export const unoCard = (c, attrs = '', cls = '', col) => {
   return `<button class="uno ${ucol(c) ? '' : 'wild'} ${cls}" style="--u:${k ? UC[k] : '#222'}" ${attrs}><b>${ulabel(uval(c))}</b></button>`;
 };
 
-function canPlay(t, c) {
+export function canPlay(t, c) {
   if (c === 'W' || c === 'F') return true;
   const top = t.disc.at(-1);
   return ucol(c) === t.color || uval(c) === uval(top);
@@ -532,7 +532,7 @@ export const yalanci = {
 };
 
 /* ═════════ 31 ═════════ */
-const val31 = hand => {
+export const val31 = hand => {
   let s = 0,
     a = 0;
   hand.forEach(c => {

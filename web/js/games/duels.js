@@ -589,8 +589,8 @@ const BOT = {
     const pool = safe.length ? safe : cols;
     return { x: 'mv', c: pool.sort((a, b) => Math.abs(3 - a) - Math.abs(3 - b) + (Math.random() - 0.5) * 2)[0] };
   },
-  tkm(m) {
-    return !m.ch.bot && !m.rev ? { x: 'ch', c: ['t', 'k', 'm'][Math.floor(Math.random() * 3)] } : null;
+  tkm(m, me) {
+    return !m.ch[m.p[me]] && !m.rev ? { x: 'ch', c: ['t', 'k', 'm'][Math.floor(Math.random() * 3)] } : null;
   },
   hafiza(m, me) {
     if (m.t !== me || m.hide || m.win) return null;

@@ -100,7 +100,7 @@ const COL = ['#ff4d4d', '#4aa8ff', '#3ddc84', '#ffd23f'];
 const DIE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 const abs = (seat, r) => (seat * 10 + r) % 40;
 
-function legal(t, seat, d) {
+export function legalK(t, seat, d) {
   const pcs = t.pc[seat],
     out = [];
   pcs.forEach((r, k) => {
@@ -155,7 +155,7 @@ export const kizma = tables({
       t.die = d;
       t.rollAt = Date.now();
       ctx.fx('sound', 'dice');
-      const lg = legal(t, seat, d);
+      const lg = legalK(t, seat, d);
       if (!lg.length) {
         const allBase = t.pc[seat].every(r => r < 0 || r >= 40);
         if (allBase && t.tries < 2) {

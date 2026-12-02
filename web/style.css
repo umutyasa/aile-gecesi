@@ -3310,3 +3310,110 @@ body[data-game='ish'] .timer {
   padding: 6px 10px;
   margin: 4px 0 8px;
 }
+/* geliştirici röntgeni */
+.xray {
+  margin: 14px 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: repeating-linear-gradient(135deg, #1a0b2e, #1a0b2e 10px, #22103b 10px, #22103b 20px);
+  border: 1px dashed #b06cff;
+  font-size: 0.85rem;
+  color: #e9dcff;
+}
+.xray > b {
+  display: block;
+  font-size: 0.75rem;
+  color: #b06cff;
+  margin-bottom: 4px;
+}
+.xray div {
+  margin: 2px 0;
+}
+.xc {
+  display: inline-block;
+  background: #fff1;
+  border-radius: 4px;
+  padding: 0 4px;
+  margin: 1px;
+  font-weight: 800;
+}
+.xc.r {
+  color: #ff7b7b;
+}
+.xbs {
+  display: grid;
+  grid-template-columns: repeat(8, 12px);
+  gap: 2px;
+}
+.xbs i {
+  width: 12px;
+  height: 12px;
+  background: #0f4c75;
+  border-radius: 2px;
+}
+.xbs i.s {
+  background: #8395a7;
+}
+.xbs i.h {
+  background: #c0392b;
+}
+.xmem {
+  display: grid;
+  grid-template-columns: repeat(8, 24px);
+  gap: 3px;
+}
+.xmem i {
+  font-style: normal;
+  text-align: center;
+  background: #fff1;
+  border-radius: 4px;
+}
+.xmem i.g {
+  opacity: 0.3;
+}
+/* masa ayarları, hamle süresi, seri */
+.tablecfg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tablecfg select {
+  width: auto;
+  padding: 6px 8px;
+  margin-left: 6px;
+}
+.tablecfg .x {
+  margin-left: 4px;
+  opacity: 0.7;
+  font-size: 0.8rem;
+}
+.turnbar {
+  height: 6px;
+  border-radius: 4px;
+  background: #0004;
+  overflow: hidden;
+  margin: -4px 0 10px;
+}
+.turnbar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--yellow), var(--red));
+  transform-origin: left;
+  animation: turnshrink linear forwards;
+}
+@keyframes turnshrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.streak {
+  text-align: center;
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: 16px;
+  background: linear-gradient(90deg, #ff6a00, #d62828);
+  font-size: 1.05rem;
+}
