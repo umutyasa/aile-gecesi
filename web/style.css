@@ -3296,3 +3296,17 @@ body[data-game='ish'] .timer {
 .reactbar.opening {
   animation: up 0.2s;
 }
+.devbody input[type='checkbox'] {
+  width: auto;
+  margin-right: 6px;
+}
+.devbody label {
+  display: flex;
+  align-items: center;
+}
+.devhost {
+  background: #0003;
+  border-radius: 10px;
+  padding: 6px 10px;
+  margin: 4px 0 8px;
+}

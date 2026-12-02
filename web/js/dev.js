@@ -92,6 +92,7 @@ function roomPanel(app, S) {
   const tsel = `<select data-devtarget>${[...TG, ...ps.map(p => [p, S.players[p].av + ' ' + S.players[p].name])].map(([k, l]) => `<option value="${k}" ${k === (app.ui.devT || 'all') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   const custom = Object.values(cfg?.events || {});
   return `<div class="drawer devdrawer"><div class="dh"><b>🛠️ Kontrol paneli</b><button class="ib" data-ui="devpanel">✕</button></div><div class="devbody">
+    <div class="devhost small">👑 Ev sahibi: <b>${esc(S.players[S.host]?.name || '?')}</b> · sürüm ${esc(S.ver || 'eski')}${S.ver ? '' : ' <span class="warn">(güncel değil, uygulamayı kapatıp açsın)</span>'}</div>
     <div class="row small"><label><input type="checkbox" data-devshow ${S.devShow ? 'checked' : ''}> Sürprizlerde "Geliştirici'den" yazsın</label></div>
     <div class="row small">Hedef: ${tsel}</div>
     <h5>⚡ Anlık sürprizler</h5><div class="grid2">${[...PRESETS, ...custom].map((e, i) => `<button class="btn sm ghost" data-devev="${esc(JSON.stringify(e))}">${esc(e.em || '✨')} ${esc(e.text.slice(0, 28))}</button>`).join('')}</div>

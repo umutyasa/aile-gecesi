@@ -145,6 +145,11 @@ function enterRoom(code, role, S0) {
     db.on(rp('state'), raw => {
       const s = parseState(raw);
       app.oldHost = !!raw && typeof raw !== 'string';
+      if (app.dev && s?.devAck?.at && s.devAck.at !== app.lastAck) {
+        if (app.lastAck) toast('✓ Ev sahibine ulaştı', 1200);
+        app.lastAck = s.devAck.at;
+      }
+      if (s?.ver && verLess(s.ver, APP_VERSION)) db.set(rp('upgrade'), APP_VERSION);
       if (s?.ver && s.ver !== APP_VERSION && !sessionStorage.getItem('reloaded' + s.ver)) {
         sessionStorage.setItem('reloaded' + s.ver, '1');
         location.reload();
@@ -211,6 +216,14 @@ function doFx(f) {
 
 /* ───────── ev sahibi (host) ───────── */
 // Durum Firebase'e JSON metni olarak yazılır: Firebase boş dizi/nesneleri ve dizilerdeki null'ları siler.
+export const verLess = (a, b) => {
+  const x = String(a).split('.').map(Number),
+    y = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0);
+  }
+  return false;
+};
 export const parseState = raw => {
   if (!raw) return null;
   if (typeof raw !== 'string') return raw;
@@ -272,6 +285,14 @@ async function becomeHost(S0) {
 
   app.subs.push(db.on('config', c => (app.cfg = c || {})));
   app.subs.push(
+    db.on(rp('upgrade'), v => {
+      if (v && verLess(APP_VERSION, v) && !sessionStorage.getItem('up' + v)) {
+        sessionStorage.setItem('up' + v, '1');
+        location.reload();
+      }
+    }),
+  );
+  app.subs.push(
     db.onAdded(rp('inbox'), (k, m) => {
       db.remove(rp('inbox/' + k));
       if (!m || !app.S) return;
@@ -288,8 +309,12 @@ async function becomeHost(S0) {
 }
 function hostApply(pid, a) {
   if (a?.t === 'dev') {
-    if (!app.cfg.devpin || a.key !== app.cfg.devpin) return;
+    if (!app.cfg.devpin || a.key !== app.cfg.devpin) {
+      app.S.devNack = { at: Date.now() };
+      return publish();
+    }
     a.dev = true;
+    app.S.devAck = { at: Date.now(), op: a.op };
   }
   try {
     apply(app.S, pid, a, extra());
@@ -334,6 +359,17 @@ export function devSend(a) {
   const k = app.dev?.key;
   if (!k) return toast('Geliştirici girişi yok');
   const msg = { t: 'dev', ...a, key: k };
+  const sentAt = Date.now() + app.skew - 1500;
+  clearTimeout(app.devWait);
+  app.devWait = setTimeout(() => {
+    const S = app.S;
+    if (S?.devAck?.at > sentAt) return;
+    if (S?.devNack?.at > sentAt) return toast("Ev sahibi PIN'ini tanımadı. Ev sahibi uygulamayı kapatıp açsın.", 4500);
+    toast(
+      `Komut ev sahibine (${S?.players?.[S?.host]?.name || '?'}) ulaşmadı. Onun uygulaması eski sürümde olabilir, kapatıp açsın.`,
+      5000,
+    );
+  }, 3500);
   if (app.isHost) hostApply(me.pid, msg);
   else db.push(rp('inbox'), { pid: me.pid, a: msg, at: Date.now() });
 }
