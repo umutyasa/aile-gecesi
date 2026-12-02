@@ -1,0 +1,12 @@
+{
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "prettier": "^3.10.1"
+  },
+  "name": "aile-gecesi",
+  "scripts": {
+    "test": "node test/smoke.mjs && node test/bots.mjs",
+    "format": "prettier --write \"web/**/*.{js,css,html}\""
+  }
+}

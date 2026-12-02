@@ -1,0 +1,498 @@
+import { A, chip, duel } from './common.js';
+import { esc, shuffle, range } from '../util.js';
+
+const turnLine = (m, v) =>
+  `<div class="center">${m.win ? '' : `Sıra: ${chip(v, m.p[m.t])}${m.p[m.t] === v.me ? ' <b class="ok">(sen)</b>' : ''}`}</div>`;
+
+/* ───────── XOX ───────── */
+const L3 = [
+  [0, 1, 2],
+  [3, 4, 5],
+  [6, 7, 8],
+  [0, 3, 6],
+  [1, 4, 7],
+  [2, 5, 8],
+  [0, 4, 8],
+  [2, 4, 6],
+];
+export const xox = duel({
+  id: 'xox',
+  name: 'XOX',
+  icon: '❌',
+  badge: 'XOX Ustası',
+  desc: 'Klasik üçlü. 3+ kişide turnuva olur, şampiyon çıkar.',
+  init2: () => ({ b: Array(9).fill(0), t: 0 }),
+  act2(m, p, a) {
+    if (a.x !== 'mv' || m.p[m.t] !== p || m.b[a.i]) return;
+    m.b[a.i] = m.t + 1;
+    const l = L3.find(l => l.every(i => m.b[i] === m.t + 1));
+    if (l) {
+      m.line = l;
+      m.win = p;
+    } else if (m.b.every(Boolean)) m.win = 'draw';
+    else m.t = 1 - m.t;
+  },
+  view2(m, v) {
+    const mine = m.p[m.t] === v.me && !m.win;
+    return (
+      turnLine(m, v) +
+      `<div class="xox">${m.b.map((c, i) => `<button class="cell ${m.line?.includes(i) ? 'wl' : ''} ${c === 1 ? 'x' : c === 2 ? 'o' : ''}" ${mine && !c ? A({ t: 'g', x: 'mv', i }) : ''}>${c === 1 ? '✕' : c === 2 ? '◯' : ''}</button>`).join('')}</div><div class="center small">${v.av(m.p[0])} ✕ · ${v.av(m.p[1])} ◯</div>`
+    );
+  },
+});
+
+/* ───────── DÖRT TAŞ ───────── */
+export const dort = duel({
+  id: 'dort',
+  name: 'Dört Taş',
+  icon: '🔴',
+  badge: 'Dört Taş Ustası',
+  desc: 'Taşı bırak, aynı renkten 4 tanesini yan yana getir.',
+  init2: () => ({ b: Array(42).fill(0), t: 0, lastI: -1 }),
+  act2(m, p, a) {
+    if (a.x !== 'mv' || m.p[m.t] !== p) return;
+    let i = -1;
+    for (let r = 5; r >= 0; r--)
+      if (!m.b[r * 7 + a.c]) {
+        i = r * 7 + a.c;
+        break;
+      }
+    if (i < 0) return;
+    const me = m.t + 1;
+    m.b[i] = me;
+    m.lastI = i;
+    const R = Math.floor(i / 7),
+      C = i % 7;
+    for (const [dr, dc] of [
+      [0, 1],
+      [1, 0],
+      [1, 1],
+      [1, -1],
+    ]) {
+      const line = [i];
+      for (const s of [1, -1]) {
+        let r = R + dr * s,
+          c = C + dc * s;
+        while (r >= 0 && r < 6 && c >= 0 && c < 7 && m.b[r * 7 + c] === me) {
+          line.push(r * 7 + c);
+          r += dr * s;
+          c += dc * s;
+        }
+      }
+      if (line.length >= 4) {
+        m.line = line;
+        m.win = p;
+        return;
+      }
+    }
+    if (m.b.every(Boolean)) m.win = 'draw';
+    else m.t = 1 - m.t;
+  },
+  view2(m, v) {
+    const mine = m.p[m.t] === v.me && !m.win;
+    return (
+      turnLine(m, v) +
+      `<div class="c4">${range(7)
+        .map(
+          c =>
+            `<button class="c4col" ${mine ? A({ t: 'g', x: 'mv', c }) : ''}>${range(6)
+              .map(r => {
+                const i = r * 7 + c,
+                  x = m.b[i];
+                return `<i class="${x === 1 ? 'r' : x === 2 ? 'y' : ''} ${m.line?.includes(i) ? 'wl' : ''} ${i === m.lastI ? 'last' : ''}"></i>`;
+              })
+              .join('')}</button>`,
+        )
+        .join('')}</div><div class="center small">${v.av(m.p[0])} 🔴 · ${v.av(m.p[1])} 🟡</div>`
+    );
+  },
+});
+
+/* ───────── TAŞ KAĞIT MAKAS ───────── */
+const TKM = { t: '✊', k: '✋', m: '✌️' },
+  BEATS = { t: 'm', k: 't', m: 'k' };
+export const tkm = duel({
+  id: 'tkm',
+  name: 'Taş Kağıt Makas',
+  icon: '✊',
+  badge: 'Makas Eli',
+  desc: 'İki galibiyete ilk ulaşan maçı alır. Herkes turnuvada!',
+  init2: () => ({ ch: {}, w: [0, 0], hist: [] }),
+  act2(m, p, a) {
+    if (a.x !== 'ch' || m.rev || m.ch[p] || !TKM[a.c]) return;
+    m.ch[p] = a.c;
+    if (m.ch[m.p[0]] && m.ch[m.p[1]]) {
+      const [x, y] = [m.ch[m.p[0]], m.ch[m.p[1]]];
+      const r = x === y ? -1 : BEATS[x] === y ? 0 : 1;
+      if (r >= 0) m.w[r]++;
+      m.hist.push([x, y, r]);
+      m.rev = Date.now();
+      if (m.w[0] >= 2) m.win = m.p[0];
+      else if (m.w[1] >= 2) m.win = m.p[1];
+    }
+  },
+  tick2(m) {
+    if (m.rev && !m.win && Date.now() - m.rev > 2200) {
+      m.rev = 0;
+      m.ch = {};
+    }
+  },
+  view2(m, v) {
+    const me = v.me,
+      last = m.hist.at(-1);
+    let h = `<div class="center big">${v.av(m.p[0])} ${m.w[0]} - ${m.w[1]} ${v.av(m.p[1])}</div>`;
+    if (m.rev && last)
+      h += `<div class="tkm pop"><span>${TKM[last[0]]}</span><b>${last[2] < 0 ? '=' : 'vs'}</b><span>${TKM[last[1]]}</span></div><div class="center">${last[2] < 0 ? 'Berabere!' : `${chip(v, m.p[last[2]])} aldı!`}</div>`;
+    else if (m.p.includes(me) && !m.win)
+      h += m.ch[me]
+        ? `<div class="card center">Seçimin: ${TKM[m.ch[me]]} · Rakip bekleniyor…</div>`
+        : `<div class="tkm-btns">${Object.entries(TKM)
+            .map(([k, e]) => `<button ${A({ t: 'g', x: 'ch', c: k })}>${e}</button>`)
+            .join('')}</div>`;
+    else h += `<div class="card center">${m.p.map(p => `${v.av(p)} ${m.ch[p] ? '✔️' : '🤔'}`).join(' · ')}</div>`;
+    return h;
+  },
+});
+
+/* ───────── HAFIZA ───────── */
+const MEM = ['🍎', '🐶', '🚗', '⚽', '🌙', '🎈', '🍕', '🦋', '🎸', '🐢', '🍉', '🚀'];
+export const hafiza = duel({
+  id: 'hafiza',
+  name: 'Hafıza',
+  icon: '🃏',
+  badge: 'Fil Hafızası',
+  desc: 'Kartları çevir, eşleri bul. Bulursan tekrar oynarsın.',
+  init2: () => {
+    const set = shuffle(MEM).slice(0, 8);
+    return { cards: shuffle([...set, ...set]), open: [], got: {}, t: 0, sc: [0, 0] };
+  },
+  act2(m, p, a) {
+    if (
+      a.x !== 'flip' ||
+      m.p[m.t] !== p ||
+      m.hide ||
+      m.got[a.i] !== undefined ||
+      m.open.includes(a.i) ||
+      m.open.length >= 2
+    )
+      return;
+    m.open.push(a.i);
+    if (m.open.length === 2) {
+      const [x, y] = m.open;
+      if (m.cards[x] === m.cards[y]) {
+        m.got[x] = m.got[y] = m.t;
+        m.sc[m.t]++;
+        m.open = [];
+        if (Object.keys(m.got).length === 16) m.win = m.sc[0] > m.sc[1] ? m.p[0] : m.sc[1] > m.sc[0] ? m.p[1] : 'draw';
+      } else m.hide = Date.now();
+    }
+  },
+  tick2(m) {
+    if (m.hide && Date.now() - m.hide > 1300) {
+      m.hide = 0;
+      m.open = [];
+      m.t = 1 - m.t;
+    }
+  },
+  view2(m, v) {
+    const mine = m.p[m.t] === v.me && !m.win && !m.hide;
+    return (
+      `<div class="center">${v.av(m.p[0])} ${m.sc[0]} - ${m.sc[1]} ${v.av(m.p[1])}</div>` +
+      turnLine(m, v) +
+      `<div class="mem">${m.cards
+        .map((c, i) => {
+          const up = m.open.includes(i) || m.got[i] !== undefined;
+          return `<button class="mc ${up ? 'up' : ''} ${m.got[i] !== undefined ? 'got g' + m.got[i] : ''}" ${mine && !up ? A({ t: 'g', x: 'flip', i }) : ''}>${up ? c : '❓'}</button>`;
+        })
+        .join('')}</div>`
+    );
+  },
+});
+
+/* ───────── AMİRAL BATTI ───────── */
+const N = 8,
+  SHIPS = [4, 3, 3, 2, 2];
+function placeShips() {
+  const occ = Array(N * N).fill(-1);
+  SHIPS.forEach((len, si) => {
+    for (let t = 0; t < 500; t++) {
+      const hor = Math.random() < 0.5,
+        r = Math.floor(Math.random() * (hor ? N : N - len + 1)),
+        c = Math.floor(Math.random() * (hor ? N - len + 1 : N));
+      const cells = range(len).map(k => (hor ? r * N + c + k : (r + k) * N + c));
+      const near = cells.some(i => {
+        const R = Math.floor(i / N),
+          C = i % N;
+        for (let dr = -1; dr <= 1; dr++)
+          for (let dc = -1; dc <= 1; dc++) {
+            const rr = R + dr,
+              cc = C + dc;
+            if (rr >= 0 && rr < N && cc >= 0 && cc < N && occ[rr * N + cc] >= 0) return true;
+          }
+        return false;
+      });
+      if (!near) {
+        cells.forEach(i => (occ[i] = si));
+        break;
+      }
+    }
+  });
+  return occ;
+}
+const sunkAll = (occ, shots) => occ.every((s, i) => s < 0 || shots[i]);
+const shipSunk = (occ, shots, si) => occ.every((s, i) => s !== si || shots[i]);
+export const amiral = duel({
+  id: 'amiral',
+  name: 'Amiral Battı',
+  icon: '🚢',
+  badge: 'Amiral',
+  desc: 'Gemilerini yerleştir, rakibin filosunu batır.',
+  init2: () => ({ occ: [placeShips(), placeShips()], shots: [{}, {}], ready: [0, 0], t: 0, last: null }),
+  act2(m, p, a) {
+    const me = m.p.indexOf(p);
+    if (a.x === 'shuffle' && !m.ready[me]) {
+      m.occ[me] = placeShips();
+      return;
+    }
+    if (a.x === 'ready') {
+      m.ready[me] = 1;
+      return;
+    }
+    if (a.x === 'fire' && m.ready[0] && m.ready[1] && me === m.t) {
+      const op = 1 - me,
+        s = m.shots[op];
+      if (s[a.i]) return;
+      s[a.i] = 1;
+      const hit = m.occ[op][a.i] >= 0;
+      m.last = { by: me, i: a.i, hit, sunk: hit && shipSunk(m.occ[op], s, m.occ[op][a.i]) };
+      if (hit && sunkAll(m.occ[op], s)) {
+        m.win = p;
+        return;
+      }
+      if (!hit) m.t = op;
+    }
+  },
+  view2(m, v) {
+    const me = m.p.indexOf(v.me);
+    const grid = (side, own, clickable) =>
+      `<div class="bs">${range(N * N)
+        .map(i => {
+          const sh = m.occ[side][i] >= 0,
+            shot = m.shots[side][i];
+          const cls = shot
+            ? sh
+              ? 'hit' + (shipSunk(m.occ[side], m.shots[side], m.occ[side][i]) ? ' sunk' : '')
+              : 'miss'
+            : own && sh
+              ? 'ship'
+              : '';
+          return `<button class="${cls}" ${clickable && !shot ? A({ t: 'g', x: 'fire', i }) : ''}>${shot ? (sh ? '💥' : '·') : ''}</button>`;
+        })
+        .join('')}</div>`;
+    if (!(m.ready[0] && m.ready[1])) {
+      if (me < 0)
+        return `<div class="card center">Kaptanlar gemilerini yerleştiriyor… ${m.p.map((p, i) => `${v.av(p)} ${m.ready[i] ? '✔️' : '⏳'}`).join(' ')}</div>`;
+      return `<div class="center">Filon: ${SHIPS.join(', ')} uzunlukta gemiler</div>${grid(me, true, false)}${m.ready[me] ? '<div class="card center">Rakip bekleniyor…</div>' : `<div class="row"><button class="btn ghost" ${A({ t: 'g', x: 'shuffle' })}>🔀 Karıştır</button><button class="btn" ${A({ t: 'g', x: 'ready' })}>✔️ Hazırım</button></div>`}`;
+    }
+    const lastTxt = m.last
+      ? `<div class="center small">${m.last.hit ? (m.last.sunk ? '💥 BATTI!' : '🔥 İsabet!') : '💦 Karavana'}</div>`
+      : '';
+    if (me < 0)
+      return (
+        turnLine(m, v) +
+        lastTxt +
+        `<div class="grid2"><div>${chip(v, m.p[0])}${grid(0, false, false)}</div><div>${chip(v, m.p[1])}${grid(1, false, false)}</div></div>`
+      );
+    return (
+      turnLine(m, v) +
+      lastTxt +
+      `<div class="small center">Rakip denizi (ateş et)</div>${grid(1 - me, false, me === m.t && !m.win)}<div class="small center">Senin filon</div><div class="mini">${grid(me, true, false)}</div>`
+    );
+  },
+});
+
+/* ───────── DAMA (Türk daması) ───────── */
+const D = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+];
+const inB = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+// taş: 1/2 = beyaz/siyah adam, 3/4 = beyaz/siyah dama
+const side = x => (x === 1 || x === 3 ? 0 : x === 2 || x === 4 ? 1 : -1);
+const king = x => x >= 3;
+const fwd = s => (s === 0 ? -1 : 1); // beyaz yukarı gider
+function caps(b, i) {
+  const x = b[i],
+    s = side(x),
+    R = Math.floor(i / 8),
+    C = i % 8,
+    out = [];
+  for (const [dr, dc] of D) {
+    if (!king(x) && dr === -fwd(s)) continue;
+    if (king(x)) {
+      let r = R + dr,
+        c = C + dc;
+      while (inB(r, c) && !b[r * 8 + c]) {
+        r += dr;
+        c += dc;
+      }
+      if (inB(r, c) && side(b[r * 8 + c]) === 1 - s) {
+        const ov = r * 8 + c;
+        r += dr;
+        c += dc;
+        while (inB(r, c) && !b[r * 8 + c]) {
+          out.push([r * 8 + c, ov]);
+          r += dr;
+          c += dc;
+        }
+      }
+    } else {
+      const r1 = R + dr,
+        c1 = C + dc,
+        r2 = R + 2 * dr,
+        c2 = C + 2 * dc;
+      if (inB(r2, c2) && side(b[r1 * 8 + c1]) === 1 - s && !b[r2 * 8 + c2]) out.push([r2 * 8 + c2, r1 * 8 + c1]);
+    }
+  }
+  return out;
+}
+function maxChain(b, i) {
+  let best = 0;
+  for (const [to, ov] of caps(b, i)) {
+    const nb = b.slice();
+    nb[to] = nb[i];
+    nb[i] = 0;
+    nb[ov] = 0;
+    best = Math.max(best, 1 + maxChain(nb, to));
+  }
+  return best;
+}
+function legal(b, s, only = null) {
+  const pcs = only !== null ? [only] : range(64).filter(i => side(b[i]) === s);
+  let mx = 0;
+  const capMoves = [];
+  for (const i of pcs)
+    for (const [to, ov] of caps(b, i)) {
+      const nb = b.slice();
+      nb[to] = nb[i];
+      nb[i] = 0;
+      nb[ov] = 0;
+      const n = 1 + maxChain(nb, to);
+      if (n > mx) {
+        mx = n;
+        capMoves.length = 0;
+      }
+      if (n === mx) capMoves.push({ f: i, to, ov });
+    }
+  if (mx > 0) return capMoves;
+  if (only !== null) return [];
+  const mv = [];
+  for (const i of pcs) {
+    const x = b[i],
+      R = Math.floor(i / 8),
+      C = i % 8;
+    for (const [dr, dc] of D) {
+      if (!king(x) && dr === -fwd(s)) continue;
+      let r = R + dr,
+        c = C + dc;
+      while (inB(r, c) && !b[r * 8 + c]) {
+        mv.push({ f: i, to: r * 8 + c });
+        if (!king(x)) break;
+        r += dr;
+        c += dc;
+      }
+    }
+  }
+  return mv;
+}
+export const dama = duel({
+  id: 'dama',
+  name: 'Dama',
+  icon: '⚫',
+  badge: 'Dama Ustası',
+  desc: 'Türk daması: düz ve yana gidilir, alma zorunlu, en çok alan hamle seçilir.',
+  init2: () => {
+    const b = Array(64).fill(0);
+    for (let i = 8; i < 24; i++) b[i] = 2;
+    for (let i = 40; i < 56; i++) b[i] = 1;
+    return { b, t: 0, chain: null, quiet: 0, last: null };
+  },
+  act2(m, p, a) {
+    if (a.x !== 'mv' || m.p[m.t] !== p) return;
+    const s = m.t,
+      mv = legal(m.b, s, m.chain).find(x => x.f === a.f && x.to === a.to);
+    if (!mv) return;
+    m.b[mv.to] = m.b[mv.f];
+    m.b[mv.f] = 0;
+    m.last = [mv.f, mv.to];
+    if (mv.ov !== undefined) {
+      m.b[mv.ov] = 0;
+      m.quiet = 0;
+      if (legal(m.b, s, mv.to).some(x => x.ov !== undefined)) {
+        m.chain = mv.to;
+        return;
+      }
+    } else m.quiet++;
+    m.chain = null;
+    const R = Math.floor(mv.to / 8);
+    if ((s === 0 && R === 0 && m.b[mv.to] === 1) || (s === 1 && R === 7 && m.b[mv.to] === 2)) m.b[mv.to] += 2;
+    const op = 1 - s;
+    if (!m.b.some(x => side(x) === op) || !legal(m.b, op).length) {
+      m.win = p;
+      return;
+    }
+    if (m.quiet >= 80) {
+      m.win = 'draw';
+      return;
+    }
+    m.t = op;
+  },
+  view2(m, v) {
+    const me = m.p.indexOf(v.me),
+      mine = me === m.t && !m.win;
+    const mv = mine ? legal(m.b, m.t, m.chain) : [];
+    const flip = me === 1;
+    const order = flip ? range(64).reverse() : range(64);
+    const from = [...new Set(mv.map(x => x.f))];
+    return (
+      turnLine(m, v) +
+      (mv.some(x => x.ov !== undefined) && mine ? '<div class="center small warn">Alma zorunlu!</div>' : '') +
+      `<div class="dama" data-dama="${esc(JSON.stringify(mv))}">${order
+        .map(i => {
+          const x = m.b[i];
+          return `<button data-i="${i}" class="${(Math.floor(i / 8) + i) % 2 ? 'dk' : 'lt'} ${m.last?.includes(i) ? 'last' : ''} ${from.includes(i) ? 'can' : ''}">${x ? `<i class="pc ${side(x) ? 'b' : 'w'} ${king(x) ? 'k' : ''}"></i>` : ''}</button>`;
+        })
+        .join('')}</div><div class="center small">${v.av(m.p[0])} ⚪ · ${v.av(m.p[1])} ⚫</div>`
+    );
+  },
+  mount(root, v, send) {
+    const el = root.querySelector('[data-dama]');
+    if (!el) return;
+    const mv = JSON.parse(el.dataset.dama || '[]');
+    let sel = null;
+    el.querySelectorAll('button').forEach(
+      b =>
+        (b.onclick = () => {
+          const i = +b.dataset.i;
+          if (sel !== null) {
+            const m = mv.find(x => x.f === sel && x.to === i);
+            if (m) {
+              send({ t: 'g', x: 'mv', f: sel, to: i });
+              sel = null;
+              return;
+            }
+          }
+          sel = mv.some(x => x.f === i) ? i : null;
+          el.querySelectorAll('button').forEach(x => {
+            const j = +x.dataset.i;
+            x.classList.toggle('sel', j === sel);
+            x.classList.toggle('dest', sel !== null && mv.some(m => m.f === sel && m.to === j));
+          });
+        }),
+    );
+    const forced = [...new Set(mv.map(x => x.f))];
+    if (forced.length === 1 && mv[0]?.ov !== undefined) el.querySelector(`[data-i="${forced[0]}"]`)?.click();
+  },
+});

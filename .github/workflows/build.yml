@@ -1,0 +1,43 @@
+name: Yayınla
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: yayin
+  cancel-in-progress: false
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: web }
+      - id: deploy
+        uses: actions/deploy-pages@v4
+  apk:
+    if: contains(github.event.head_commit.message, '[apk]') || github.event_name == 'workflow_dispatch' || github.run_number == 1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      - name: Web dosyalarını APK'ya göm
+        run: cp -r web web-dist
+      - run: gradle assembleDebug --no-daemon
+      - name: Sürüm yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk aile-gecesi.apk
+          gh release create "v${{ github.run_number }}" aile-gecesi.apk --title "Aile Gecesi v${{ github.run_number }}" --notes "Otomatik sürüm"

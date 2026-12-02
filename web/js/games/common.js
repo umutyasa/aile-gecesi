@@ -1,0 +1,146 @@
+import { esc, shuffle, pick } from '../util.js';
+
+export const A = o => `data-a="${esc(JSON.stringify(o))}"`;
+export const F = o => `data-f="${esc(JSON.stringify(o))}"`;
+export const timer = (end, big) => `<span class="timer${big ? ' big' : ''}" data-end="${end}"></span>`;
+export const chip = (v, p, extra = '') =>
+  `<span class="chip" style="--c:${v.col(p)}">${v.av(p)} ${esc(v.name(p))}${extra}</span>`;
+export const chips = (v, ps, mark = () => '') =>
+  `<div class="chips">${ps.map(p => chip(v, p, mark(p))).join('')}</div>`;
+export const board = (v, scores, title = 'Puanlar') => {
+  const r = Object.entries(scores || {}).sort((a, b) => b[1] - a[1]);
+  return `<div class="card sb"><h4>${title}</h4>${r.map(([p, s], i) => `<div class="sbr"><b>${i + 1}.</b> ${chip(v, p)}<span class="pts">${s}</span></div>`).join('')}</div>`;
+};
+export const waiting = (v, ps, done) =>
+  `<div class="muted small">Bekleniyor: ${
+    ps
+      .filter(p => !done[p])
+      .map(p => v.av(p) + ' ' + esc(v.name(p)))
+      .join(', ') || '—'
+  }</div>`;
+export const hostBtn = (v, label, a, cls = '') =>
+  v.isHost ? `<button class="btn ${cls}" ${A(a)}>${label}</button>` : '';
+export const title = (G, sub = '') =>
+  `<div class="gtitle"><span>${G.icon}</span> ${G.name}${sub ? `<small>${sub}</small>` : ''}</div>`;
+export const isPlayer = (g, v) => g.ps?.includes(v.me);
+
+// 2 kişilik oyunlar için turnuva sarmalayıcı
+export function duel(def) {
+  const M = {
+    ...def,
+    cat: 'duel',
+    min: 2,
+    max: 8,
+    init(ctx, opts) {
+      const ps = shuffle(ctx.ids());
+      const g = { ps, wins: Object.fromEntries(ps.map(p => [p, 0])), opts, next: [], draws: 0, round: 0 };
+      if (ps.length === 2) {
+        g.bo3 = true;
+        g.pairs = [[ps[0], ps[1]]];
+        g.round = 1;
+      } else g.pairs = makePairs(ps, g);
+      g.mi = 0;
+      startMatch(def, g, ctx);
+      return g;
+    },
+    act(g, pid, a, ctx) {
+      if (a.x === 'cont') {
+        if (g.m?.win && (g.m.p.includes(pid) || pid === ctx.S.host)) advance(def, g, ctx);
+        return;
+      }
+      if (!g.m || g.m.win || !g.m.p.includes(pid)) return;
+      def.act2(g.m, pid, a, ctx);
+      if (g.m.win) onWin(g, ctx);
+    },
+    tick(g, ctx) {
+      if (g.m && !g.m.win && def.tick2) {
+        def.tick2(g.m, ctx);
+        if (g.m.win) onWin(g, ctx);
+      }
+      if (g.m?.win && Date.now() - g.m.winAt > 7000) advance(def, g, ctx);
+    },
+    forceEnd(g, ctx) {
+      ctx.end(g.wins, { title: 'Turnuva yarıda bitti' });
+    },
+    view(g, v) {
+      const [a, b] = g.m.p;
+      const stage = g.bo3
+        ? `${v.name(a)} ${g.wins[a]} - ${g.wins[b]} ${v.name(b)} · 3'te 2`
+        : g.pairs.length === 1 && !g.next.length
+          ? 'Final'
+          : `Tur ${g.round} · Maç ${g.mi + 1}/${g.pairs.length}`;
+      let res = '';
+      if (g.m.win) {
+        res = `<div class="card center pop">${g.m.win === 'draw' ? '🤝 Berabere! Tekrar oynanacak.' : `🏆 ${chip(v, g.m.win)} kazandı!`}
+          ${g.m.coin ? '<div class="small muted">İki kez berabere bitti, yazı tura atıldı.</div>' : ''}
+          ${g.m.p.includes(v.me) || v.isHost ? `<button class="btn" ${A({ t: 'g', x: 'cont' })}>Devam</button>` : '<div class="small muted">Birazdan devam ediyor…</div>'}</div>`;
+      }
+      const spect =
+        !g.m.p.includes(v.me) && !v.isScreen
+          ? `<div class="muted small center">👀 İzleyicisin: ${chip(v, a)} vs ${chip(v, b)}</div>`
+          : '';
+      return `${title(M, stage)}${spect}${def.view2(g.m, v)}${res}${g.ps.length > 2 ? `<div class="card small"><b>Turnuva galibiyetleri:</b> ${g.ps.map(p => `${v.av(p)} ${g.wins[p]}`).join(' · ')}</div>` : ''}`;
+    },
+  };
+  return M;
+}
+function makePairs(ps, g) {
+  const pairs = [],
+    list = ps.slice();
+  g.round++;
+  g.next = [];
+  while (list.length > 1) pairs.push([list.shift(), list.shift()]);
+  if (list.length) g.next.push(list[0]);
+  return pairs;
+}
+function startMatch(def, g, ctx) {
+  const [a, b] = g.pairs[g.mi];
+  const p = g.flip ? [b, a] : [a, b];
+  g.m = { ...def.init2(p[0], p[1], g.opts || {}, ctx), p, win: null };
+}
+function onWin(g, ctx) {
+  g.m.winAt = Date.now();
+  if (g.m.win === 'draw') {
+    g.draws++;
+    if (g.draws >= 2) {
+      g.m.win = pick(g.m.p);
+      g.m.coin = true;
+    } else {
+      ctx.fx('sound', 'boing');
+      return;
+    }
+  }
+  g.wins[g.m.win] = (g.wins[g.m.win] || 0) + 1;
+  ctx.fx('sound', 'win');
+}
+function advance(def, g, ctx) {
+  const w = g.m.win;
+  g.flip = !g.flip;
+  if (w === 'draw') return startMatch(def, g, ctx);
+  g.draws = 0;
+  if (g.bo3) {
+    const [a, b] = g.pairs[0];
+    if (g.wins[a] >= 2 || g.wins[b] >= 2) return finish(g, ctx, w);
+    return startMatch(def, g, ctx);
+  }
+  g.next.push(w);
+  g.mi++;
+  if (g.mi >= g.pairs.length) {
+    if (g.next.length === 1) return finish(g, ctx, g.next[0]);
+    g.pairs = makePairs(shuffle(g.next), g);
+    g.mi = 0;
+  }
+  startMatch(def, g, ctx);
+}
+function finish(g, ctx, champ) {
+  const sc = { ...g.wins };
+  sc[champ] = (sc[champ] || 0) + 100;
+  ctx.end(sc, {
+    title: `Şampiyon: ${ctx.name(champ)}`,
+    album: `${ctx.name(champ)}, ${g.gname || 'turnuvayı'} kazandı`,
+  });
+}
+
+// süre yardımcıları
+export const secs = (g, k) => g.opts?.[k] || 0;
+export const allDone = (ps, done) => ps.every(p => done[p] !== undefined && done[p] !== null);

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
+    <title>Aile Gecesi · Ailece Oyun</title>
+    <meta
+      name="description"
+      content="Aile Gecesi: herkes kendi telefonundan oynar. İsim Şehir Hayvan, Tombala, Casus, Çiz Bil, Emlak Kralı, Okey ve 30'a yakın aile oyunu."
+    />
+    <meta name="theme-color" content="#0f5132" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Aile Gecesi",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Android, iOS",
+        "inLanguage": "tr",
+        "description": "Ailece çok oyunculu parti ve masa oyunları"
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <div class="center pad"><div class="spinner"></div></div>
+    </div>
+    <div id="fx"></div>
+    <noscript>Bu uygulama JavaScript gerektirir.</noscript>
+    <script type="module" src="js/app.js"></script>
+    <script>
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    </script>
+  </body>
+</html>
