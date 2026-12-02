@@ -91,7 +91,10 @@ export async function createRoom() {
   await loadFamily();
   const S = newRoom(code, me.pid, app.fam);
   apply(S, me.pid, { t: 'join', name: me.name, av: me.av });
-  await db.set(`rooms/${code}`, { meta: { created: Date.now(), host: me.pid, fam: app.fam }, state: pub(S) });
+  await db.set(`rooms/${code}`, {
+    meta: { created: Date.now(), host: me.pid, fam: app.fam },
+    state: JSON.stringify(pub(S)),
+  });
   enterRoom(code, 'player', S);
 }
 async function cleanup() {
@@ -137,7 +140,8 @@ function enterRoom(code, role, S0) {
     if (!S0) send({ t: 'join', name: me.name, av: me.av });
   }
   app.subs.push(
-    db.on(rp('state'), s => {
+    db.on(rp('state'), raw => {
+      const s = parseState(raw);
       if (!s) {
         if (app.screen === 'room') {
           toast('Oda kapandı');
@@ -198,6 +202,16 @@ function doFx(f) {
 }
 
 /* ───────── ev sahibi (host) ───────── */
+// Durum Firebase'e JSON metni olarak yazılır: Firebase boş dizi/nesneleri ve dizilerdeki null'ları siler.
+export const parseState = raw => {
+  if (!raw) return null;
+  if (typeof raw !== 'string') return raw;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+};
 let lastPub = '',
   pubQ = false;
 const pub = S => {
@@ -230,7 +244,7 @@ function publish() {
     const js = JSON.stringify({ ...o, now: 0 });
     if (js !== lastPub) {
       lastPub = js;
-      db.set(rp('state'), o);
+      db.set(rp('state'), JSON.stringify(o));
       render();
     }
   });
@@ -239,7 +253,7 @@ async function becomeHost(S0) {
   if (app.isHost) return;
   app.isHost = true;
   if (!S0) {
-    S0 = await db.get(rp('state'));
+    S0 = parseState(await db.get(rp('state')));
     if (!S0) return;
   }
   app.S = S0;
@@ -419,7 +433,7 @@ export function leave(silent) {
       const next = app.S.order.find(p => p !== me.pid && app.presence?.[p]);
       if (next) {
         app.S.host = next;
-        db.set(rp('state'), pub(app.S));
+        db.set(rp('state'), JSON.stringify(pub(app.S)));
         db.set(rp('meta/host'), next);
       } else db.remove(`rooms/${app.code}`);
     }

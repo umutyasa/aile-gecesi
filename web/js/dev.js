@@ -2,7 +2,7 @@ import { db } from './db.js';
 import { GAMES } from './games/index.js';
 import { esc, sha } from './util.js';
 import { EFFECTS, SOUNDS } from './sfx.js';
-import { devSend, joinRoom, toast, render } from './app.js';
+import { devSend, joinRoom, toast, render, parseState } from './app.js';
 
 export const PRESETS = [
   { text: 'Gökten altın yağdı! Herkese +5', em: '💰', pts: 5, target: 'all', fx: 'rain' },
@@ -53,7 +53,7 @@ function home(app) {
   <div class="card"><h4>📡 Açık odalar</h4>${
     list
       .map(([code, r]) => {
-        const S = r.state || {};
+        const S = parseState(r.state) || {};
         const ps = Object.values(S.players || {});
         return `<div class="row small"><b>${code}</b> ${ps.map(p => p.av).join('')} <span class="muted">${S.phase === 'game' ? GAMES[S.gameId]?.name || '' : S.phase || ''}</span><button class="btn sm" data-devjoin="${code}">👻 Görünmez gir</button></div>`;
       })
