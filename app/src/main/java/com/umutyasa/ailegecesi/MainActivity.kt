@@ -62,13 +62,19 @@ class MainActivity : Activity() {
                 }
 
                 override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) {
-                    if (r.isForMainFrame && !fellBack) { fellBack = true; v.loadUrl(local + query()) }
+                    if (r.isForMainFrame) fallback(v)
+                }
+
+                override fun onReceivedHttpError(v: WebView, r: WebResourceRequest, res: WebResourceResponse) {
+                    if (r.isForMainFrame && res.statusCode >= 400) fallback(v)
                 }
             }
         }
         setContentView(web)
         web.loadUrl(remote + query())
     }
+
+    private fun fallback(v: WebView) { if (!fellBack) { fellBack = true; v.loadUrl(local + query()) } }
 
     private fun query(): String = intent?.data?.query?.let { "?$it" } ?: ""
 
