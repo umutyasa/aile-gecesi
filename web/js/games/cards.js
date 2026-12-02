@@ -14,7 +14,7 @@ const FACE = { J: 'V', Q: 'K', K: 'P', A: 'A' };
 export const cardHtml = (c, attrs = '', cls = '') => {
   const r = FACE[rank(c)] || rank(c),
     s = SYM[suit(c)];
-  return `<button class="pc-card ${red(c) ? 'red' : ''} ${cls}" ${attrs}><span class="ci">${r}<br>${s}</span><i>${['J', 'Q', 'K'].includes(rank(c)) ? { J: '🤵', Q: '👸', K: '🤴' }[rank(c)] : s}</i><span class="ci rb">${r}<br>${s}</span></button>`;
+  return `<button class="pc-card ${red(c) ? 'red' : ''} ${cls}" data-k="${c}" ${attrs}><span class="ci">${r}<br>${s}</span><i>${['J', 'Q', 'K'].includes(rank(c)) ? { J: '🤵', Q: '👸', K: '🤴' }[rank(c)] : s}</i><span class="ci rb">${r}<br>${s}</span></button>`;
 };
 const back = n => `<span class="pc-back">${n}</span>`;
 const sortHand = h => h.slice().sort((a, b) => SU.indexOf(suit(a)) - SU.indexOf(suit(b)) || rv(a) - rv(b));
@@ -289,7 +289,7 @@ export const batak = tables({
           `<div class="${(t.phase === 'play' && t.ps[t.ti] === q) || (t.phase === 'bid' && t.ps[t.bi] === q) ? 'cur' : ''}">${chip(v, q)}${t.esli && t.ps[(t.ps.indexOf(me) + 2) % 4] === q ? ' 🤝' : ''} ${back(t.hands[q].length)}<small>${t.phase === 'bid' ? (t.bids[q] ?? '…') : `Aldı ${t.won[q]}`} · ${t.score[q]}p</small></div>`,
       )
       .join('')}</div>`;
-    h += `<div class="trick">${t.trick.map(x => `<div>${cardHtml(x.c)}<small>${v.av(x.p)}</small></div>`).join('') || (t.lastTrick && t.phase === 'play' ? `<div class="muted small">Son el: ${t.lastTrick.map(x => v.av(x.p) + rank(x.c) + SYM[suit(x.c)]).join(' ')}</div>` : '')}</div>`;
+    h += `<div class="trick">${t.trick.map(x => `<div data-k="${x.p}${x.c}">${cardHtml(x.c)}<small>${v.av(x.p)}</small></div>`).join('') || (t.lastTrick && t.phase === 'play' ? `<div class="muted small">Son el: ${t.lastTrick.map(x => v.av(x.p) + rank(x.c) + SYM[suit(x.c)]).join(' ')}</div>` : '')}</div>`;
     if (my) {
       if (t.phase === 'bid' && t.ps[t.bi] === me)
         h += `<div class="card"><h4>İhale (şu an ${t.bid || '—'})</h4><div class="bidrow">${Array.from(

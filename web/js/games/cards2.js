@@ -36,7 +36,7 @@ const upts = c => {
 };
 export const unoCard = (c, attrs = '', cls = '', col) => {
   const k = ucol(c) || col;
-  return `<button class="uno ${ucol(c) ? '' : 'wild'} ${cls}" style="--u:${k ? UC[k] : '#222'}" ${attrs}><b>${ulabel(uval(c))}</b></button>`;
+  return `<button class="uno ${ucol(c) ? '' : 'wild'} ${cls}" data-k="${c}" style="--u:${k ? UC[k] : '#222'}" ${attrs}><b>${ulabel(uval(c))}</b></button>`;
 };
 
 export function canPlay(t, c) {

@@ -263,6 +263,7 @@ export function apply(S, pid, a, extra = {}) {
       S.players[pid2] = {
         name: BOT_NAMES[n % BOT_NAMES.length],
         av: '🤖',
+        lvl: [1, 2, 3].includes(+a.lvl) ? +a.lvl : 2,
         color: COLORS.find(c => !used.includes(c)) || pick(COLORS),
         bot: true,
         spec: false,
@@ -272,6 +273,9 @@ export function apply(S, pid, a, extra = {}) {
       S.tot[pid2] ||= 0;
       return;
     }
+    case 'botlvl':
+      if (isHost && S.players[a.pid]?.bot) S.players[a.pid].lvl = (S.players[a.pid].lvl % 3) + 1;
+      return;
     case 'rmbot':
       if (isHost && S.players[a.pid]?.bot && S.phase !== 'game') {
         delete S.players[a.pid];
@@ -420,7 +424,7 @@ function autoPlay(S, G, extra) {
     if (now - S.turn.since < wait) continue;
     let acts;
     try {
-      acts = G.auto(S.g, p, ctx);
+      acts = G.auto(S.g, p, ctx, pl.bot ? pl.lvl || 2 : 2);
     } catch (e) {
       acts = null;
     }

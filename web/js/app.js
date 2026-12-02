@@ -5,6 +5,7 @@ import { GAMES, CATS } from './games/index.js';
 import { META } from './games/meta.js';
 import { gicon, ui } from './icons.js';
 import { XRAY } from './games/devtools.js';
+import { morphHTML } from './morph.js';
 import { esc, uid, AVATARS, pick, fmtTime, monthKey, nameKey, sha, ranking, tr, RANK_PTS } from './util.js';
 import { play, effect, setSound, soundOn, SOUNDS, EFFECTS, music, musicOn, haptic } from './sfx.js';
 import { devPanel, devBind } from './dev.js';
@@ -541,7 +542,7 @@ const pchip = (S, p) => {
   const pl = S.players[p];
   if (!pl) return '';
   const kick = app.isHost && p !== me.pid && p !== 'bot' ? `data-kick="${p}"` : '';
-  return `<span ${kick} class="chip ${pl.off ? 'off' : ''} ${pl.spec ? 'spec' : ''}" style="--c:${pl.color}">${pl.av} ${esc(pl.name)}${p === S.host ? ' 👑' : ''}${pl.spec ? ' 👀' : ''}</span>`;
+  return `<span data-k="${p}" ${kick} class="chip ${pl.off ? 'off' : ''} ${pl.spec ? 'spec' : ''}" style="--c:${pl.color}">${pl.av} ${esc(pl.name)}${p === S.host ? ' 👑' : ''}${pl.spec ? ' 👀' : ''}</span>`;
 };
 
 function header(S) {
@@ -570,8 +571,16 @@ function lobby(S) {
     ]
       .map(([v, l]) => `<option value="${v}" ${(S.turnLimit ?? 45) === v ? 'selected' : ''}>${l}</option>`)
       .join('')}</select></label></div>
-      <div class="row wrap">${bots.map(b => `<span class="chip" style="--c:${S.players[b].color}">🤖 ${esc(S.players[b].name)} <button class="x" data-rmbot="${b}" aria-label="Çıkar">✕</button></span>`).join('')}<button class="btn sm ghost" ${A_({ t: 'addbot' })} ${n >= 8 ? 'disabled' : ''}>+ 🤖 Bilgisayar ekle</button></div>
-      <small class="muted">Bilgisayar oyuncular 🤖 işaretli oyunlarda oynar. Süresi dolan ya da bağlantısı kopan oyuncunun hamlesi otomatik yapılır.</small></div>`;
+      <div class="row wrap">${bots.map(b => `<span class="chip botchip" style="--c:${S.players[b].color}">🤖 ${esc(S.players[b].name)} <button class="lvl l${S.players[b].lvl || 2}" data-botlvl="${b}" title="Zorluğu değiştir">${['', 'Kolay', 'Orta', 'Zor'][S.players[b].lvl || 2]}</button><button class="x" data-rmbot="${b}" aria-label="Çıkar">✕</button></span>`).join('')}<span class="addbot"><select data-ui-botlvl aria-label="Yeni bilgisayarın zorluğu">${[
+        [1, 'Kolay'],
+        [2, 'Orta'],
+        [3, 'Zor'],
+      ]
+        .map(([v, l]) => `<option value="${v}" ${(app.ui.botLvl || 2) === v ? 'selected' : ''}>${l}</option>`)
+        .join(
+          '',
+        )}</select><button class="btn sm ghost" data-ui="addbot" ${n >= 8 ? 'disabled' : ''}>+ 🤖 Bilgisayar ekle</button></span></div>
+      <small class="muted">Bilgisayar oyuncular 🤖 işaretli oyunlarda oynar. Zorluğu değiştirmek için seviyesine dokun. Süresi dolan ya da bağlantısı kopan oyuncunun hamlesi otomatik yapılır.</small></div>`;
   }
   const cat = app.ui.cat || 'all';
   h += `<nav class="catbar">${[['all', 'Tümü'], ...CATS.map(([k, l]) => [k, l.replace(/^\S+\s/, '')])].map(([k, l]) => `<button class="${cat === k ? 'on' : ''}" data-cat="${k}">${l}</button>`).join('')}</nav>`;
@@ -714,7 +723,7 @@ function chatView() {
     .slice(-50)
     .map(
       m =>
-        `<div class="msg ${m.pid === me.pid ? 'mine' : ''}"><span>${m.av}</span><div><small>${esc(m.name)}</small>${esc(m.text)}</div></div>`,
+        `<div class="msg ${m.pid === me.pid ? 'mine' : ''}" data-k="${m.at}${m.pid}"><span>${m.av}</span><div><small>${esc(m.name)}</small>${esc(m.text)}</div></div>`,
     )
     .join(
       '',
@@ -1005,13 +1014,9 @@ function draw() {
   else if (app.screen === 'dev') html = devPanel(app, null);
   else html = home();
   moments();
-  root.innerHTML = html;
+  morphHTML(root, html);
   if (app.phaseChanged) root.querySelector('main.room')?.classList.add('enter');
   document.body.dataset.game = app.screen === 'room' && app.S?.phase === 'game' ? app.S.gameId : '';
-  root.querySelectorAll('[data-persist]').forEach(n => {
-    const old = persist[n.dataset.persist];
-    if (old) n.replaceWith(old);
-  });
   root.querySelectorAll('[data-keep]').forEach(i => {
     if (app.keep[i.dataset.keep] !== undefined && !i.readOnly) i.value = app.keep[i.dataset.keep];
   });
@@ -1022,7 +1027,7 @@ function draw() {
     const el = actKey.startsWith('f:')
       ? root.querySelector(`form input[name="${actKey.slice(2)}"]`)
       : root.querySelector(`[data-keep="${CSS.escape(actKey)}"]`);
-    if (el) {
+    if (el && document.activeElement !== el) {
       el.focus({ preventScroll: true });
       if (sel)
         try {
@@ -1154,6 +1159,10 @@ function bind() {
       loadFam('kart');
       return;
     }
+    if (t.dataset.botlvl) {
+      send({ t: 'botlvl', pid: t.dataset.botlvl });
+      return;
+    }
     if (t.dataset.rmbot) {
       send({ t: 'rmbot', pid: t.dataset.rmbot });
       return;
@@ -1251,6 +1260,10 @@ function bind() {
           render();
         }
       }
+    } else if (u === 'addbot') send({ t: 'addbot', lvl: app.ui.botLvl || 2 });
+    else if (u === 'devtools') {
+      app.screen = 'dev';
+      render();
     } else if (u === 'devpanel') {
       app.ui.devOpen = !app.ui.devOpen;
       app.ui.openAt = Date.now();
@@ -1260,6 +1273,7 @@ function bind() {
   root.addEventListener('change', e => {
     const t = e.target;
     if (t.matches('[data-ui-night]')) app.ui.nightN = +t.value;
+    if (t.matches('[data-ui-botlvl]')) app.ui.botLvl = +t.value;
     if (t.matches('[data-ui-turn]')) send({ t: 'turnlimit', v: +t.value });
     if (t.matches('[data-ui-sound]')) setSound(t.checked);
     if (t.matches('[data-ui-music]')) music(t.checked);

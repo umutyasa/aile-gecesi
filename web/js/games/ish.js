@@ -94,7 +94,7 @@ export const ish = {
     const me = v.me,
       L = g.letter,
       mine = g.ans[me] || {};
-    let h = title(ish, `Tur ${g.round}/${g.rounds}`) + `<div class="letter pop">${L}</div>`;
+    let h = title(ish, `Tur ${g.round}/${g.rounds}`) + `<div class="letter pop" data-k="L${g.round}">${L}</div>`;
     if (g.phase === 'write' || g.phase === 'grace') {
       h += `<div class="center">${g.phase === 'write' ? timer(g.end, 1) : `<b class="warn">⛔ ${g.stopBy ? esc(v.name(g.stopBy)) + ' STOP dedi!' : 'Süre doldu!'}</b>`}</div>`;
       if (g.ps.includes(me)) {

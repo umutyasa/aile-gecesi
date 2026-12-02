@@ -248,7 +248,7 @@ export const zincir = {
       .slice(-6)
       .map(x => `<span>${esc(x.w)}</span>`)
       .join('<i>→</i>')}</div>`;
-    h += `<div class="letter pop">${lastL(last.w)}</div><div class="center">Sıra: ${chip(v, cur)} ${timer(g.end, 1)}</div>`;
+    h += `<div class="letter pop" data-k="${g.words.length}">${lastL(last.w)}</div><div class="center">Sıra: ${chip(v, cur)} ${timer(g.end, 1)}</div>`;
     if (g.msg) h += `<div class="muted small center">${esc(g.msg)}</div>`;
     if (me === cur)
       h += `<form class="row" ${F({ t: 'g', x: 'word' })}><input name="v" placeholder="${lastL(last.w)} ile başlayan kelime" autocomplete="off" data-clear autofocus><button class="btn">Gönder</button></form>${g.err?.p === me ? `<div class="warn">${esc(g.err.t)}</div>` : ''}`;

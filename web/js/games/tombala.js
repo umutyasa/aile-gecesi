@@ -128,7 +128,7 @@ export const tombala = {
     h += `<div class="drawn">${g.drawn
       .slice(-12)
       .reverse()
-      .map((n, i) => `<span class="${i ? '' : 'new'}">${n}</span>`)
+      .map((n, i) => `<span data-k="${n}" class="${i ? '' : 'new'}">${n}</span>`)
       .join('')}</div>`;
     const W = g.wins;
     h += `<div class="wins small">🔔 1. Çinko: ${W.c1.map(p => v.av(p)).join('') || '—'} · 🔔🔔 2. Çinko: ${W.c2.map(p => v.av(p)).join('') || '—'} · 🎉 Tombala: ${W.t.map(p => v.av(p)).join('') || '—'}</div>`;

@@ -841,7 +841,7 @@ export const emlak = {
     };
     let center = '';
     const d = g.dice
-      ? `<div class="dice ${Date.now() - g.rollAt < 1500 ? 'roll' : ''}">${['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][g.dice[0]]}${['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][g.dice[1]]}${g.dice[2] !== null && g.dice[2] !== undefined ? `<small class="spd">${g.dice[2] === 'b' ? '🚌' : g.dice[2] ? '+' + g.dice[2] : '·'}</small>` : ''}</div>`
+      ? `<div class="dice roll" data-k="${g.rollAt}">${['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][g.dice[0]]}${['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][g.dice[1]]}${g.dice[2] !== null && g.dice[2] !== undefined ? `<small class="spd">${g.dice[2] === 'b' ? '🚌' : g.dice[2] ? '+' + g.dice[2] : '·'}</small>` : ''}</div>`
       : '';
     center += `<div class="ectr">${d}<div class="small">Sıra: ${v.av(cur)} ${esc(v.name(cur))}</div><div class="small">🎰 ${g.pot} · ⏱ ${timer(g.endAt)}</div>${g.ev.kriz ? '<div class="tag">📉 Kriz</div>' : ''}${g.ev.turizm ? '<div class="tag">🏖️ Turizm</div>' : ''}${g.law ? `<div class="tag">🗳️ ${esc(g.law.n)}</div>` : ''}<div class="elog">${g.log.slice(0, 4).map(esc).join('<br>')}</div></div>`;
     let h = title(emlak, `Tur ${g.rnd + 1}`);

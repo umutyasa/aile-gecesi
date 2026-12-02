@@ -34,7 +34,7 @@ export function duel(def) {
     min: def.bot ? 1 : 2,
     bots: !!def.bot,
     waiting: def.bot ? g => (g.m && !g.m.win ? g.m.p.filter((p, i) => def.bot(g.m, i) != null) : []) : undefined,
-    auto: def.bot ? (g, p) => (g.m && !g.m.win ? def.bot(g.m, g.m.p.indexOf(p)) : null) : undefined,
+    auto: def.bot ? (g, p, ctx, lvl) => (g.m && !g.m.win ? def.bot(g.m, g.m.p.indexOf(p), lvl || 2) : null) : undefined,
     max: 8,
     init(ctx, opts) {
       const ps = shuffle(ctx.ids());

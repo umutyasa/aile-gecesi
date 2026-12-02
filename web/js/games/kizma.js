@@ -241,7 +241,7 @@ export const kizma = tables({
         cells[key] = { ...(cells[key] || {}), pc: { col: COL[s], q, k, can: q === me && movable.includes(k) } };
       });
     }
-    let h = `<div class="center">${t.winner ? `🏆 ${chip(v, t.winner)} kazandı!` : `Sıra: ${chip(v, cur)} <span class="dice">${t.die ? DIE[t.die] : ''}</span>`}</div><div class="small center muted">${t.log || ''}</div>`;
+    let h = `<div class="center">${t.winner ? `🏆 ${chip(v, t.winner)} kazandı!` : `Sıra: ${chip(v, cur)} <span class="dice roll" data-k="${t.rollAt || 0}">${t.die ? DIE[t.die] : ''}</span>`}</div><div class="small center muted">${t.log || ''}</div>`;
     h += `<div class="ludo">${range(121)
       .map(i => {
         const r = Math.floor(i / 11),

@@ -106,7 +106,7 @@ const tileHtml = (t, ok, attrs = '', cls = '') => {
   if (!t) return '<span class="tile empty"></span>';
   const isO = t[0] !== 'F' && isOkey(t, ok);
   const x = t[0] === 'F' ? null : parse(t);
-  return `<button class="tile ${cls} ${isO ? 'okey' : ''}" ${attrs} style="--tc:${x ? CN[x.c] : '#2a9d8f'}">${x ? `<b>${x.n}</b><i>●</i>` : '<b>★</b><i>sahte</i>'}</button>`;
+  return `<button class="tile ${cls} ${isO ? 'okey' : ''}" data-k="${t}" ${attrs} style="--tc:${x ? CN[x.c] : '#2a9d8f'}">${x ? `<b>${x.n}</b><i>●</i>` : '<b>★</b><i>sahte</i>'}</button>`;
 };
 
 export const okey = tables({
