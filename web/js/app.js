@@ -142,6 +142,7 @@ function enterRoom(code, role, S0) {
   app.subs.push(
     db.on(rp('state'), raw => {
       const s = parseState(raw);
+      app.oldHost = !!raw && typeof raw !== 'string';
       if (s?.ver && s.ver !== APP_VERSION && !sessionStorage.getItem('reloaded' + s.ver)) { sessionStorage.setItem('reloaded' + s.ver, '1'); location.reload(); return; }
       if (!s) {
         if (app.screen === 'room') {
@@ -596,7 +597,7 @@ function roomView() {
     else body = lobby(S);
   } catch (e) {
     console.error(e);
-    body = `<div class="card warn">Bir hata oldu: ${esc(e.message)}</div>`;
+    body = app.oldHost ? `<div class="card warn">Odayı kuran kişinin uygulaması eski sürümde kaldı. Uygulamayı tamamen kapatıp yeniden açsın, sonra yeni oda kurun.</div>` : `<div class="card warn">Bir hata oldu: ${esc(e.message)}<br><button class="btn sm" onclick="location.reload()">🔄 Yenile</button></div>`;
   }
   const ban =
     S.banner && now() - S.banner.at < 6000
