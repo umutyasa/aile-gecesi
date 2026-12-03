@@ -11,6 +11,16 @@ function same(a, b) {
   return a.tagName === b.tagName && key(a) === key(b) && persist(a) === persist(b);
 }
 
+const sig = n =>
+  n.nodeType === 1
+    ? n.tagName +
+      '.' +
+      ((n.getAttribute('class') || '').trim().split(/\s+/)[0] || '') +
+      '#' +
+      (key(n) || '') +
+      (persist(n) || '')
+    : '#' + n.nodeType;
+
 function syncAttrs(from, to) {
   const fa = from.attributes,
     ta = to.attributes;
@@ -92,21 +102,32 @@ export function morphChildren(parent, next) {
     }
     return;
   }
-  const n = Math.max(oldKids.length, newKids.length);
-  for (let i = 0; i < n; i++) {
-    const o = oldKids[i],
-      nn = newKids[i];
-    if (!nn) {
-      parent.removeChild(o);
-      continue;
-    }
-    if (!o) {
-      parent.appendChild(nn);
-      continue;
-    }
-    if (same(o, nn)) morphNode(o, nn);
-    else parent.replaceChild(nn, o);
+  // anahtarsız listeler: öne bir öğe eklenince/çıkınca arkadaki her şey yeniden kurulmasın diye
+  // aynı imzalı (etiket + ilk sınıf) düğümü birkaç adım ileride ara
+  let oi = 0;
+  for (let i = 0; i < newKids.length; i++) {
+    const nn = newKids[i];
+    let j = -1;
+    const sg = sig(nn);
+    for (let x = oi; x < Math.min(oi + 8, oldKids.length); x++)
+      if (sig(oldKids[x]) === sg) {
+        j = x;
+        break;
+      }
+    if (
+      j < 0 &&
+      oi < oldKids.length &&
+      same(oldKids[oi], nn) &&
+      !newKids.slice(i + 1, i + 8).some(m => sig(m) === sig(oldKids[oi]))
+    )
+      j = oi;
+    if (j >= 0) {
+      for (let x = oi; x < j; x++) parent.removeChild(oldKids[x]);
+      morphNode(oldKids[j], nn);
+      oi = j + 1;
+    } else parent.insertBefore(nn, oldKids[oi] || null);
   }
+  for (let x = oi; x < oldKids.length; x++) parent.removeChild(oldKids[x]);
 }
 
 export function morphHTML(root, html) {

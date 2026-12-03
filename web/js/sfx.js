@@ -359,21 +359,15 @@ const vibOk = () => localStorage.getItem('vib') !== 'false';
 export function haptic(p) {
   if (vibOk()) navigator.vibrate?.(p);
 }
+// sadece büyük anlarda titret; her taş/kart hamlesinde titreşim rahatsız eder
 const HAPTIC = {
   boom: [60, 40, 120],
   buzz: 110,
   siren: [80, 60, 80],
-  dice: [8, 40, 8, 40, 8],
-  tile: 8,
-  card: 6,
-  coin: 12,
   win: [20, 50, 30],
   tada: [20, 50, 30],
   fanfare: [30, 60, 30, 60, 60],
-  turn: [14, 50, 14],
   gavel: [25, 120, 25],
-  evil: 60,
-  pop: 5,
 };
 
 export const SOUNDS = {

@@ -731,10 +731,12 @@ function roomView() {
     else if (S.phase === 'game' && S.g) {
       body = GAMES[S.gameId].view(S.g, V(S));
       const lim = S.turnLimit ?? 45;
-      if (lim && S.turn?.ps?.includes(me.pid) && app.role === 'player') {
-        const el = Math.max(0, (now() - S.turn.since) / 1000);
+      // süre çubuğu her zaman yer kaplar; sıra değişince ekran kaymaz
+      if (lim && app.role === 'player') {
+        const mine = S.turn?.ps?.includes(me.pid);
+        const el = Math.max(0, (now() - (S.turn?.since || now())) / 1000);
         body =
-          `<div class="turnbar" title="Hamle süren"><i style="animation-duration:${lim}s;animation-delay:-${el.toFixed(1)}s"></i></div>` +
+          `<div class="turnbar ${mine ? 'on' : ''}" title="Hamle süren">${mine ? `<i data-k="t${S.turn.since}" style="animation-duration:${lim}s;animation-delay:-${el.toFixed(1)}s"></i>` : ''}</div>` +
           body;
       }
       if (app.dev && app.ui.xray !== false && XRAY[S.gameId]) {
@@ -1019,10 +1021,10 @@ function countdown(G) {
 const QUIET_TURN = ['hafiza', 'tkm', 'xox', 'dort', 'okey', 'pisti', 'batak', 'sonkart', 'papaz', 'yalanci'];
 let lastPing = 0;
 function turnPing() {
-  haptic(40);
   if (QUIET_TURN.includes(app.S?.gameId) || Date.now() - lastPing < 12000 || document.querySelector('.turnping'))
     return;
   lastPing = Date.now();
+  haptic(40);
   play('turn');
   const d = document.createElement('div');
   d.className = 'turnping';
