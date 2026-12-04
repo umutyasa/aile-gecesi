@@ -152,6 +152,9 @@ function enterRoom(code, role, S0) {
     `?oda=${code}${new URLSearchParams(location.search).get('tab') ? '&tab=' + new URLSearchParams(location.search).get('tab') : ''}`,
   );
   SV('lastRoom', { code, role, at: Date.now() });
+  if (role === 'player')
+    SV('recentRooms', [{ code, at: Date.now() }, ...LS('recentRooms', []).filter(r => r.code !== code)].slice(0, 5));
+  if (history.state?.room !== code) history.pushState({ room: code }, '', location.href);
   if (role === 'player') {
     db.set(rp(`presence/${me.pid}`), { t: Date.now(), name: me.name });
     db.onDisconnect(rp(`presence/${me.pid}`));
@@ -370,7 +373,9 @@ function maybeHost() {
     return;
   }
   if (Date.now() - hostLostAt < 6500) return;
-  const cand = S.order.find(p => app.presence[p] && S.players[p]);
+  // odadakilerden kimse yoksa yeni gelen biri yönetimi alır (oda boşta kalmasın)
+  const cand =
+    S.order.find(p => app.presence[p] && S.players[p] && !S.players[p].bot) || Object.keys(app.presence).sort()[0];
   if (cand === me.pid) {
     toast('Ev sahibi ayrıldı, yönetim sende 👑');
     becomeHost();
@@ -505,7 +510,13 @@ function checkSchedule() {
   }
 }
 
-export function leave(silent) {
+/** Ana sayfaya dön: oda kapanmaz, oyuncu yerini korur, istediği zaman geri döner. */
+export function minimize() {
+  leave(true, true);
+  toast('Oda açık kalıyor. Ana sayfadan geri dönebilirsin.');
+}
+
+export function leave(silent, keep) {
   voiceLeave();
   setMood('calm');
   document.body.classList.remove('tvmode');
@@ -519,14 +530,23 @@ export function leave(silent) {
         app.S.host = next;
         db.set(rp('state'), JSON.stringify(pub(app.S)));
         db.set(rp('meta/host'), next);
-      } else db.remove(`rooms/${app.code}`);
+      } else if (!keep) db.remove(`rooms/${app.code}`);
     }
   }
+  const was = app.code;
   unsubAll();
   app.code = null;
   app.S = null;
   app.screen = app.dev ? 'dev' : 'home';
-  SV('lastRoom', null);
+  if (keep) SV('lastRoom', { ...LS('lastRoom', {}), code: was, at: Date.now(), min: true });
+  else {
+    SV('lastRoom', null);
+    SV(
+      'recentRooms',
+      LS('recentRooms', []).filter(r => r.code !== was),
+    );
+  }
+  app.recentInfo = null;
   history.replaceState(null, '', location.pathname);
   render();
 }
@@ -778,7 +798,7 @@ function chatView() {
 }
 const REACTS = ['😂', '😍', '😱', '👏', '🔥', '😡', '🤯', '😭', '🥳', '👀', '💩', '❤️'];
 function reactView() {
-  return `<div class="reactbar"><div class="row rb-top"><b class="small">Tepki gönder</b><span class="spacer"></span><button class="pill" data-ui="music">${ui(musicOn() ? 'music' : 'mute')} Müzik ${musicOn() ? 'açık' : 'kapalı'}</button></div><div class="row wrap">${REACTS.map(e => `<button class="re" data-react="${e}">${e}</button>`).join('')}</div><div class="row wrap">${Object.entries(
+  return `<div class="reactbar"><div class="row rb-top"><b class="small">Tepki gönder</b><span class="spacer"></span><button class="pill" data-ui="music">${ui(musicOn() ? 'music' : 'mute')} Müzik ${musicOn() ? 'açık' : 'kapalı'}</button><button class="pill" data-ui="leaveroom">Odadan ayrıl</button></div><div class="row wrap">${REACTS.map(e => `<button class="re" data-react="${e}">${e}</button>`).join('')}</div><div class="row wrap">${Object.entries(
     SOUNDS,
   )
     .map(([k, l]) => `<button class="pill" data-snd="${k}">${l}</button>`)
@@ -825,6 +845,36 @@ function onboarding() {
   </div>`;
 }
 
+/** Son girilen odalar: hâlâ açık olanlar canlı bilgiyle gösterilir. */
+function recentRooms() {
+  const list = LS('recentRooms', []).filter(r => Date.now() - r.at < 864e5);
+  if (!list.length) return '';
+  if (!app.recentInfo || Date.now() - app.recentInfo._at > 15000) {
+    app.recentInfo = { _at: Date.now() };
+    Promise.all(
+      list.map(async r => {
+        const st = parseState(await db.get(`rooms/${r.code}/state`).catch(() => null));
+        app.recentInfo[r.code] = st
+          ? {
+              n: st.order.filter(p => st.players[p] && !st.players[p].bot).length,
+              host: st.players[st.host]?.name,
+              game: st.phase === 'game' ? GAMES[st.gameId]?.name : null,
+              me: !!st.players[me.pid],
+            }
+          : false;
+      }),
+    ).then(() => app.screen === 'home' && render());
+  }
+  const open = list.filter(r => app.recentInfo[r.code] !== false);
+  if (!open.length) return '';
+  return `<div class="recent"><h4>Odaların</h4>${open
+    .map(r => {
+      const i = app.recentInfo[r.code];
+      return `<div class="rroom" data-k="rr${r.code}"><button class="rr-main" data-rejoin="${r.code}"><b class="rr-code">${r.code}</b><span>${i ? `👑 ${esc(i.host || '')} · ${i.n} kişi${i.game ? ` · ${esc(i.game)} oynanıyor` : ' · lobide'}` : 'Kontrol ediliyor…'}</span><em>Geri dön</em></button><button class="rr-x" data-forget="${r.code}" aria-label="Listeden kaldır">✕</button></div>`;
+    })
+    .join('')}</div>`;
+}
+
 function home() {
   if (app.ui.onb) return onboarding();
   const last = LS('lastRoom', null);
@@ -836,7 +886,7 @@ function home() {
     <div class="card prof2" data-ui="editprof"><div class="pav">${me.av}</div><div class="pinfo"><b>${esc(me.name)}</b><small>Seviye ${L.lv}: ${TITLES[Math.min(TITLES.length - 1, Math.floor((L.lv - 1) / 3))]}</small><div class="xp"><i style="width:${L.pct}%"></i></div><small class="muted">${st.games} oyun, ${st.wins} galibiyet${fav && GAMES[fav] ? `, en çok ${GAMES[fav].icon} ${GAMES[fav].name}` : ''}</small></div><span class="edit">✎</span></div>
     <button class="btn big" data-ui="create">${ui('plus')} Oda kur</button>
     <form class="row joinf" data-join><input name="c" inputmode="numeric" maxlength="4" placeholder="Oda kodu" autocomplete="off" value="${esc(new URLSearchParams(location.search).get('oda') || '')}"><button class="btn">Katıl</button></form>
-    ${last && Date.now() - last.at < 36e5 * 6 ? `<button class="btn ghost" data-rejoin="${last.code}">↩ ${last.code} odasına geri dön</button>` : ''}
+    ${recentRooms()}
     <div class="grid2"><button class="btn ghost" data-ui="screen">${ui('tv')} Ortak ekran</button><button class="btn ghost" data-ui="howto">${ui('help')} Nasıl oynanır</button></div>
     <button class="btn ghost sm" data-ui="settings">${ui('gear')} Ayarlar</button>
     ${db.local ? '<div class="small muted center">Test modu: sadece bu cihazdaki sekmeler arasında çalışır.</div>' : ''}
@@ -1195,6 +1245,14 @@ function bind() {
       return;
     }
     if (t.dataset.rejoin) return joinRoom(t.dataset.rejoin);
+    if (t.dataset.forget) {
+      SV(
+        'recentRooms',
+        LS('recentRooms', []).filter(r => r.code !== t.dataset.forget),
+      );
+      if (LS('lastRoom', null)?.code === t.dataset.forget) SV('lastRoom', null);
+      return render();
+    }
     if (t.dataset.ftab) {
       app.ui.famTab = t.dataset.ftab;
       loadFam(t.dataset.ftab);
@@ -1273,7 +1331,10 @@ function bind() {
         toast('Aile kodu kaydedildi');
       }
     } else if (u === 'leave') {
-      if (confirm('Odadan çıkılsın mı?')) leave();
+      if (app.role === 'player' && app.S) minimize();
+      else leave();
+    } else if (u === 'leaveroom') {
+      if (confirm('Odadan tamamen ayrılmak istiyor musun?')) leave();
     } else if (u === 'chat') {
       app.ui.chat = !app.ui.chat;
       app.ui.openAt = Date.now();
@@ -1467,13 +1528,21 @@ render();
 const qOda = new URLSearchParams(location.search).get('oda');
 const last = LS('lastRoom', null);
 if (qOda && me.name) joinRoom(qOda, 'player');
-else if (last && me.name && Date.now() - last.at < 36e5 * 3 && last.role === 'player') joinRoom(last.code, 'player');
+else if (last && !last.min && me.name && Date.now() - last.at < 36e5 * 3 && last.role === 'player')
+  joinRoom(last.code, 'player');
 setTimeout(checkUpdate, 1500);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && app.code && app.role === 'player')
     db.set(rp(`presence/${me.pid}`), { t: Date.now(), name: me.name });
 });
 window.__app = app;
+// tarayıcının geri tuşu: odadan çıkarmaz, ana sayfaya alır
+window.addEventListener('popstate', () => {
+  if (app.screen === 'room') {
+    if (app.role === 'player' && app.S) minimize();
+    else leave();
+  }
+});
 // Android geri tuşu: açık pencereyi kapat, yoksa varsayılan davranış
 window.__back = () => {
   if (app.ui.sel || app.ui.chat || app.ui.react || app.ui.devOpen || app.ui.avs) {
@@ -1482,7 +1551,8 @@ window.__back = () => {
     return true;
   }
   if (app.screen === 'room') {
-    if (confirm('Odadan çıkılsın mı?')) leave();
+    if (app.role === 'player' && app.S) minimize();
+    else leave();
     return true;
   }
   if (app.screen !== 'home') {
