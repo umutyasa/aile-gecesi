@@ -106,21 +106,25 @@ export function morphChildren(parent, next) {
   // aynı imzalı (etiket + ilk sınıf) düğümü birkaç adım ileride ara
   let oi = 0;
   for (let i = 0; i < newKids.length; i++) {
-    const nn = newKids[i];
+    const nn = newKids[i],
+      sg = sig(nn),
+      cur = oldKids[oi];
     let j = -1;
-    const sg = sig(nn);
-    for (let x = oi; x < Math.min(oi + 8, oldKids.length); x++)
-      if (sig(oldKids[x]) === sg) {
-        j = x;
-        break;
+    if (cur && sig(cur) === sg) j = oi;
+    // araya yeni öğe girmiş: eskisi bir sonraki yeni öğeyle eşleşiyor, onu tüketme
+    else if (cur && newKids[i + 1] && sig(cur) === sig(newKids[i + 1])) j = -2;
+    else {
+      // öğe çıkarılmış: atlanan eski öğeler yakında tekrar gerekmiyorsa ileri atla
+      const next = new Set(newKids.slice(i + 1, i + 9).map(sig));
+      for (let x = oi + 1; x < Math.min(oi + 8, oldKids.length); x++) {
+        if (next.has(sig(oldKids[x - 1]))) break;
+        if (sig(oldKids[x]) === sg) {
+          j = x;
+          break;
+        }
       }
-    if (
-      j < 0 &&
-      oi < oldKids.length &&
-      same(oldKids[oi], nn) &&
-      !newKids.slice(i + 1, i + 8).some(m => sig(m) === sig(oldKids[oi]))
-    )
-      j = oi;
+      if (j < 0 && cur && same(cur, nn)) j = oi;
+    }
     if (j >= 0) {
       for (let x = oi; x < j; x++) parent.removeChild(oldKids[x]);
       morphNode(oldKids[j], nn);
