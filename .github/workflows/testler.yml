@@ -1,0 +1,23 @@
+# Her gönderimde çalışır. Buradan yeşil çıkmayan sürüm yayınlanmaz (bkz. yayinla.yml).
+name: Testler
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: testler-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  oyun:
+    name: Oyun ve ekran testleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:tarayici --if-present

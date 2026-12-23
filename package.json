@@ -1,12 +1,14 @@
 {
-  "type": "module",
-  "private": true,
-  "devDependencies": {
-    "prettier": "^3.10.1"
-  },
   "name": "aile-gecesi",
+  "private": true,
+  "type": "module",
   "scripts": {
-    "test": "node test/smoke.mjs && node test/bots.mjs",
+    "test": "node test/smoke.mjs && node test/bots.mjs && node test/botgames.mjs",
+    "test:tarayici": "node test/acilis.mjs",
     "format": "prettier --write \"web/**/*.{js,css,html}\""
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.0",
+    "prettier": "^3.10.1"
   }
 }

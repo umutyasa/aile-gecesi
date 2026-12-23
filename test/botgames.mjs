@@ -28,3 +28,4 @@ for (const G of Object.values(GAMES).filter(G => G.bots)) {
   }
 }
 console.log('bad', bad);
+process.exit(bad ? 1 : 0);

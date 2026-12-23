@@ -38,3 +38,4 @@ for (const n of [2, 3, 4, 5, 8]) {
   }
 }
 console.log('done, fails:', fails);
+process.exit(fails ? 1 : 0);

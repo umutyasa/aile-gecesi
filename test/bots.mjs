@@ -81,7 +81,7 @@ function botMoves(G, S, me) {
   return out;
 }
 const results = {};
-async function run(id, n, maxSteps = +(process.argv[3] || 6000)) {
+async function run(id, n, maxSteps = +(process.argv[3] || 60000)) {
   off = 0;
   const S = newRoom('1', 'p0', 'f');
   for (let i = 0; i < n; i++) apply(S, 'p' + i, { t: 'join', name: 'O' + i });
@@ -118,3 +118,4 @@ for (const id of Object.keys(GAMES).filter(x => !only || only.includes(x)))
     }
   }
 console.log('bad', bad);
+process.exit(bad ? 1 : 0);

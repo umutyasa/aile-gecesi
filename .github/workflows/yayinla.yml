@@ -1,0 +1,65 @@
+# Yalnız testleri geçmiş sürümü yayınlar.
+#   /aile-gecesi/            → main dalı (canlı)
+#   /aile-gecesi/onizleme/   → onizleme dalı (deneme, ayrı odalar)
+# Geri dönüş: "Run workflow" ile eski sürümün dalını ya da etiketini (ör. yedek-v1.11.1) yazıp çalıştırmak yeterli.
+name: Yayınla
+on:
+  workflow_run:
+    workflows: [Testler]
+    types: [completed]
+    branches: [main, onizleme]
+  workflow_dispatch:
+    inputs:
+      surum:
+        description: 'Canlıya konacak dal, etiket ya da kayıt (boş: main dalının testten geçen son hâli)'
+        required: false
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: yayin
+  cancel-in-progress: false
+jobs:
+  web:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.tekrar.outputs.page_url }}
+    steps:
+      - name: Testten geçen sürümleri bul
+        id: bul
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SURUM: ${{ inputs.surum }}
+        run: |
+          son() { gh api "repos/$GITHUB_REPOSITORY/actions/workflows/testler.yml/runs?branch=$1&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty'; }
+          canli="${SURUM:-$(son main)}"
+          onizleme="$(son onizleme)"
+          test -n "$canli" || { echo "Testten geçmiş canlı sürüm yok, yayın durduruldu"; exit 1; }
+          echo "canli=$canli" >> "$GITHUB_OUTPUT"
+          echo "onizleme=$onizleme" >> "$GITHUB_OUTPUT"
+          echo "Canlı: $canli · Önizleme: ${onizleme:-yok}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v4
+        with: { ref: '${{ steps.bul.outputs.canli }}', path: canli }
+      - uses: actions/checkout@v4
+        if: steps.bul.outputs.onizleme != ''
+        with: { ref: '${{ steps.bul.outputs.onizleme }}', path: onizleme }
+      - name: Siteyi birleştir
+        run: |
+          cp -r canli/web site
+          if [ -d onizleme/web ]; then cp -r onizleme/web site/onizleme; fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 20
+      - id: tekrar
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
