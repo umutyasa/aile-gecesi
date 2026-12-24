@@ -3966,3 +3966,10 @@ main.room{overflow-x:clip}
 textarea{width:100%;font:inherit;color:inherit;background:#0003;border:1.5px solid #ffffff2e;border-radius:14px;padding:12px;resize:vertical}
 .mini-spin{display:inline-block;width:1em;height:1em;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-.15em;animation:donus .8s linear infinite}
 @keyframes donus{to{transform:rotate(1turn)}}
+.row > input[type='checkbox'],label > input[type='checkbox']{flex:none;margin:0}
+[data-devadd],[data-devpin],[data-devlogin]{display:grid;gap:8px;justify-items:start}
+[data-devadd]>*,[data-devpin]>.row,[data-devlogin]>input{width:100%}
+[data-devadd]>.btn{width:auto}
+[data-devadd] .row{gap:8px}
+[data-devadd] input[name='em']{min-width:76px}
+[data-devadd] input[name='target']{min-width:0;flex:1}

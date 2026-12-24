@@ -21,6 +21,12 @@ export const voiceState = () => ({
 });
 const gorunur = u => !!app.S?.players[pidOf(u)];
 
+/** Sesli listeye yazılır; bağlantı koparsa sunucu listeden siler */
+function kaydol() {
+  const p = yol('ses/' + me.uid);
+  db.onDisconnect(p)?.catch?.(() => {});
+  return db.set(p, { m: V.muted ? 1 : 0, t: db.TS });
+}
 export async function voiceJoin(onChange) {
   if (V.on) return true;
   let stream;
@@ -45,18 +51,17 @@ export async function voiceJoin(onChange) {
   });
   try {
     await db.remove(yol('rtc/' + me.uid));
-    await db.set(yol('ses/' + me.uid), { m: 0, t: db.TS });
+    await kaydol();
   } catch {
     birak();
     V.on = false;
     throw new Error('Sesli sohbete girilemedi, tekrar dene.');
   }
   if (!V.on) return; // bu sırada odadan çıkılmış
-  db.onDisconnect(yol('ses/' + me.uid))?.catch?.(() => {});
   V.subs.push(
     db.on(yol('ses'), m => {
       V.uye = m || {};
-      if (!V.uye[me.uid] && app.online) db.set(yol('ses/' + me.uid), { m: V.muted ? 1 : 0, t: db.TS }).catch(() => {});
+      if (!V.uye[me.uid] && app.online) kaydol().catch(() => {}); // bağlantı kopup geldi: listeye yeniden yazıl
       syncPeers();
       V.onChange?.();
     }),

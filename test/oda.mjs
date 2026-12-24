@@ -136,7 +136,7 @@ dogru(
 );
 
 /* ───────── */ grup('Ev sahibi koparsa');
-srv.kopar('Umut', 14000);
+srv.kopar('Umut', 26000); // devralma (~8 sn) ve yerine oynama (8 sn) sığsın
 let t = Date.now();
 dogru('sıradaki oyuncu yönetimi aldı', await olur(B, 'app.isHost', 16000), await st(B, '[app.isHost, app.presence]'));
 console.log(`    (${((Date.now() - t) / 1000).toFixed(1)} sn sonra)`);
@@ -165,7 +165,7 @@ dogru(
 );
 dogru(
   'dönen eski sahip oyuncu oldu',
-  await olur(A, `!app.isHost && app.online && S.host === '${id(B)}'`, 25000),
+  await olur(A, `!app.isHost && app.online && S.host === '${id(B)}'`, 45000),
   await st(A, '[app.isHost, app.online, S.host]'),
 );
 await B.waitForTimeout(1500);
