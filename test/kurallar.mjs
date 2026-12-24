@@ -115,6 +115,8 @@ for (const [kim, u] of [
   yasak(`${kim}: eski sürümü kapatma`, yaz(u, '/ag/canli/ayar/eskiKapali', true));
   yasak(`${kim}: başka ortam adı açma`, yaz(u, '/ag/baska/x', 1));
   yasak(`${kim}: kural dışı yol`, yaz(u, '/baska', 1));
+  yasak(`${kim}: kurulum işaretine yazma`, yaz(u, '/ag/kural1', 1));
+  izin(`${kim}: kurulum işaretini okuma`, oku(u, '/ag/kural1'));
 }
 yasak('girişsiz: oda var mı bakma', oku(null, `${O}/meta`));
 yasak(

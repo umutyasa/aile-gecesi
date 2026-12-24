@@ -263,6 +263,44 @@ await C.click('[data-ui=home]');
 await C.click(`[data-rejoin="${kod}"]`);
 await olur(C, 'S?.order.length === 3');
 
+/* ───────── */ grup('Kurulum sayfası');
+{
+  const { readFileSync } = await import('node:fs');
+  const kurallar = readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8');
+  const ac = async sunucu => {
+    const p = await C.context().newPage();
+    p.on('pageerror', e => hatalar.push('kurulum: ' + e.message));
+    await p.goto(`${w.adres}kurulum.html?deneme&sunucu=${sunucu}&kimlik=${kimlik('Kurulum')}`);
+    await p.waitForTimeout(300);
+    return p;
+  };
+  const p = await ac(srv.adres);
+  await p.click('#kopyala');
+  dogru('kurallar eksiksiz kopyalanıyor', (await p.evaluate(() => navigator.clipboard.readText())) === kurallar);
+  await p.click('#denetle');
+  dogru(
+    'kurulum tamamsa hepsi yeşil',
+    await bekle(
+      p,
+      () =>
+        document.querySelectorAll('#sonuc div').length === 4 &&
+        !document.querySelector('#sonuc').textContent.includes('❌'),
+    ),
+    await p.locator('#sonuc').innerText(),
+  );
+  await p.close();
+  const eskiKural = await rtdb({ kural: { rules: { '.read': false, '.write': false, config: { '.read': true } } } });
+  const p2 = await ac(eskiKural.adres);
+  await p2.click('#denetle');
+  dogru(
+    'kurallar yapıştırılmamışsa söylüyor',
+    await bekle(p2, () => document.querySelector('#sonuc').textContent.includes('Yeni kurallar henüz yok')),
+    await p2.locator('#sonuc').innerText(),
+  );
+  await p2.close();
+  await eskiKural.kapat();
+}
+
 /* ───────── */ grup('Ev sahibinin telefonu donarsa (ekran kilidi)');
 await A.click('[data-game=xox]');
 await A.click('[data-ui=startsel]');

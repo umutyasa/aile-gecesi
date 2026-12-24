@@ -3,6 +3,9 @@
     ".read": false,
     ".write": false,
     "ag": {
+      "kural1": {
+        ".read": true
+      },
       "$ortam": {
         ".validate": "$ortam === 'canli' || $ortam === 'deneme'",
         "oda": {

@@ -23,7 +23,7 @@ export async function site({ ek = '' } = {}) {
     const f = path.join(KOK, path.normalize(p));
     if (!f.startsWith(KOK) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return s.writeHead(404).end();
     let b = fs.readFileSync(f);
-    if (ek && f.endsWith('index.html')) b = String(b).replace("connect-src 'self'", `connect-src 'self' ${ek}`);
+    if (ek && f.endsWith('.html')) b = String(b).replace("connect-src 'self'", `connect-src 'self' ${ek}`);
     s.writeHead(200, {
       'content-type': T[path.extname(f)] || 'application/octet-stream',
       'cache-control': 'no-store',

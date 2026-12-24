@@ -280,10 +280,15 @@ const eski = {
   },
 };
 
-export const kurallar = { rules: { '.read': false, '.write': false, ag: yeni, ...eski } };
+// kural1: kurulum sayfası bu kuralların yapıştırıldığını buradan anlar (içinde veri yoktur)
+export const kurallar = {
+  rules: { '.read': false, '.write': false, ag: { kural1: { '.read': true }, ...yeni }, ...eski },
+};
 
 if (import.meta.filename === process.argv[1]) {
-  const f = path.resolve(import.meta.dirname, '../database.rules.json');
-  fs.writeFileSync(f, JSON.stringify(kurallar, null, 2) + '\n');
-  console.log(f, fs.statSync(f).size, 'bayt');
+  const metin = JSON.stringify(kurallar, null, 2) + '\n';
+  // ikincisi kurulum sayfasındaki "Kuralları kopyala" düğmesi için
+  for (const f of ['../database.rules.json', '../web/kurallar.json'])
+    fs.writeFileSync(path.resolve(import.meta.dirname, f), metin);
+  console.log('kurallar yazıldı:', metin.length, 'karakter');
 }

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.firebasedatabase.app wss://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0f5132" />
+    <title>Aile Gecesi · Sunucu kurulumu</title>
+    <meta name="description" content="Aile Gecesi sunucu ayarlarının kurulum ve denetim sayfası." />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      ol.kur{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+      ol.kur .card{margin:0}
+      ol.kur h2{margin:0 0 6px;font-size:1.15rem}
+      ol.kur p{margin:0 0 10px}
+      .kur-dg{display:flex;flex-wrap:wrap;gap:8px}
+      .kur-dg .btn{text-decoration:none}
+      .kur-ds{display:grid;gap:8px;margin-top:12px}
+      .kur-ds div{display:flex;gap:10px;align-items:baseline}
+      .kur-ds b{flex:none;width:1.4em;text-align:center}
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div class="pagehead"><h2>Sunucu kurulumu</h2></div>
+      <ol class="kur">
+        <li class="card">
+          <h2>1. Anonim girişi aç</h2>
+          <p class="muted">Açılan sayfada <b>Anonim</b> satırına dokun, <b>Etkinleştir</b>'i aç, <b>Kaydet</b>'e bas. Sayfada "Başlayın" yazıyorsa önce ona bas.</p>
+          <div class="kur-dg"><a class="btn" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/aile-gecesi/authentication/providers">Giriş ayarlarını aç</a></div>
+        </li>
+        <li class="card">
+          <h2>2. Kuralları yapıştır</h2>
+          <p class="muted">Kopyala, sonra kurallar sayfasındaki yazının tamamını silip yapıştır ve <b>Yayınla</b>'ya bas.</p>
+          <div class="kur-dg"><button class="btn" id="kopyala">Kuralları kopyala</button><a class="btn ghost" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/aile-gecesi/database/aile-gecesi-default-rtdb/rules">Kurallar sayfasını aç</a></div>
+        </li>
+        <li class="card">
+          <h2>3. Denetle</h2>
+          <p class="muted">İki adım bitince bas. Her satırda ✅ çıkmalı.</p>
+          <div class="kur-dg"><button class="btn" id="denetle">Denetle</button></div>
+          <div class="kur-ds" id="sonuc" role="status"></div>
+        </li>
+      </ol>
+    </div>
+    <script type="module" src="js/kurulum.js"></script>
+  </body>
+</html>

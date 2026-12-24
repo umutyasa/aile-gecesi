@@ -22,7 +22,7 @@ jobs:
       - name: Üretilen dosyalar kaynaklarıyla aynı mı
         run: |
           npm run kurallar && npm run lib
-          git diff --exit-code -- database.rules.json web/lib/firebase.js
+          git diff --exit-code -- database.rules.json web/kurallar.json web/lib/firebase.js
       - run: npm test
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
