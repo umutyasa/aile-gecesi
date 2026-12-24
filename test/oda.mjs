@@ -1,7 +1,7 @@
 // Birden çok telefon, gerçek Firebase SDK'sı ve gerçek kurallarla: kurma, katılma, kopma, devir, atılma, ortak ekran, güvenlik.
 import { site, tarayici, telefon, bekle } from './yardimci/site.mjs';
 import { rtdb } from './yardimci/rtdb.mjs';
-import { grup, dogru, bitir } from './yardimci/dene.mjs';
+import { grup, dogru, bitir, yokla } from './yardimci/dene.mjs';
 
 const srv = await rtdb({ saatFarki: 7000 }); // sunucu saati telefonlardan 7 sn ileri: süreler yine doğru olmalı
 const w = await site({ ek: 'ws://localhost:*' });
@@ -130,13 +130,15 @@ const atilan = p => st(p, 'Object.values(S.g.tabs[0].hands).reduce((n, h) => n +
 const once = await atilan(A);
 // yavaş makinede kartlar ekrana geç gelebilir: üç kart atılana kadar (en çok 12 sn) dener
 for (let i = 0, son = Date.now() + 12000; i < 3 && Date.now() < son; await A.waitForTimeout(200)) if (await oyna()) i++;
-const sayilar = () => Promise.all([A, B, C].map(atilan));
-let say = await sayilar();
-for (let i = 0; i < 25 && !(say[0] < once && say.every(n => n === say[0])); i++) {
-  await A.waitForTimeout(200);
-  say = await sayilar();
-}
-dogru('kart atıldı ve herkeste aynı', say[0] < once && say.every(n => n === say[0]), { once, say });
+let say;
+dogru(
+  'kart atıldı ve herkeste aynı',
+  await yokla(async () => {
+    say = await Promise.all([A, B, C].map(atilan));
+    return say[0] < once && say.every(n => n === say[0]);
+  }),
+  { once, say },
+);
 
 /* ───────── */ grup('Ev sahibi koparsa');
 srv.kopar('Umut', 26000); // devralma (~8 sn) ve yerine oynama (8 sn) sığsın
@@ -171,14 +173,17 @@ dogru(
   await olur(A, `!app.isHost && app.online && S.host === '${id(B)}'`, 45000),
   await st(A, '[app.isHost, app.online, S.host]'),
 );
-await B.waitForTimeout(1500);
 const iz = p =>
   st(
     p,
     'JSON.stringify([S.phase, S.g.tabs[0].ti, S.g.tabs[0].won, Object.values(S.g.tabs[0].hands).map(h => h.length)])',
   );
-const [ia, ib, ic] = await Promise.all([A, B, C].map(iz));
-dogru('oda ikiye bölünmedi: üç ekran da aynı', ia === ib && ib === ic, [ia, ib, ic]);
+let izler;
+dogru(
+  'oda ikiye bölünmedi: üç ekran da aynı',
+  await yokla(async () => new Set((izler = await Promise.all([A, B, C].map(iz)))).size === 1),
+  izler,
+);
 dogru('dönen oyuncu kopuk görünmüyor', await olur(C, `!S.players['${id(A)}'].off`));
 dogru(
   'eski sahip artık oyunu yazamıyor',
@@ -308,7 +313,7 @@ for (const [ad, p] of [
 }
 dogru(
   'kurcalanmış ad temizlendi',
-  !(await st(B, `S.players['${id(C)}'].name`)).includes('<') && (await st(B, `S.players['${id(C)}'].av`)) === '🙂',
+  await olur(B, `!S.players['${id(C)}'].name.includes('<') && S.players['${id(C)}'].av === '🙂'`),
   await st(B, `S.players['${id(C)}']`),
 );
 await A.click('.drawer [data-ui=chat]');
@@ -356,8 +361,10 @@ dogru('tamamen ayrılan oyuncu listeden düştü', await olur(H, 'S.order.length
 
 /* ───────── */ grup('Boş odaya dönme');
 await H.click('[data-ui=leave]');
-await H.waitForTimeout(400);
-dogru('oda açık bekliyor', !!srv.oku(`${Y}/meta`) && !srv.oku(`${Y}/var/${kimlik(H === A ? 'Umut' : 'Ayşe')}`));
+dogru(
+  'oda açık bekliyor',
+  await yokla(() => !!srv.oku(`${Y}/meta`) && !srv.oku(`${Y}/var/${kimlik(H === A ? 'Umut' : 'Ayşe')}`)),
+);
 await katil(X, kod);
 dogru(
   'boş odaya gelen yeni kişi yönetimi aldı',

@@ -1,7 +1,7 @@
 // Geliştirici kilidi, sesli sohbet, Çiz Bil çizimi, donan telefon, sorun bildirme: gerçek SDK ve kurallarla.
 import { site, tarayici, telefon, bekle } from './yardimci/site.mjs';
 import { rtdb } from './yardimci/rtdb.mjs';
-import { grup, dogru, bitir } from './yardimci/dene.mjs';
+import { grup, dogru, bitir, yokla } from './yardimci/dene.mjs';
 
 const srv = await rtdb();
 srv.yaz('config', {
@@ -144,8 +144,7 @@ const cizen = await st(A, 'S.g.drawer');
 const [P, IZ] = cizen === id.A ? [A, B] : cizen === id.B ? [B, C] : [C, A];
 await P.waitForTimeout(3100);
 await P.locator('[data-a*=\'"choose"\']').first().click();
-await olur(P, `S.g.phase === 'draw'`);
-await P.waitForTimeout(300);
+for (const p of [P, IZ, TV]) await olur(p, `S.g.phase === 'draw' && S.g.word`);
 const kelime = await st(P, 'S.g.word');
 dogru('kelime yalnız çizende', kelime && !kelime.includes('·') && (await st(IZ, 'S.g.word')).includes('·'), [
   kelime,
@@ -176,21 +175,24 @@ const koyu = p =>
     for (let i = 0; i < d.length; i += 4) if (d[i] < 100) n++;
     return n;
   });
-await P.waitForTimeout(700);
-const [kP, kI, kT] = [await koyu(P), await koyu(IZ), await koyu(TV)];
+let kP, kI, kT;
 dogru(
   'çizim izleyende ve ortak ekranda aynı',
-  kP > 1000 && Math.abs(kP - kI) / kP < 0.03 && Math.abs(kP - kT) / kP < 0.03,
+  await yokla(async () => {
+    [kP, kI, kT] = [await koyu(P), await koyu(IZ), await koyu(TV)];
+    return kP > 1000 && Math.abs(kP - kI) / kP < 0.03 && Math.abs(kP - kT) / kP < 0.03;
+  }),
   [kP, kI, kT],
 );
 console.log(`    (iki çizgi için sunucudan inen: ${((srv.kayit.inen - yaz0) / 1024).toFixed(1)} KB)`);
 await P.click('[data-ciz=geri]');
-await P.waitForTimeout(500);
-const k2 = await koyu(IZ);
-dogru('geri al yalnız son çizgiyi sildi', k2 < kI && k2 > kI * 0.4, [kI, k2]);
+let k2;
+dogru('geri al yalnız son çizgiyi sildi', await yokla(async () => (k2 = await koyu(IZ)) < kI && k2 > kI * 0.4), [
+  kI,
+  k2,
+]);
 await P.click('[data-ciz=sil]');
-await P.waitForTimeout(500);
-dogru('temizle herkeste temizledi', (await koyu(IZ)) === 0 && (await koyu(TV)) === 0);
+dogru('temizle herkeste temizledi', await yokla(async () => (await koyu(IZ)) === 0 && (await koyu(TV)) === 0));
 dogru(
   'çizmeyen çizemiyor',
   /permission/i.test(
@@ -217,10 +219,8 @@ const uyeSes = p =>
 const bagli = p => p.evaluate(() => document.querySelectorAll('#voicebox audio').length);
 dogru(
   'iki kişi seste ve birbirini görüyor',
-  (await bekle(A, async () => {
-    const v = await import('/js/voice.js');
-    return Object.keys(v.voiceState().members).length === 2;
-  })) && (await uyeSes(B)) === 2,
+  await yokla(async () => (await uyeSes(A)) === 2 && (await uyeSes(B)) === 2, 12000),
+  [await uyeSes(A), await uyeSes(B)],
 );
 dogru(
   'ses bağlantısı kuruldu',
@@ -241,12 +241,11 @@ dogru(
 await B.click('[data-ui=voice]');
 dogru(
   'sesten çıkan listeden düştü',
-  !srv.oku(`${D}${kod}/ses/${kimlik('Ömer')}`) &&
-    (await bekle(A, () => document.querySelectorAll('#voicebox audio').length === 1)),
+  (await bekle(A, () => document.querySelectorAll('#voicebox audio').length === 1)) &&
+    (await yokla(() => !srv.oku(`${D}${kod}/ses/${kimlik('Ömer')}`))),
 );
 await C.click('[data-ui=leave]');
-await C.waitForTimeout(500);
-dogru('odadan çıkan sesten de çıktı', !srv.oku(`${D}${kod}/ses/${kimlik('Ayşe')}`));
+dogru('odadan çıkan sesten de çıktı', await yokla(() => !srv.oku(`${D}${kod}/ses/${kimlik('Ayşe')}`)));
 await C.click(`[data-rejoin="${kod}"]`);
 await olur(C, 'S?.order.length === 3');
 
