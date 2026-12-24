@@ -21,6 +21,10 @@ function makeLocal() {
     pc = 0;
   const subs = new Set(),
     dis = [];
+  // diğer sekmelerdeki son hâl gelmeden oda aranmaz
+  let hazirla;
+  const hazir = new Promise(r => (hazirla = r));
+  setTimeout(() => hazirla(), 250);
   const getAt = p => split(p).reduce((n, k) => (n && typeof n === 'object' ? n[k] : undefined), tree);
   const setAt = (p, v) => {
     const ks = split(p),
@@ -61,6 +65,7 @@ function makeLocal() {
         synced = true;
         tree = data.snap;
         notify();
+        hazirla();
       }
     };
     bc.postMessage({ ask: 1 });
@@ -76,7 +81,7 @@ function makeLocal() {
   return {
     local: true,
     TS: SAAT,
-    giris: async () => kimlik(),
+    giris: async () => (await hazir, kimlik()),
     fark: () => 0,
     get: async p => clone(getAt(p)),
     set: async (p, v) => op([[p, v]]),

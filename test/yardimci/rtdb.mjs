@@ -18,14 +18,18 @@ const yaz = (o, ks, v) => {
   return Object.keys(y).length ? y : null;
 };
 const saatli = (v, t) =>
-  v && typeof v === 'object' ? (v['.sv'] === 'timestamp' ? t : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, saatli(x, t)]))) : v;
+  v && typeof v === 'object'
+    ? v['.sv'] === 'timestamp'
+      ? t
+      : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, saatli(x, t)]))
+    : v;
 
-/** baslangic: veritabanının ilk hâli. saatFarki: sunucu saatinin bu makineye göre kayması (ms) */
-export async function rtdb({ baslangic = null, saatFarki = 0, kural = kurallar } = {}) {
+/** baslangic: veritabanının ilk hâli. saatFarki: sunucu saatinin kayması (ms). hiz: zamanın hızı (sayfalardakiyle aynı olmalı, bkz. hizli) */
+export async function rtdb({ baslangic = null, saatFarki = 0, hiz = 1, bas = Date.now(), kural = kurallar } = {}) {
   let veri = baslangic;
   const baglar = new Set();
   const kayit = { yazma: 0, red: [], bayt: 0, inen: 0 };
-  const simdi = () => Date.now() + saatFarki;
+  const simdi = () => Math.round(bas + (Date.now() - bas) * hiz) + saatFarki;
   const db = (auth, t) => targaryen.database(kural, veri ?? {}, t).as(auth);
   const wss = new WebSocketServer({ port: 0 });
   await new Promise(r => wss.on('listening', r));
@@ -39,7 +43,9 @@ export async function rtdb({ baslangic = null, saatFarki = 0, kural = kurallar }
     if (auth !== 'yonetici') {
       const d = db(auth, t);
       const r =
-        ops.length === 1 && taban === '' ? d.write('/' + ops[0][0].join('/'), ops[0][1] ?? null, null, t) : d.update('/', Object.fromEntries(ops.map(([k, v]) => [k.join('/'), v ?? null])), t);
+        ops.length === 1 && taban === ''
+          ? d.write('/' + ops[0][0].join('/'), ops[0][1] ?? null, null, t)
+          : d.update('/', Object.fromEntries(ops.map(([k, v]) => [k.join('/'), v ?? null])), t);
       if (!r.allowed) return false;
     }
     const once = veri;
@@ -51,10 +57,16 @@ export async function rtdb({ baslangic = null, saatFarki = 0, kural = kurallar }
           const icinde = ks.every((x, i) => k[i] === x),
             ustte = k.every((x, i) => ks[i] === x);
           if (icinde) b.yolla({ t: 'd', d: { a: 'd', b: { p: k.join('/'), d: oku(veri, k) ?? null } } });
-          else if (ustte && oku(once, ks) !== oku(veri, ks)) b.yolla({ t: 'd', d: { a: 'd', b: { p: yol, d: oku(veri, ks) ?? null } } });
+          else if (ustte && oku(once, ks) !== oku(veri, ks))
+            b.yolla({ t: 'd', d: { a: 'd', b: { p: yol, d: oku(veri, ks) ?? null } } });
         }
         // yetkisi düşen dinleyici kapatılır (gerçek sunucu gibi)
-        if (ops.some(([k]) => k.some(x => ['uye', 'ev', 'gelistirici', 'pin', 'eskiKapali'].includes(x)) || k.length < 5) && !db(b.auth, t).read('/' + yol).allowed) {
+        if (
+          ops.some(
+            ([k]) => k.some(x => ['uye', 'ev', 'gelistirici', 'pin', 'eskiKapali'].includes(x)) || k.length < 5,
+          ) &&
+          !db(b.auth, t).read('/' + yol).allowed
+        ) {
           b.dinle.delete(yol);
           b.yolla({ t: 'd', d: { a: 'c', b: { p: yol, q: '' } } });
         }
@@ -72,7 +84,13 @@ export async function rtdb({ baslangic = null, saatFarki = 0, kural = kurallar }
       ws.send(s);
     };
     baglar.add(b);
-    b.yolla({ t: 'c', d: { t: 'h', d: { ts: simdi(), v: '5', h: 'localhost:' + wss.address().port, s: Math.random().toString(36).slice(2) } } });
+    b.yolla({
+      t: 'c',
+      d: {
+        t: 'h',
+        d: { ts: simdi(), v: '5', h: 'localhost:' + wss.address().port, s: Math.random().toString(36).slice(2) },
+      },
+    });
     const cevap = (r, s, d) => b.yolla({ t: 'd', d: { r, b: { s, d: d ?? {} } } });
     ws.on('message', x => {
       x = String(x);
@@ -95,7 +113,7 @@ export async function rtdb({ baslangic = null, saatFarki = 0, kural = kurallar }
         b.auth = { uid };
         return cevap(r, 'ok', { auth: b.auth });
       }
-      if (a === 'unauth') return (b.auth = null), cevap(r, 'ok');
+      if (a === 'unauth') return ((b.auth = null), cevap(r, 'ok'));
       const yol = bol(q?.p).join('/');
       if (a === 'q' || a === 'g') {
         if (!db(b.auth, simdi()).read('/' + yol).allowed) {
@@ -108,14 +126,17 @@ export async function rtdb({ baslangic = null, saatFarki = 0, kural = kurallar }
         b.yolla({ t: 'd', d: { a: 'd', b: { p: yol, d } } });
         return cevap(r, 'ok');
       }
-      if (a === 'n') return b.dinle.delete(yol), cevap(r, 'ok');
+      if (a === 'n') return (b.dinle.delete(yol), cevap(r, 'ok'));
       if (a === 'p' || a === 'm') {
         const ok = a === 'p' ? uygula(b.auth, '', [[yol, q.d]]) : uygula(b.auth, yol, Object.entries(q.d));
-        if (!ok) kayit.red.push(`${b.auth?.uid} ${a === 'p' ? 'yaz' : 'güncelle'} ${yol} ${a === 'm' ? Object.keys(q.d) : JSON.stringify(q.d)?.slice(0, 90)}`);
+        if (!ok)
+          kayit.red.push(
+            `${b.auth?.uid} ${a === 'p' ? 'yaz' : 'güncelle'} ${yol} ${a === 'm' ? Object.keys(q.d) : JSON.stringify(q.d)?.slice(0, 90)}`,
+          );
         return ok ? cevap(r, 'ok') : cevap(r, 'permission_denied', 'Permission denied');
       }
-      if (a === 'o' || a === 'om') return b.kopunca.push([yol, q.d]), cevap(r, 'ok');
-      if (a === 'oc') return (b.kopunca = b.kopunca.filter(([p]) => p !== yol)), cevap(r, 'ok');
+      if (a === 'o' || a === 'om') return (b.kopunca.push([yol, q.d]), cevap(r, 'ok'));
+      if (a === 'oc') return ((b.kopunca = b.kopunca.filter(([p]) => p !== yol)), cevap(r, 'ok'));
       cevap(r, 'ok'); // istatistik vb.
     });
     ws.on('close', () => {

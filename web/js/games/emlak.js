@@ -577,7 +577,14 @@ export const emlak = {
       return;
     }
     // hayalet güçleri
-    if (a.x === 'ghost' && pl.ghost && pl.gp && ['kart', 'zar', 'cal'].includes(a.k) && g.pl[a.to] && !g.pl[a.to].ghost) {
+    if (
+      a.x === 'ghost' &&
+      pl.ghost &&
+      pl.gp &&
+      ['kart', 'zar', 'cal'].includes(a.k) &&
+      g.pl[a.to] &&
+      !g.pl[a.to].ghost
+    ) {
       pl.gp = 0;
       const revenge = pl.killer === a.to;
       if (a.k === 'kart') {

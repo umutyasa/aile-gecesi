@@ -4,13 +4,31 @@ import { rtdb } from './yardimci/rtdb.mjs';
 import { grup, dogru, bitir } from './yardimci/dene.mjs';
 
 const srv = await rtdb();
-srv.yaz('config', { events: { e1: { text: 'Eski sürpriz', em: '🎉', pts: 3, target: 'all' } }, codes: { k1: { code: 'ABRA', text: 'Kapı açıldı', pts: 5 } } });
+srv.yaz('config', {
+  events: { e1: { text: 'Eski sürpriz', em: '🎉', pts: 3, target: 'all' } },
+  codes: { k1: { code: 'ABRA', text: 'Kapı açıldı', pts: 5 } },
+});
 const w = await site({ ek: 'ws://localhost:*' });
-const b = await tarayici(['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required']);
+const b = await tarayici([
+  '--use-fake-ui-for-media-stream',
+  '--use-fake-device-for-media-stream',
+  '--autoplay-policy=no-user-gesture-required',
+]);
 const hatalar = [];
-const kimlik = ad => ad.normalize('NFD').replace(/[^a-zA-Z]/g, '').toLowerCase().padEnd(28, 'x');
+const kimlik = ad =>
+  ad
+    .normalize('NFD')
+    .replace(/[^a-zA-Z]/g, '')
+    .toLowerCase()
+    .padEnd(28, 'x');
 const tel = async (ad, sec = {}) =>
-  telefon(b, w.adres, { ad, q: `deneme&sunucu=${await srv.hat(ad)}&kimlik=${kimlik(ad)}${sec.ek || ''}`, hatalar, permissions: ['microphone', 'clipboard-read', 'clipboard-write'], ...sec });
+  telefon(b, w.adres, {
+    ad,
+    q: `deneme&sunucu=${await srv.hat(ad)}&kimlik=${kimlik(ad)}${sec.ek || ''}`,
+    hatalar,
+    permissions: ['microphone', 'clipboard-read', 'clipboard-write'],
+    ...sec,
+  });
 const st = (p, f) => p.evaluate(`(() => { const app = window.__app, S = app.S; return (${f}); })()`);
 const olur = (p, f, ms) => bekle(p, `(() => { const app = window.__app, S = app.S; return !!(${f}); })()`, null, ms);
 const katil = async (p, kod) => {
@@ -41,20 +59,40 @@ await devEkran(B);
 dogru('ilk girişte PIN belirleme isteniyor', await B.locator('[name=pin2]').isVisible());
 await B.fill('[name=pin]', '1234');
 await B.evaluate(() => document.querySelector('[data-devlogin]').removeAttribute('novalidate'));
-dogru('4 haneli PIN kabul edilmiyor', await B.evaluate(() => !document.querySelector('[name=pin]').checkValidity()) || (await B.locator('.toast').count()) > 0);
+dogru(
+  '4 haneli PIN kabul edilmiyor',
+  (await B.evaluate(() => !document.querySelector('[name=pin]').checkValidity())) ||
+    (await B.locator('.toast').count()) > 0,
+);
 await B.fill('[name=pin]', 'gizli-pin-2026');
 await B.fill('[name=pin2]', 'gizli-pin-2026');
 await B.click('[data-devlogin] button');
-dogru('PIN belirlendi, geliştirici ekranı açıldı', await bekle(B, () => !!window.__app.dev && !!document.querySelector('[data-devlogout]')), await B.locator('#app').innerText());
+dogru(
+  'PIN belirlendi, geliştirici ekranı açıldı',
+  await bekle(B, () => !!window.__app.dev && !!document.querySelector('[data-devlogout]')),
+  await B.locator('#app').innerText(),
+);
 const pin = srv.oku('ag/deneme/ayar/pin');
-dogru('sunucuda PIN değil özeti duruyor', /^[0-9a-f]{64}$/.test(pin) && !JSON.stringify(srv.oku('ag')).includes('gizli-pin'));
-dogru('eski sürprizler ve kodlar taşındı', srv.oku('ag/deneme/ayar/acik/olaylar/e1/text') === 'Eski sürpriz' && !!srv.oku('ag/deneme/ayar/acik/kodlar/k1/h') && !JSON.stringify(srv.oku('ag/deneme/ayar/acik')).includes('ABRA'));
+dogru(
+  'sunucuda PIN değil özeti duruyor',
+  /^[0-9a-f]{64}$/.test(pin) && !JSON.stringify(srv.oku('ag')).includes('gizli-pin'),
+);
+dogru(
+  'eski sürprizler ve kodlar taşındı',
+  srv.oku('ag/deneme/ayar/acik/olaylar/e1/text') === 'Eski sürpriz' &&
+    !!srv.oku('ag/deneme/ayar/acik/kodlar/k1/h') &&
+    !JSON.stringify(srv.oku('ag/deneme/ayar/acik')).includes('ABRA'),
+);
 dogru('açık oda listede', await bekle(B, k => document.body.innerText.includes(k), kod));
 await devEkran(C);
 dogru('ikinci cihazda PIN soruluyor (yeniden belirlenemiyor)', !(await C.locator('[name=pin2]').count()));
 await C.fill('[name=pin]', 'yanlis-pin-1');
 await C.click('[data-devlogin] button');
-dogru('yanlış PIN reddedildi', (await bekle(C, () => document.querySelector('.toast')?.textContent.includes('PIN yanlış'))) && !(await st(C, 'app.dev')));
+dogru(
+  'yanlış PIN reddedildi',
+  (await bekle(C, () => document.querySelector('.toast')?.textContent.includes('PIN yanlış'))) &&
+    !(await st(C, 'app.dev')),
+);
 dogru('yanlış PIN girenin yetkisi yok', !srv.oku(`ag/deneme/gelistirici/${kimlik('Ayşe')}`));
 await C.click('[data-ui=home]');
 await C.click(`[data-rejoin="${kod}"]`);
@@ -65,7 +103,11 @@ await olur(C, 'S?.order.length === 3');
 await A.click('[data-game=casus]');
 await A.click('[data-ui=startsel]');
 await olur(B, `S.phase === 'game'`);
-dogru('geliştirici oyuncu olarak girince röntgeni görüyor', await bekle(B, () => /Casus:.*Yer:/s.test(document.querySelector('.xray')?.innerText || '')), await B.locator('.xray').allInnerTexts());
+dogru(
+  'geliştirici oyuncu olarak girince röntgeni görüyor',
+  await bekle(B, () => /Casus:.*Yer:/s.test(document.querySelector('.xray')?.innerText || '')),
+  await B.locator('.xray').allInnerTexts(),
+);
 dogru('normal oyuncuda röntgen yok, bilgi de gelmemiş', !(await C.locator('.xray').count()) && !(await st(C, 'app.T')));
 await B.click('[data-ui=devpanel]');
 await B.click('[data-devpts="5"]');
@@ -105,7 +147,10 @@ await P.locator('[data-a*=\'"choose"\']').first().click();
 await olur(P, `S.g.phase === 'draw'`);
 await P.waitForTimeout(300);
 const kelime = await st(P, 'S.g.word');
-dogru('kelime yalnız çizende', kelime && !kelime.includes('·') && (await st(IZ, 'S.g.word')).includes('·'), [kelime, await st(IZ, 'S.g.word')]);
+dogru('kelime yalnız çizende', kelime && !kelime.includes('·') && (await st(IZ, 'S.g.word')).includes('·'), [
+  kelime,
+  await st(IZ, 'S.g.word'),
+]);
 const yaz0 = srv.kayit.inen;
 const ciz = async (p, noktalar) => {
   const r = await p.locator('.canvas-wrap canvas').boundingBox();
@@ -114,12 +159,30 @@ const ciz = async (p, noktalar) => {
   for (const [x, y] of noktalar) await p.mouse.move(r.x + x * r.width, r.y + y * r.height, { steps: 12 });
   await p.mouse.up();
 };
-await ciz(P, [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8]]);
-await ciz(P, [[0.2, 0.8], [0.5, 0.5]]);
-const koyu = p => p.evaluate(() => { const c = document.querySelector('.canvas-wrap canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 100) n++; return n; });
+await ciz(P, [
+  [0.2, 0.2],
+  [0.8, 0.2],
+  [0.8, 0.8],
+]);
+await ciz(P, [
+  [0.2, 0.8],
+  [0.5, 0.5],
+]);
+const koyu = p =>
+  p.evaluate(() => {
+    const c = document.querySelector('.canvas-wrap canvas');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] < 100) n++;
+    return n;
+  });
 await P.waitForTimeout(700);
 const [kP, kI, kT] = [await koyu(P), await koyu(IZ), await koyu(TV)];
-dogru('çizim izleyende ve ortak ekranda aynı', kP > 1000 && Math.abs(kP - kI) / kP < 0.03 && Math.abs(kP - kT) / kP < 0.03, [kP, kI, kT]);
+dogru(
+  'çizim izleyende ve ortak ekranda aynı',
+  kP > 1000 && Math.abs(kP - kI) / kP < 0.03 && Math.abs(kP - kT) / kP < 0.03,
+  [kP, kI, kT],
+);
 console.log(`    (iki çizgi için sunucudan inen: ${((srv.kayit.inen - yaz0) / 1024).toFixed(1)} KB)`);
 await P.click('[data-ciz=geri]');
 await P.waitForTimeout(500);
@@ -128,26 +191,59 @@ dogru('geri al yalnız son çizgiyi sildi', k2 < kI && k2 > kI * 0.4, [kI, k2]);
 await P.click('[data-ciz=sil]');
 await P.waitForTimeout(500);
 dogru('temizle herkeste temizledi', (await koyu(IZ)) === 0 && (await koyu(TV)) === 0);
-dogru('çizmeyen çizemiyor', /permission/i.test((await IZ.evaluate(async y => { const { db } = await import('/js/db.js'); return db.push(y, { i: 'a', c: '#111111', w: 5, p: 'aabb' }).then(() => 'oldu', e => String(e.message)); }, `${D}${kod}/cizgi`))));
+dogru(
+  'çizmeyen çizemiyor',
+  /permission/i.test(
+    await IZ.evaluate(async y => {
+      const { db } = await import('/js/db.js');
+      return db.push(y, { i: 'a', c: '#111111', w: 5, p: 'aabb' }).then(
+        () => 'oldu',
+        e => String(e.message),
+      );
+    }, `${D}${kod}/cizgi`),
+  ),
+);
 await A.click('.hostmenu summary');
 await A.click('[data-a*=\'"abort"\']');
 await olur(B, `S.phase === 'lobby'`);
 
 /* ───────── */ grup('Sesli sohbet');
 for (const p of [A, B]) await p.click('[data-ui=voice]');
-const uyeSes = p => p.evaluate(async () => { const v = await import('/js/voice.js'); return Object.keys(v.voiceState().members).length; });
+const uyeSes = p =>
+  p.evaluate(async () => {
+    const v = await import('/js/voice.js');
+    return Object.keys(v.voiceState().members).length;
+  });
 const bagli = p => p.evaluate(() => document.querySelectorAll('#voicebox audio').length);
-dogru('iki kişi seste ve birbirini görüyor', (await bekle(A, async () => { const v = await import('/js/voice.js'); return Object.keys(v.voiceState().members).length === 2; })) && (await uyeSes(B)) === 2);
-dogru('ses bağlantısı kuruldu', (await bekle(A, () => document.querySelectorAll('#voicebox audio').length === 1)) && (await bekle(B, () => document.querySelectorAll('#voicebox audio').length === 1)), [await bagli(A), await bagli(B)]);
+dogru(
+  'iki kişi seste ve birbirini görüyor',
+  (await bekle(A, async () => {
+    const v = await import('/js/voice.js');
+    return Object.keys(v.voiceState().members).length === 2;
+  })) && (await uyeSes(B)) === 2,
+);
+dogru(
+  'ses bağlantısı kuruldu',
+  (await bekle(A, () => document.querySelectorAll('#voicebox audio').length === 1)) &&
+    (await bekle(B, () => document.querySelectorAll('#voicebox audio').length === 1)),
+  [await bagli(A), await bagli(B)],
+);
 // oyuncu listesinde görünmeyen biri sese yazamaz; sunucu izin verse bile telefonlar bağlanmaz
 srv.yaz(`${D}${kod}/ses/${kimlik('Hayalet')}`, { m: 0, t: 1 });
 srv.yaz(`${D}${kod}/rtc/${kimlik('Umut')}/x1`, { f: kimlik('Hayalet'), d: JSON.stringify({ t: 'offer', sdp: 'v=0' }) });
 await A.waitForTimeout(3500);
 dogru('listede görünmeyen kimseyle ses bağlantısı kurulmadı', (await bagli(A)) === 1);
 await C.click('[data-ui=voice]');
-dogru('üçüncü kişi katılınca herkes üç kişi', await bekle(A, () => document.querySelectorAll('#voicebox audio').length === 2));
+dogru(
+  'üçüncü kişi katılınca herkes üç kişi',
+  await bekle(A, () => document.querySelectorAll('#voicebox audio').length === 2),
+);
 await B.click('[data-ui=voice]');
-dogru('sesten çıkan listeden düştü', !srv.oku(`${D}${kod}/ses/${kimlik('Ömer')}`) && (await bekle(A, () => document.querySelectorAll('#voicebox audio').length === 1)));
+dogru(
+  'sesten çıkan listeden düştü',
+  !srv.oku(`${D}${kod}/ses/${kimlik('Ömer')}`) &&
+    (await bekle(A, () => document.querySelectorAll('#voicebox audio').length === 1)),
+);
 await C.click('[data-ui=leave]');
 await C.waitForTimeout(500);
 dogru('odadan çıkan sesten de çıktı', !srv.oku(`${D}${kod}/ses/${kimlik('Ayşe')}`));
@@ -175,11 +271,18 @@ const cdp = await A.context().newCDPSession(A);
 await cdp.send('Page.enable');
 const t0 = Date.now();
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-const donma = A.evaluate(() => { const s = Date.now(); while (Date.now() - s < 50000); }).catch(() => {});
+const donma = A.evaluate(() => {
+  const s = Date.now();
+  while (Date.now() - s < 50000);
+}).catch(() => {});
 dogru('donan sahibin yerine başkası geçti', await olur(B, 'app.isHost', 60000), await st(B, 'app.isHost'));
 console.log(`    (${((Date.now() - t0) / 1000).toFixed(0)} sn sonra)`);
 await donma;
-dogru('uyanan telefon oyuncu olarak döndü', await olur(A, `!app.isHost && S.host === '${id.B}'`, 15000), await st(A, '[app.isHost, S.host]'));
+dogru(
+  'uyanan telefon oyuncu olarak döndü',
+  await olur(A, `!app.isHost && S.host === '${id.B}'`, 15000),
+  await st(A, '[app.isHost, S.host]'),
+);
 
 /* ───────── */ grup('Genel');
 dogru('sayfa hatası ve güvenlik kuralı ihlali yok', !hatalar.length, hatalar);

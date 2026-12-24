@@ -1,0 +1,51 @@
+# Android kabuğu. Önizleme dalında kabuk değişince derlenir.
+# Kalıcı anahtar (APK_PAROLA) varsa "ön sürüm" olarak yayınlanır; eski uygulamaya güncelleme uyarısı gitmez.
+name: APK
+on:
+  push:
+    branches: [onizleme]
+    paths: ['app/**', '*.gradle.kts', 'gradle.properties', 'araclar/anahtar.sh', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apk
+  cancel-in-progress: false
+jobs:
+  apk:
+    name: Derle, denetle, imzala
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.13' }
+      - name: İmza anahtarı
+        env:
+          APK_PAROLA: ${{ secrets.APK_PAROLA }}
+        run: bash araclar/anahtar.sh
+      - name: Oyun dosyalarını APK içine koy
+        run: cp -r web web-dist
+      - run: gradle assembleRelease lintRelease --no-daemon --warning-mode=summary
+      - name: İmzayı ve ayarları doğrula
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/apksigner" verify --verbose --print-certs "$apk" | grep -E "Verified|certificate (DN|SHA-256)|key size"
+          bilgi="$("$bt/aapt2" dump badging "$apk")"
+          echo "$bilgi" | grep -E "^package|sdkVersion|targetSdkVersion"
+          echo "$bilgi" | grep -q "targetSdkVersion:'36'"
+          ! echo "$bilgi" | grep -q "application-debuggable"
+          cp "$apk" aile-gecesi.apk
+          ls -la aile-gecesi.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: aile-gecesi-apk, path: aile-gecesi.apk, retention-days: 14 }
+      - name: Ön sürüm olarak yayınla
+        if: env.KALICI == '1'
+        run: |
+          s="v2.0.${{ github.run_number }}-onizleme"
+          gh release create "$s" aile-gecesi.apk --prerelease --target "$GITHUB_SHA" --title "Aile Gecesi $s" --notes "Deneme sürümü. Eski uygulamayı kaldırıp bunu kur."

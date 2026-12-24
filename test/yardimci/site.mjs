@@ -5,7 +5,15 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 
 const KOK = path.resolve(import.meta.dirname, '../../web');
-const T = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+const T = {
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.html': 'text/html; charset=utf-8',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+};
 
 /** csp: içerik güvenlik kuralını sayfaya olduğu gibi bırakır; test sunucusuna bağlanılacaksa onun adresi eklenir */
 export async function site({ ek = '' } = {}) {
@@ -16,7 +24,10 @@ export async function site({ ek = '' } = {}) {
     if (!f.startsWith(KOK) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return s.writeHead(404).end();
     let b = fs.readFileSync(f);
     if (ek && f.endsWith('index.html')) b = String(b).replace("connect-src 'self'", `connect-src 'self' ${ek}`);
-    s.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }).end(b);
+    s.writeHead(200, {
+      'content-type': T[path.extname(f)] || 'application/octet-stream',
+      'cache-control': 'no-store',
+    }).end(b);
   });
   await new Promise(r => srv.listen(0, r));
   return { adres: `http://localhost:${srv.address().port}/`, kapat: () => srv.close() };
@@ -35,16 +46,43 @@ export async function bekle(x, f, arg, ms = 12000) {
   }
 }
 
+/** Sayfada zamanı hızlandırır: uzun oyunlar baştan sona kısa sürede denenir */
+const hizli = ([hiz, bas]) => {
+  const D = Date.now.bind(Date),
+    P = performance.now.bind(performance),
+    p0 = P(),
+    so = setTimeout.bind(window),
+    si = setInterval.bind(window);
+  Date.now = () => Math.round(bas + (D() - bas) * hiz);
+  performance.now = () => p0 + (P() - p0) * hiz;
+  window.setTimeout = (f, t = 0, ...a) => so(f, t / hiz, ...a);
+  window.setInterval = (f, t = 0, ...a) => si(f, t / hiz, ...a);
+};
+
 /** Yeni oyuncu: ayrı bağlam (ayrı telefon). hatalar: sayfa hataları ve CSP engelleri buraya yazılır */
 export async function telefon(b, adres, { ad, q = 'yerel', hatalar = [], ctx, boy = [390, 844], ...sec } = {}) {
-  ctx ||= await b.newContext({ viewport: { width: boy[0], height: boy[1] }, hasTouch: true, isMobile: true, ...sec });
-  await ctx.route(u => u.hostname !== 'localhost', r => r.abort());
+  const { hiz, bas, ...bag } = sec;
+  ctx ||= await b.newContext({ viewport: { width: boy[0], height: boy[1] }, hasTouch: true, isMobile: true, ...bag });
+  await ctx.route(
+    u => u.hostname !== 'localhost',
+    r => r.abort(),
+  );
+  if (sec.hiz) await ctx.addInitScript(hizli, [sec.hiz, sec.bas]);
   const p = await ctx.newPage();
   p.on('pageerror', e => hatalar.push(`${ad}: ${e.message}`));
-  p.on('console', m => /Content Security Policy|\[kayıt\]/.test(m.text()) && hatalar.push(`${ad}: ${m.text().slice(0, 300)}`));
+  p.on(
+    'console',
+    m => /Content Security Policy|\[kayıt\]/.test(m.text()) && hatalar.push(`${ad}: ${m.text().slice(0, 300)}`),
+  );
   p.on('dialog', d => d.accept());
   await p.goto(`${adres}?${q}`, { waitUntil: 'domcontentloaded' });
-  if (!q.includes('ekran=') && (await p.locator('#nm').isVisible().catch(() => false))) {
+  if (
+    !q.includes('ekran=') &&
+    (await p
+      .locator('#nm')
+      .isVisible()
+      .catch(() => false))
+  ) {
     await p.fill('#nm', ad);
     await p.click('[data-ui=onbdone]');
     await p.waitForSelector('[data-ui=create]');

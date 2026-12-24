@@ -167,7 +167,9 @@ export const ciz = {
       const ayni =
         son &&
         son.length <= list.length &&
-        son.every((x, i) => x.id === list[i].id && (i === son.length - 1 ? x.n <= list[i].p.length : x.n === list[i].p.length));
+        son.every(
+          (x, i) => x.id === list[i].id && (i === son.length - 1 ? x.n <= list[i].p.length : x.n === list[i].p.length),
+        );
       if (!ayni) {
         cx.fillStyle = '#fff';
         cx.fillRect(0, 0, W, H);

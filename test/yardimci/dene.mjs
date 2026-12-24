@@ -6,7 +6,9 @@ export const grup = ad => console.log(`\n── ${ad}`);
 export function dogru(ad, kosul, ek = '') {
   toplam++;
   if (!kosul) kirmizi++;
-  console.log(`${kosul ? '  ✓' : '  ✗ KIRMIZI'} ${ad}${kosul || !ek ? '' : ' · ' + (typeof ek === 'string' ? ek : JSON.stringify(ek))}`);
+  console.log(
+    `${kosul ? '  ✓' : '  ✗ KIRMIZI'} ${ad}${kosul || !ek ? '' : ' · ' + (typeof ek === 'string' ? ek : JSON.stringify(ek))}`,
+  );
   return kosul;
 }
 export function bitir(ad) {

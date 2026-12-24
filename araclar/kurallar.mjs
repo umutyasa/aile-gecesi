@@ -7,7 +7,8 @@ const kok = "root.child('ag/' + $ortam)";
 const oda = `${kok}.child('oda/' + $kod)`;
 const girisli = 'auth != null';
 // Geliştirici: PIN özetini doğru girmiş cihaz. PIN değişince eski cihazların yetkisi kendiliğinden düşer.
-const devOf = k => `(auth != null && ${k}.child('ayar/pin').exists() && ${k}.child('gelistirici/' + auth.uid).val() === ${k}.child('ayar/pin').val())`;
+const devOf = k =>
+  `(auth != null && ${k}.child('ayar/pin').exists() && ${k}.child('gelistirici/' + auth.uid).val() === ${k}.child('ayar/pin').val())`;
 const dev = devOf(kok);
 const evSahibi = `(auth != null && ${oda}.child('meta/ev/u').val() === auth.uid)`;
 const uye = `(auth != null && ${oda}.child('uye/' + auth.uid).exists())`;
@@ -15,7 +16,8 @@ const oyuncu = `(auth != null && ${oda}.child('uye/' + auth.uid + '/r').val() ==
 const kendisi = 'auth != null && auth.uid === $uid';
 const saat = n => n * 36e5;
 const bayat = `(${oda}.child('meta/son').val() < now - ${saat(18)})`;
-const metin = (n, en = 0) => `newData.isString() && newData.val().length <= ${n}${en ? ` && newData.val().length >= ${en}` : ''}`;
+const metin = (n, en = 0) =>
+  `newData.isString() && newData.val().length <= ${n}${en ? ` && newData.val().length >= ${en}` : ''}`;
 const simdi = 'newData.val() === now';
 const baska = { $baska: { '.validate': false } };
 
@@ -37,7 +39,10 @@ const odaKurali = {
     '.validate': "newData.hasChildren(['kur', 'son', 'ev', 'ver'])",
     kur: { '.validate': 'newData.isNumber() && (newData.val() === now || newData.val() === data.val())' },
     son: { '.write': `${evSahibi} && newData.exists()`, '.validate': simdi },
-    ver: { '.write': `${evSahibi} && newData.exists()`, '.validate': 'newData.isString() && newData.val().matches(/^[0-9.]{1,12}$/)' },
+    ver: {
+      '.write': `${evSahibi} && newData.exists()`,
+      '.validate': 'newData.isString() && newData.val().matches(/^[0-9.]{1,12}$/)',
+    },
     kilit: { '.write': evSahibi, '.validate': 'newData.isBoolean()' },
     // Oda sahipliği her el değiştirmede n bir artar. Eski sahip geri gelirse yazamaz, oyuncuya döner.
     ev: {
@@ -104,7 +109,11 @@ const odaKurali = {
   tam: { '.read': `${evSahibi} || ${dev}`, '.write': evSahibi, '.validate': metin(400000) },
   // Her cihaza kendi göreceği kadarı
   gor: { $uid: { '.read': `${kendisi} && ${uye}`, '.write': evSahibi, '.validate': metin(400000) } },
-  ortak: { '.read': `${uye} || ${dev}`, '.write': `${evSahibi} && !newData.exists()`, $x: { '.write': evSahibi, '.validate': metin(200000) } },
+  ortak: {
+    '.read': `${uye} || ${dev}`,
+    '.write': `${evSahibi} && !newData.exists()`,
+    $x: { '.write': evSahibi, '.validate': metin(200000) },
+  },
   fx: { '.read': `${uye} || ${dev}`, '.write': evSahibi, '.validate': metin(20000) },
   tepki: {
     '.read': `${uye} || ${dev}`,
@@ -180,7 +189,11 @@ const odaKurali = {
       ...baska,
     },
   },
-  yukselt: { '.read': evSahibi, '.write': uye, '.validate': 'newData.isString() && newData.val().matches(/^[0-9.]{1,12}$/)' },
+  yukselt: {
+    '.read': evSahibi,
+    '.write': uye,
+    '.validate': 'newData.isString() && newData.val().matches(/^[0-9.]{1,12}$/)',
+  },
   // Oyuncu başına serbest küçük yuva (ör. oylama)
   ek: { '.read': `${uye} || ${dev}`, $uid: { '.write': `${kendisi} && ${uye}`, '.validate': metin(500) } },
   ...baska,
@@ -193,7 +206,11 @@ const yeni = {
     ayar: {
       // PIN özeti hiç kimse tarafından okunamaz; bir kez belirlenir, sonra yalnız geliştirici değiştirir
       pin: { '.write': `newData.exists() && ((${girisli} && !data.exists()) || ${dev})`, '.validate': metin(128, 64) },
-      pinVar: { '.read': girisli, '.write': `${girisli} && newData.val() === true`, '.validate': "newData.parent().child('pin').exists()" },
+      pinVar: {
+        '.read': girisli,
+        '.write': `${girisli} && newData.val() === true`,
+        '.validate': "newData.parent().child('pin').exists()",
+      },
       acik: { '.read': girisli, '.write': dev },
       eskiKapali: { '.read': true, '.write': dev, '.validate': 'newData.isBoolean()' },
       ...baska,
@@ -256,7 +273,11 @@ const eski = {
     scheduled: { '.write': eskiAcik },
     codes: { '.write': eskiAcik },
   },
-  logs: { '.read': `${eskiAcik} || ${devCanli}`, '.write': silebilir, $id: { '.write': `${eskiAcik} && !data.exists()` } },
+  logs: {
+    '.read': `${eskiAcik} || ${devCanli}`,
+    '.write': silebilir,
+    $id: { '.write': `${eskiAcik} && !data.exists()` },
+  },
 };
 
 export const kurallar = { rules: { '.read': false, '.write': false, ag: yeni, ...eski } };

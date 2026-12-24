@@ -53,14 +53,16 @@ export function giris() {
 /** Teknik hatayı kullanıcının anlayacağı cümleye çevirir */
 export function acikla(e) {
   const c = String(e?.code || '') + ' ' + String(e?.message || e);
-  if (/restricted-operation|operation-not-allowed|configuration-not-found/.test(c)) return 'Oyun sunucusunda misafir girişi kapalı. Kurulumun tamamlanması gerekiyor.';
+  if (/restricted-operation|operation-not-allowed|configuration-not-found/.test(c))
+    return 'Oyun sunucusunda misafir girişi kapalı. Kurulumun tamamlanması gerekiyor.';
   if (/permission.denied/i.test(c)) return 'Sunucu izin vermedi. Uygulamayı kapatıp yeniden aç.';
   if (/network|offline|timeout|zaman/i.test(c)) return 'İnternet bağlantısı yok ya da çok yavaş.';
   if (/too-many-requests/.test(c)) return 'Çok fazla deneme yapıldı, birkaç dakika sonra tekrar dene.';
   return 'Bağlanılamadı, tekrar dene.';
 }
 const izinYok = e => /permission/i.test(String(e?.message || e));
-const sureli = (p, ms = 12000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('zaman aşımı')), ms))]);
+const sureli = (p, ms = 12000) =>
+  Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('zaman aşımı')), ms))]);
 
 /* ───────── bağlantı ───────── */
 db.connected(v => {
@@ -122,7 +124,9 @@ export const odaKur = () =>
         if (sunucuSaati() - m.son < BAYAT) continue;
         await db.remove(odaYolu(c)).catch(() => {});
       }
-      await sureli(db.set(`${odaYolu(c)}/meta`, { kur: db.TS, son: db.TS, ver: APP_VERSION, ev: { u: me.uid, n: 1 } })).then(
+      await sureli(
+        db.set(`${odaYolu(c)}/meta`, { kur: db.TS, son: db.TS, ver: APP_VERSION, ev: { u: me.uid, n: 1 } }),
+      ).then(
         () => (code = c),
         e => {
           if (i > 9 || !izinYok(e)) throw e;
@@ -181,12 +185,27 @@ function ac(code, role) {
     istekler: {},
     basla: Date.now(),
   };
-  Object.assign(app, { code, role, screen: 'room', S: null, T: null, chat: [], presence: {}, isHost: false, skew: 0, cizgi: [] });
+  Object.assign(app, {
+    code,
+    role,
+    screen: 'room',
+    S: null,
+    T: null,
+    chat: [],
+    presence: {},
+    isHost: false,
+    skew: 0,
+    cizgi: [],
+  });
   app.ui.unread = 0;
   document.body.classList.toggle('tvmode', role === 'screen');
   const kimden = role === 'screen' ? 'ekran' : 'oda';
   const ayni = history.state?.room === code;
-  history.replaceState(ayni ? history.state : null, '', `?${kimden}=${code}${SEKME ? '&tab=' + SEKME : ''}${korunan()}`);
+  history.replaceState(
+    ayni ? history.state : null,
+    '',
+    `?${kimden}=${code}${SEKME ? '&tab=' + SEKME : ''}${korunan()}`,
+  );
   if (!ayni && role !== 'screen') history.pushState({ room: code }, '', location.href);
   if (role === 'player') {
     SV('lastRoom', { code, role, at: Date.now() });
@@ -420,7 +439,8 @@ function chatGeldi(k, m) {
 }
 export function chatYaz(t) {
   t = metin(t, 120);
-  if (t && O?.uyeyim) db.push(yol('chat'), { u: me.uid, m: t, t: db.TS }).catch(e => (kaydet(e, 'sohbet'), toast('Mesaj gönderilemedi')));
+  if (t && O?.uyeyim)
+    db.push(yol('chat'), { u: me.uid, m: t, t: db.TS }).catch(e => (kaydet(e, 'sohbet'), toast('Mesaj gönderilemedi')));
 }
 
 /* ───────── Çiz Bil: çizgiler oyunun durumuna girmez, doğrudan çizenden herkese gider ───────── */
@@ -460,7 +480,8 @@ export const cizim = {
           .padStart(2, '0'),
       )
       .join('');
-    for (let i = 0; i < p.length; i += 2400) db.push(yol('cizgi'), { i: id, c, w, p: p.slice(i, i + 2400) }).catch(e => kaydet(e, 'çizgi'));
+    for (let i = 0; i < p.length; i += 2400)
+      db.push(yol('cizgi'), { i: id, c, w, p: p.slice(i, i + 2400) }).catch(e => kaydet(e, 'çizgi'));
   },
   geri() {
     const s = app.cizgi.at(-1);
@@ -673,7 +694,13 @@ function gonder(o) {
     if (x.r === 'o' && !T.players[pidOf(u)]) {
       delete o.uye[u];
       delete o.son[u];
-      Object.assign(ek, { ['uye/' + u]: null, ['gor/' + u]: null, ['var/' + u]: null, ['ses/' + u]: null, ['yasak/' + u]: db.TS });
+      Object.assign(ek, {
+        ['uye/' + u]: null,
+        ['gor/' + u]: null,
+        ['var/' + u]: null,
+        ['ses/' + u]: null,
+        ['yasak/' + u]: db.TS,
+      });
     }
   if (T._fx?.length) {
     T._fx.forEach(f => {
@@ -686,7 +713,13 @@ function gonder(o) {
   }
   (T._log || []).forEach(l =>
     db
-      .push(`${KOK}/gecmis`, { oda: o.code, oyun: l.game, ps: l.players.join(', ').slice(0, 200), kz: l.winner.slice(0, 150), t: db.TS })
+      .push(`${KOK}/gecmis`, {
+        oda: o.code,
+        oyun: l.game,
+        ps: l.players.join(', ').slice(0, 200),
+        kz: l.winner.slice(0, 150),
+        t: db.TS,
+      })
       .catch(e => kaydet(e, 'geçmiş')),
   );
   T._fx = T._log = T._league = T._album = undefined;
@@ -751,7 +784,9 @@ export function devSend(a) {
   const m = { t: 'dev', ...a };
   if (app.isHost) return uygula(me.pid, hamle(m), true);
   const o = O;
-  db.push(yol('dev'), { u: me.uid, a: JSON.stringify(m) }).catch(() => toast('Komut gönderilemedi: geliştirici girişini yenile', 4000));
+  db.push(yol('dev'), { u: me.uid, a: JSON.stringify(m) }).catch(() =>
+    toast('Komut gönderilemedi: geliştirici girişini yenile', 4000),
+  );
   clearTimeout(o.devBekle);
   o.devBekle = setTimeout(() => {
     o.devBekle = null;
@@ -775,7 +810,13 @@ async function kodBak(m) {
     key = h.slice(0, 12) + m.pid;
   if (used[key]) return;
   used[key] = 1;
-  olay({ text: `${kisi(m.pid).name} gizli kodu buldu! ${c.text || ''}`, em: c.em || '🔑', pts: +c.pts || 0, target: m.pid, fx: c.fx || 'confetti' });
+  olay({
+    text: `${kisi(m.pid).name} gizli kodu buldu! ${c.text || ''}`,
+    em: c.em || '🔑',
+    pts: +c.pts || 0,
+    target: m.pid,
+    fx: c.fx || 'confetti',
+  });
 }
 let sonZaman = 0;
 function zamanliBak() {
@@ -792,8 +833,10 @@ function zamanliBak() {
   for (const [id, s] of list) {
     if (s.date !== md || (s.time && hm < s.time) || fired[id + md]) continue;
     fired[id + md] = 1;
-    const tgt = s.target && s.target !== 'all' ? T.order.find(p => nameKey(T.players[p]?.name) === nameKey(s.target)) : 'all';
-    if (tgt) olay({ text: s.text, em: s.em || '🎂', pts: +s.pts || 0, target: tgt, fx: s.fx || 'confetti', sound: 'fanfare' });
+    const tgt =
+      s.target && s.target !== 'all' ? T.order.find(p => nameKey(T.players[p]?.name) === nameKey(s.target)) : 'all';
+    if (tgt)
+      olay({ text: s.text, em: s.em || '🎂', pts: +s.pts || 0, target: tgt, fx: s.fx || 'confetti', sound: 'fanfare' });
   }
 }
 
@@ -832,10 +875,18 @@ export function ayril({ kal = false, odaYok = false, uyeDegil = false } = {}) {
   if (kal) SV('lastRoom', { code: o.code, role: o.role, at: Date.now(), min: true });
   else unut(o.code);
   kapat();
-  if (ekran) return void setTimeout(() => (location.href = location.pathname + (korunan() ? '?' + korunan().slice(1) : '')), 300);
+  if (ekran)
+    return void setTimeout(
+      () => (location.href = location.pathname + (korunan() ? '?' + korunan().slice(1) : '')),
+      300,
+    );
   Object.assign(app, { code: null, S: null, role: null, screen: o.role === 'dev' ? 'dev' : 'home', recentInfo: null });
   app.ui.devOpen = false;
-  history.replaceState(null, '', location.pathname + (korunan() || SEKME ? '?' + (korunan() + (SEKME ? '&tab=' + SEKME : '')).slice(1) : ''));
+  history.replaceState(
+    null,
+    '',
+    location.pathname + (korunan() || SEKME ? '?' + (korunan() + (SEKME ? '&tab=' + SEKME : '')).slice(1) : ''),
+  );
   render();
 }
 

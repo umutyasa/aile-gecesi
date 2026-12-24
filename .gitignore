@@ -5,6 +5,5 @@ local.properties
 .idea/
 *.apk
 *.keystore
-!app/dev.keystore
 web-dist/
 node_modules/

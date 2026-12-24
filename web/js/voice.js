@@ -39,7 +39,10 @@ export async function voiceJoin(onChange) {
   const birak = () => stream.getTracks().forEach(t => t.stop());
   if (!app.code || V.on) return birak();
   Object.assign(V, { on: true, muted: false, stream, onChange, peers: {}, talking: {}, uye: {} });
-  audioBox ||= Object.assign(document.body.appendChild(document.createElement('div')), { id: 'voicebox', hidden: true });
+  audioBox ||= Object.assign(document.body.appendChild(document.createElement('div')), {
+    id: 'voicebox',
+    hidden: true,
+  });
   try {
     await db.remove(yol('rtc/' + me.uid));
     await db.set(yol('ses/' + me.uid), { m: 0, t: db.TS });

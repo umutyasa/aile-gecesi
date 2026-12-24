@@ -19,5 +19,15 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - name: Üretilen dosyalar kaynaklarıyla aynı mı
+        run: |
+          npm run kurallar && npm run lib
+          git diff --exit-code -- database.rules.json web/lib/firebase.js
       - run: npm test
-      - run: npm run test:tarayici --if-present
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Kurallar Firebase'in kendi veritabanı öykünücüsünde
+        run: |
+          npm install -g firebase-tools@14
+          npm run test:resmi
+      - run: npm run test:tarayici

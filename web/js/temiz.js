@@ -30,7 +30,8 @@ export function hamle(ham) {
     if (typeof v !== 'object' || d > 3) return null;
     if (Array.isArray(v)) return v.slice(0, 64).map(x => f(x, d + 1));
     const o = {};
-    for (const k of Object.keys(v).slice(0, 40)) if (!/^(__proto__|prototype|constructor|dev)$/.test(k)) o[k] = f(v[k], d + 1);
+    for (const k of Object.keys(v).slice(0, 40))
+      if (!/^(__proto__|prototype|constructor|dev)$/.test(k)) o[k] = f(v[k], d + 1);
     return o;
   };
   return a && typeof a === 'object' && !Array.isArray(a) && typeof a.t === 'string' ? f(a, 0) : null;

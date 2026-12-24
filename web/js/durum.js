@@ -30,7 +30,8 @@ export const me = {
 export const meKaydet = () => SV('me', me);
 
 /** Profil istatistikleri: eski sürümde kimliğe bağlıydı, artık cihaza bağlı */
-export const stats = () => LS('stats', null) || (kayit.pid && ham('stats_' + kayit.pid)) || { games: 0, wins: 0, fav: {} };
+export const stats = () =>
+  LS('stats', null) || (kayit.pid && ham('stats_' + kayit.pid)) || { games: 0, wins: 0, fav: {} };
 export const statsKaydet = st => SV('stats', st);
 
 export const app = {

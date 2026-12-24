@@ -23,7 +23,15 @@ export function kaydet(e, yer = '') {
     son.n = (son.n || 1) + 1;
     son.t = Date.now();
   } else {
-    L.push({ t: Date.now(), m, yer, iz, ekran: app.screen, oyun: app.S?.phase === 'game' ? app.S.gameId : undefined, v: APP_VERSION });
+    L.push({
+      t: Date.now(),
+      m,
+      yer,
+      iz,
+      ekran: app.screen,
+      oyun: app.S?.phase === 'game' ? app.S.gameId : undefined,
+      v: APP_VERSION,
+    });
     if (L.length > EN_COK) L.shift();
   }
   clearTimeout(yaz);
@@ -49,6 +57,9 @@ export function rapor(not = '') {
     `Not: ${not.trim() || '-'}`,
     '',
     liste().length ? 'Son hatalar:' : 'Kayıtlı hata yok.',
-    ...liste().map(k => `• ${s(k.t)} [${k.v}] ${k.yer}${k.oyun ? ' (' + k.oyun + ')' : ''}: ${k.m}${k.n ? ` ×${k.n}` : ''}${k.iz ? `\n   ${k.iz}` : ''}`),
+    ...liste().map(
+      k =>
+        `• ${s(k.t)} [${k.v}] ${k.yer}${k.oyun ? ' (' + k.oyun + ')' : ''}: ${k.m}${k.n ? ` ×${k.n}` : ''}${k.iz ? `\n   ${k.iz}` : ''}`,
+    ),
   ].join('\n');
 }

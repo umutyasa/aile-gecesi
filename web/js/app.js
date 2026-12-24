@@ -35,6 +35,7 @@ const $app = () => document.getElementById('app');
 /** Oyun oynanırken ekran kararmasın */
 let wake = null;
 async function keepAwake() {
+  window.AndroidApp?.keepAwake?.(app.screen === 'room' && !document.hidden);
   try {
     if (app.screen !== 'room') return wake?.release();
     if (wake || document.hidden) return;
@@ -377,7 +378,7 @@ function home() {
     <div class="grid2"><button class="btn ghost" data-ui="screen">${ui('tv')} Ortak ekran</button><button class="btn ghost" data-ui="howto">${ui('help')} Nasıl oynanır</button></div>
     <button class="btn ghost sm" data-ui="settings">${ui('gear')} Ayarlar</button>
     ${db.local ? '<div class="small muted center">Test modu: sadece bu cihazdaki sekmeler arasında çalışır.</div>' : ''}
-    <div id="upd"></div>
+    ${guncelleme()}
   </div>`;
 }
 
@@ -509,9 +510,14 @@ setRender(() => {
     }
   }, 16);
 });
+let sonEkran = '';
 function draw() {
   const root = $app();
   if (!root) return;
+  if (sonEkran !== app.screen) {
+    sonEkran = app.screen;
+    keepAwake();
+  }
   // odak ve yazılan değerleri koru
   const act = document.activeElement;
   const actKey = act?.dataset?.keep || (act?.name && act.closest('form') ? 'f:' + act.name : null);
@@ -858,23 +864,27 @@ function flushLive() {
 }
 
 /* ───────── güncelleme kartı (APK) ───────── */
+const ILK_YENI_KOD = 100; // 1-17: eski anahtarla imzalı sürümler; üstüne kurulamaz
 async function checkUpdate() {
   if (!window.AndroidApp?.versionCode || ORTAM !== 'canli') return;
   try {
     const r = await fetch('https://api.github.com/repos/umutyasa/aile-gecesi/releases/latest');
     if (!r.ok) return;
     const j = await r.json();
-    const latest = parseInt(String(j.tag_name).replace(/\D/g, ''));
-    const mine = +window.AndroidApp.versionCode();
+    const n = String(j.tag_name).match(/^v2\.0\.(\d+)$/);
     const apk = j.assets?.find(a => a.name.endsWith('.apk'));
-    if (latest > mine && apk) {
-      app.update = { v: j.tag_name, url: apk.browser_download_url };
-      const el = document.getElementById('upd');
-      if (el)
-        el.innerHTML = `<div class="card upd"><b>🚀 Yeni sürüm hazır (${esc(j.tag_name)})</b><button class="btn" data-ui="apkupdate">Güncelle</button></div>`;
-    }
+    const bende = +window.AndroidApp.versionCode();
+    if (!n || !apk || ILK_YENI_KOD + +n[1] <= bende) return;
+    app.update = { v: j.tag_name, url: apk.browser_download_url, bastan: bende < ILK_YENI_KOD };
+    render();
   } catch {}
 }
+const guncelleme = () =>
+  !app.update
+    ? ''
+    : app.update.bastan
+      ? `<div class="card upd"><b>🚀 Uygulamanın yeni sürümü hazır</b><p class="small">Bu seferlik üstüne kurulamıyor: önce indir, sonra bu uygulamayı kaldırıp indirdiğin dosyayı aç.</p><a class="btn" href="${esc(app.update.url)}" target="_blank" rel="noopener">İndir</a></div>`
+      : `<div class="card upd"><b>🚀 Yeni sürüm hazır (${esc(app.update.v)})</b><button class="btn" data-ui="apkupdate">Güncelle</button></div>`;
 
 /** Ortak ekran ayrı kimlikle açılır: aynı tarayıcıdaki oyuncunun eli televizyona düşmez */
 function ekranAc(kod) {
@@ -931,4 +941,5 @@ window.__back = () => {
   }
   return false;
 };
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(e => kaydet(e, 'servis'));
+if ('serviceWorker' in navigator && location.protocol === 'https:')
+  navigator.serviceWorker.register('sw.js').catch(e => kaydet(e, 'servis'));

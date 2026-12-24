@@ -92,7 +92,13 @@ export const GIZLE = {
     qs: siradaki(g.qs, g.i, q => (g.phase === 'rev' ? q : [q[0], 0, q[2]])),
     ans: g.phase === 'rev' ? g.ans : verdi(g.ans, me),
   }),
-  refleks: (g, me) => ({ ...g, goAt: undefined, trap: undefined, trapShown: undefined, ms: g.phase === 'rev' ? g.ms : yalniz(g.ms, me) }),
+  refleks: (g, me) => ({
+    ...g,
+    goAt: undefined,
+    trap: undefined,
+    trapShown: undefined,
+    ms: g.phase === 'rev' ? g.ms : yalniz(g.ms, me),
+  }),
   patates: g => ({ ...g, boom: undefined }),
   adam: (g, me) =>
     me === g.setter || g.phase === 'res'
@@ -118,7 +124,9 @@ export const GIZLE = {
       ...g,
       shield: undefined,
       role: Object.fromEntries(g.ps.filter(gorulen).map(p => [p, g.role[p]])),
-      night: ben ? Object.fromEntries(Object.entries(g.night).filter(([p]) => g.role[p] === 'vampir')) : yalniz(g.night, me),
+      night: ben
+        ? Object.fromEntries(Object.entries(g.night).filter(([p]) => g.role[p] === 'vampir'))
+        : yalniz(g.night, me),
       seen: yalniz(g.seen, me),
       votes: g.phase === 'day' ? verdi(g.votes, me) : {},
     };
@@ -174,7 +182,18 @@ export const GIZLE = {
     pl: Object.fromEntries(
       Object.entries(g.pl).map(([p, x]) => [
         p,
-        p === me ? x : { ...x, mis: undefined, cards: [], st: {}, ins: undefined, free: undefined, killer: undefined, gp: undefined },
+        p === me
+          ? x
+          : {
+              ...x,
+              mis: undefined,
+              cards: [],
+              st: {},
+              ins: undefined,
+              free: undefined,
+              killer: undefined,
+              gp: undefined,
+            },
       ]),
     ),
     offers: g.offers.filter(o => o.to === me || o.from === me),

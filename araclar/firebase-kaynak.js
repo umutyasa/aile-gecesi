@@ -65,8 +65,18 @@ export function baglan(ayar, { oturum = false, sunucu = null, kimlik = null } = 
       return x.key;
     },
     remove: p => remove(r(p)),
-    on: (p, cb, hata) => onValue(r(p), s => cb(s.val()), e => hata?.(e)),
-    onAdded: (p, cb, hata) => onChildAdded(r(p), s => cb(s.key, s.val()), e => hata?.(e)),
+    on: (p, cb, hata) =>
+      onValue(
+        r(p),
+        s => cb(s.val()),
+        e => hata?.(e),
+      ),
+    onAdded: (p, cb, hata) =>
+      onChildAdded(
+        r(p),
+        s => cb(s.key, s.val()),
+        e => hata?.(e),
+      ),
     onDisconnect: p => onDisconnect(r(p)).remove(),
     connected: cb => onValue(r('.info/connected'), s => cb(!!s.val())),
   };

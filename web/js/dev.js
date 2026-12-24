@@ -164,11 +164,19 @@ async function eskiBak() {
   eski = {
     oda: Object.keys(o || {}).length,
     kayit: Object.keys(l || {}).length,
-    soru: Object.values(a || {}).reduce((t, f) => t + Object.values(f?.sorular || {}).reduce((n, s) => n + Object.keys(s || {}).length, 0), 0),
+    soru: Object.values(a || {}).reduce(
+      (t, f) => t + Object.values(f?.sorular || {}).reduce((n, s) => n + Object.keys(s || {}).length, 0),
+      0,
+    ),
   };
 }
 async function eskiKapat() {
-  if (!confirm(`Eski sürüme ait ${eski.oda} oda, ${eski.kayit} oyun kaydı ve ${eski.soru} aile sorusu kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam edilsin mi?`)) return;
+  if (
+    !confirm(
+      `Eski sürüme ait ${eski.oda} oda, ${eski.kayit} oyun kaydı ve ${eski.soru} aile sorusu kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam edilsin mi?`,
+    )
+  )
+    return;
   if (!confirm('Son onay: eski sürümün verisi silinip kapatılsın mı?')) return;
   try {
     await tasi();
@@ -177,7 +185,9 @@ async function eskiKapat() {
     await Promise.all(
       Object.entries(o).map(([k, x]) => {
         try {
-          return db.set(`rooms/${k}/state`, JSON.stringify({ ...JSON.parse(x.state), ver: APP_VERSION })).catch(() => {});
+          return db
+            .set(`rooms/${k}/state`, JSON.stringify({ ...JSON.parse(x.state), ver: APP_VERSION }))
+            .catch(() => {});
         } catch {}
       }),
     );
@@ -292,7 +302,10 @@ export function devPanel(S) {
     yukle();
     return '<div class="center pad"><div class="spinner"></div></div>';
   }
-  if (!app.dev) return cfg.hata ? `${bas()}<div class="card warn">${esc(cfg.hata)}</div><button class="btn ghost" data-devreload>Tekrar dene</button>` : login();
+  if (!app.dev)
+    return cfg.hata
+      ? `${bas()}<div class="card warn">${esc(cfg.hata)}</div><button class="btn ghost" data-devreload>Tekrar dene</button>`
+      : login();
   return S ? roomPanel(S) : home();
 }
 
