@@ -1,6 +1,6 @@
 # Aile Gecesi
 
-Aile için çok oyunculu oyun uygulaması. Herkes kendi telefonundan aynı odaya katılır (8 kişiye kadar).
+Çok oyunculu parti, masa ve kart oyunları. Herkes kendi telefonundan aynı odaya katılır (8 kişiye kadar).
 
 - **Web (iPhone ve tarayıcı):** https://umutyasa.github.io/aile-gecesi/
 - **Android:** [Releases](https://github.com/umutyasa/aile-gecesi/releases/latest) sayfasındaki APK
@@ -9,33 +9,48 @@ Aile için çok oyunculu oyun uygulaması. Herkes kendi telefonundan aynı odaya
 
 ```
 web/                 Uygulamanın tamamı (HTML/CSS/JS, derleme adımı yok)
-  js/app.js          Arayüz, oda yönetimi, ev sahibi döngüsü
+  js/app.js          Ekranlar ve kullanıcı işlemleri
+  js/oda.js          Oda: kurma, katılma, ev sahipliği, yayın, kopma ve devir
   js/engine.js       Oda durumu: lobi, oyun gecesi (çark), puan, sürpriz olaylar
   js/db.js           Firebase Realtime Database (ya da ?yerel ile sekmeler arası test modu)
-  js/dev.js          Gizli geliştirici paneli (logoya 7 kez dokun)
-  js/sfx.js          Sentezlenmiş sesler ve ekran efektleri
+  js/temiz.js        Dışarıdan gelen ad, hamle ve oda durumunun temizlenmesi
+  js/errlog.js       Cihazda duran hata kaydı ve "Sorun bildir"
+  js/voice.js        Sesli sohbet (WebRTC)
   js/games/          Her oyun ayrı modül: init / act / tick / view (+ mount)
+  js/games/gizle.js  Kim neyi görüyor: her oyunun kişiye özel görünümü
   js/data/           Kelime, soru ve kart bankaları
-app/                 Android kabuğu (WebView). Önce Pages'teki güncel sürümü, internet yoksa gömülü kopyayı açar
-test/                Motor testleri (node) ve tarayıcı testi (playwright)
-database.rules.json  Firebase güvenlik kuralları
+  lib/firebase.js    Firebase'in gereken parçaları (npm run lib ile üretilir)
+  kurulum.html       Sunucu ayarlarını kurma ve denetleme sayfası
+app/                 Android kabuğu (WebView). Önce yayındaki sürümü, internet yoksa gömülü kopyayı açar
+araclar/             Kural ve kitaplık üreticileri, imza anahtarı betiği
+test/                Kural, oyun, çok telefonlu tarayıcı ve ekran taşması testleri
 ```
 
 ## Nasıl çalışır
 
-Odayı kuran telefon **ev sahibidir**: oyun kurallarını o çalıştırır, durumu `rooms/{kod}/state` yoluna yazar.
-Diğer telefonlar hamlelerini `rooms/{kod}/inbox` yoluna gönderir. Ev sahibi ayrılırsa sıradaki oyuncu yönetimi otomatik devralır.
+Odayı kuran telefon **ev sahibidir**: oyunun tamamını o yürütür. Diğerleri hamlesini yalnız kendi adına gönderir,
+ev sahibi uygular ve her telefona yalnız o kişinin görmesi gerekeni yazar (`gor/{kimlik}`). Ev sahibi koparsa
+sıradaki oyuncu yönetimi devralır; eski sahip dönünce oyuncu olur. Kimin neye erişebildiğini veritabanı kuralları
+denetler (`araclar/kurallar.mjs` → `database.rules.json`).
 
 ## Yayın
 
-`main` dalına her gönderimde web sürümü GitHub Pages'e yayınlanır (oyunlar anında güncellenir).
-Commit mesajında `[apk]` varsa yeni APK derlenir; uygulama içindeki güncelleme kartı onu gösterir.
+Her gönderimde testler çalışır; geçmeyen sürüm yayınlanmaz.
+
+| Dal | Adres |
+| --- | --- |
+| `main` | canlı: `/aile-gecesi/` |
+| `onizleme` | deneme: `/aile-gecesi/onizleme/` (odaları canlıdan ayrıdır) |
+
+Geri dönmek için "Yayınla" iş akışını elle çalıştırıp eski sürümün dalını yaz (ör. `yedek-v1.11.1`).
 
 ## Geliştirme
 
 ```
 npm install
-npm test            # motor ve bot testleri
-npm run format      # kod biçimlendirme
+npm test                 # kurallar ve oyunlar
+npm run test:tarayici    # çok telefonlu denemeler (Chrome gerekir)
+npm run kurallar         # veritabanı kurallarını üret
+npm run lib              # Firebase paketini üret
 ```
 Yerel deneme: `web/` klasörünü bir statik sunucuyla açıp adrese `?yerel&tab=1` ekle (sekmeler arası test modu).
