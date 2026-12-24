@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application
-        android:label="Aile Gecesi"
+        android:label="@string/uygulama_adi"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false"
@@ -31,7 +31,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="umutyasa.github.io" android:pathPrefix="/aile-gecesi" />
+                <data android:scheme="https" android:host="umutyasa.github.io" android:pathPrefix="${yol}" />
             </intent-filter>
         </activity>
         <provider

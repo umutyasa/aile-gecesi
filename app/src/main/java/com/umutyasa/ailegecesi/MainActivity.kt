@@ -248,7 +248,7 @@ class MainActivity : Activity() {
 
     private companion object {
         const val SITE = "umutyasa.github.io"
-        const val YOL = "/aile-gecesi/"
+        const val YOL = BuildConfig.YOL
         const val GOMULU = "appassets.androidplatform.net"
         const val INDIRME = "https://github.com/umutyasa/aile-gecesi/releases/download/"
         val ZEMIN = Color.rgb(0x0F, 0x51, 0x32)

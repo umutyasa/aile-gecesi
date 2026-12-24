@@ -15,6 +15,24 @@ android {
         versionCode = 100 + sira
         versionName = "2.0.$sira"
     }
+    // canli: gerçek uygulama. onizleme: yanına ayrı kurulan deneme uygulaması, önizleme adresini açar.
+    flavorDimensions += "ortam"
+    productFlavors {
+        create("canli") {
+            dimension = "ortam"
+            buildConfigField("String", "YOL", "\"/aile-gecesi/\"")
+            manifestPlaceholders["yol"] = "/aile-gecesi/"
+            resValue("string", "uygulama_adi", "Aile Gecesi")
+        }
+        create("onizleme") {
+            dimension = "ortam"
+            applicationIdSuffix = ".onizleme"
+            versionNameSuffix = "-onizleme"
+            buildConfigField("String", "YOL", "\"/aile-gecesi/onizleme/\"")
+            manifestPlaceholders["yol"] = "/aile-gecesi/onizleme/"
+            resValue("string", "uygulama_adi", "AG Önizleme")
+        }
+    }
     signingConfigs {
         // Anahtar depoda durmaz; derleme sırasında araclar/anahtar.sh hazırlar
         create("yayin") {
@@ -38,7 +56,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { buildConfig = true }
+    buildFeatures {
+        buildConfig = true
+        resValues = true
+    }
     lint {
         abortOnError = true
         checkReleaseBuilds = true
