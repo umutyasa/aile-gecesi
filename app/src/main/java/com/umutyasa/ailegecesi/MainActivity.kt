@@ -179,6 +179,8 @@ class MainActivity : Activity() {
         web.evaluateJavascript("window.__back ? window.__back() : false") { if (it != "true") moveTaskToBack(true) }
     }
 
+    // Android 13 ve sonrası yukarıdaki OnBackInvokedCallback ile gelir; bu yalnız eski sürümler içindir
+    @SuppressLint("GestureBackNavigation")
     @Deprecated("Android 13 öncesi için")
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onBackPressed() = geri()
@@ -222,7 +224,7 @@ class MainActivity : Activity() {
         /** Yeni APK'yı indirir ve kurulum ekranını açar. İmzası farklı bir dosyayı Android kendisi reddeder. */
         @JavascriptInterface fun update(adres: String) {
             if (!adres.startsWith(INDIRME)) return
-            if (!packageManager.canRequestPackageInstalls()) {
+            if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
                 bildir("Bu uygulamaya 'bilinmeyen uygulama yükleme' izni ver, sonra tekrar Güncelle'ye bas.", true)
                 runOnUiThread { startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) }
                 return

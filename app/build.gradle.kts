@@ -43,8 +43,8 @@ android {
         abortOnError = true
         checkReleaseBuilds = true
         textReport = true
-        // Uygulama yalnız Türkçe; GitHub'dan kurulduğu için güncelleme izni gerekir (Play sürümünde kalkacak)
-        disable += setOf("HardcodedText", "SetTextI18n", "RequestInstallPackagesPolicy")
+        // Uygulama yalnız Türkçe
+        disable += setOf("HardcodedText", "SetTextI18n", "GradleDependency", "UseKtx")
     }
 }
 
