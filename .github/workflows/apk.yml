@@ -55,8 +55,10 @@ jobs:
       - name: Deneme uygulamasını yayınla
         if: env.ORTAM == 'onizleme'
         run: |
-          gh release view onizleme >/dev/null 2>&1 || gh release create onizleme --prerelease --target "$GITHUB_SHA" --title "Aile Gecesi önizleme uygulaması" --notes "Deneme uygulaması. Gerçek uygulamanın yanına ayrı kurulur, önizleme adresini açar."
-          gh release upload onizleme "$AD.apk" --clobber
+          # etiket adı dal adından farklı olmalı: aynı ad git'te karışıklık çıkarıyor
+          gh release view onizleme >/dev/null 2>&1 && gh release delete onizleme --cleanup-tag --yes
+          gh release view onizleme-apk >/dev/null 2>&1 || gh release create onizleme-apk --prerelease --target "$GITHUB_SHA" --title "Aile Gecesi önizleme uygulaması" --notes "Deneme uygulaması. Gerçek uygulamanın yanına ayrı kurulur, önizleme adresini açar."
+          gh release upload onizleme-apk "$AD.apk" --clobber
       - name: Gerçek uygulamayı yayınla
         if: env.ORTAM == 'canli'
         run: gh release create "v2.0.${{ github.run_number }}" "$AD.apk" --target "$GITHUB_SHA" --title "Aile Gecesi 2.0.${{ github.run_number }}" --notes "Uygulama içinden güncellenir."

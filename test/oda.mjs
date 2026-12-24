@@ -128,12 +128,15 @@ const oyna = async () => {
 };
 const atilan = p => st(p, 'Object.values(S.g.tabs[0].hands).reduce((n, h) => n + h.length, 0)');
 const once = await atilan(A);
-for (let i = 0; i < 5; i++) (await oyna()) && (await A.waitForTimeout(200));
-dogru(
-  'kart atıldı ve herkeste aynı',
-  (await atilan(A)) < once &&
-    (await olur(B, `Object.values(S.g.tabs[0].hands).reduce((n, h) => n + h.length, 0) === ${await atilan(A)}`)),
-);
+// yavaş makinede kartlar ekrana geç gelebilir: üç kart atılana kadar (en çok 12 sn) dener
+for (let i = 0, son = Date.now() + 12000; i < 3 && Date.now() < son; await A.waitForTimeout(200)) if (await oyna()) i++;
+const sayilar = () => Promise.all([A, B, C].map(atilan));
+let say = await sayilar();
+for (let i = 0; i < 25 && !(say[0] < once && say.every(n => n === say[0])); i++) {
+  await A.waitForTimeout(200);
+  say = await sayilar();
+}
+dogru('kart atıldı ve herkeste aynı', say[0] < once && say.every(n => n === say[0]), { once, say });
 
 /* ───────── */ grup('Ev sahibi koparsa');
 srv.kopar('Umut', 26000); // devralma (~8 sn) ve yerine oynama (8 sn) sığsın
