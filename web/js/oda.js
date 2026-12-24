@@ -148,10 +148,27 @@ export const odaGir = (code, role = 'player') =>
     const m = await sureli(db.get(`${odaYolu(code)}/meta`));
     if (!m || sunucuSaati() - m.son > BAYAT) {
       unut(code);
-      return toast('Bu kodla açık oda yok');
+      const onizleme = ORTAM !== 'canli';
+      if (await otekiOrtamda(code))
+        return toast(
+          onizleme
+            ? 'Bu oda eski uygulamada açılmış. İki cihazda da önizlemeyi aç.'
+            : 'Bu oda önizlemede açılmış. İki cihazda da aynı uygulamayı aç.',
+          8000,
+        );
+      return toast(onizleme ? 'Bu kodla önizlemede açık oda yok' : 'Bu kodla açık oda yok');
     }
     ac(code, role);
   });
+
+/** Bir cihaz önizlemede, öteki canlı uygulamadaysa kod bulunmaz; nedenini söyleyebilmek için öteki ortama bakılır */
+async function otekiOrtamda(code) {
+  const bak = p => sureli(db.get(p), 4000).catch(() => null);
+  const taze = t => t > 0 && sunucuSaati() - t < BAYAT;
+  if (ORTAM === 'canli') return taze((await bak(`ag/deneme/oda/${code}/meta`))?.son);
+  const [canli, eski] = await Promise.all([bak(`ag/canli/oda/${code}/meta`), bak(`rooms/${code}/meta`)]);
+  return taze(canli?.son) || taze(eski?.created);
+}
 
 function unut(code) {
   if (LS('lastRoom', null)?.code === code) SV('lastRoom', null);

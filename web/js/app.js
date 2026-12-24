@@ -89,6 +89,8 @@ function lobby(S) {
   let h = '';
   const host = S.players[S.host];
   h += `<section class="lobby-hero"><div><h2>Bu akşam ne oynuyoruz?</h2><p>${n} oyuncu masada${app.isHost ? '. Bir oyun seç ya da çarkı çevir.' : `. Oyunu ${esc(host?.name || '')} seçiyor, sen de önerebilirsin.`}</p></div></section>`;
+  if (ORTAM !== 'canli' && S.order.filter(p => !S.players[p]?.bot).length < 2)
+    h += `<div class="card warn small center"><b>Önizleme odası.</b> Öteki cihazlar da önizlemeyi açmalı, eski uygulamadan bu odaya girilemez.</div>`;
   if (app.isHost)
     h += `<div class="night-cta"><span class="nc-ico">${ui('wheel')}</span><div class="nc-txt"><b>Oyun Gecesi</b><small>Çark oyunları seçer, sonunda şampiyon ve ceza kartı</small></div><select data-ui-night aria-label="Oyun sayısı">${[3, 4, 5, 6, 8, 10].map(x => `<option value="${x}" ${x === app.ui.nightN ? 'selected' : ''}>${x} oyun</option>`).join('')}</select><button class="btn" data-ui="night">${ui('play')} Başlat</button></div>`;
   if (app.isHost) {

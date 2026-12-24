@@ -48,6 +48,46 @@ await olur(A, 'S.order.length === 3');
 const id = {};
 for (const [k, p] of Object.entries({ A, B, C })) id[k] = await st(p, 'app.me.pid');
 
+/* ───────── */ grup('Biri önizlemede, öteki canlı uygulamadaysa');
+{
+  const yazi = (p, y) =>
+    bekle(p, y => [...document.querySelectorAll('.toast')].some(t => t.textContent.includes(y)), y);
+  const yazilar = p => p.locator('.toast').allInnerTexts();
+  const uyari = p => p.locator('main.room .card.warn', { hasText: 'Önizleme odası' }).count();
+  dogru('kalabalık önizleme odasında uyarı yok', !(await uyari(A)));
+  const canli = await tel('Canlı', { q: `sunucu=${await srv.hat('Canlı')}&kimlik=${kimlik('Canlı')}` });
+  await katil(canli, kod);
+  dogru(
+    'canlıdaki cihaza odanın önizlemede olduğu söyleniyor',
+    await yazi(canli, 'önizlemede açılmış'),
+    await yazilar(canli),
+  );
+  await canli.click('[data-ui=create]');
+  await olur(canli, `S?.phase === 'lobby'`);
+  dogru('canlı odada önizleme uyarısı yok', !(await uyari(canli)));
+  const on = await tel('Yalnız');
+  await katil(on, await st(canli, 'app.code'));
+  dogru(
+    'önizlemedeki cihaza odanın eski uygulamada olduğu söyleniyor',
+    await yazi(on, 'eski uygulamada'),
+    await yazilar(on),
+  );
+  const bos = ['1111', '2222', '3333'].find(k => k !== kod && !srv.oku(`ag/canli/oda/${k}`));
+  srv.yaz(`rooms/${bos}`, { meta: { created: Date.now(), host: 'p1' }, state: '{}' });
+  await bekle(on, () => !document.querySelector('.toast'), null, 12000);
+  await katil(on, bos);
+  dogru('v1.11.1 odası da tanınıyor', await yazi(on, 'eski uygulamada'), await yazilar(on));
+  srv.yaz(`rooms/${bos}`, null);
+  await bekle(on, () => !document.querySelector('.toast'), null, 12000);
+  await katil(on, bos);
+  dogru('hiç açılmamış kod', await yazi(on, 'önizlemede açık oda yok'), await yazilar(on));
+  await on.click('[data-ui=create]');
+  await olur(on, `S?.phase === 'lobby'`);
+  dogru('tek kişilik önizleme odasında uyarı var', (await uyari(on)) === 1);
+  await on.context().close();
+  await canli.context().close();
+}
+
 /* ───────── */ grup('Geliştirici kilidi');
 const devEkran = async p => {
   await p.click('[data-ui=leave]');
