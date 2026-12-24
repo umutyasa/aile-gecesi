@@ -24,7 +24,7 @@ export const xox = duel({
   desc: 'Klasik üçlü. 3+ kişide turnuva olur, şampiyon çıkar.',
   init2: () => ({ b: Array(9).fill(0), t: 0 }),
   act2(m, p, a) {
-    if (a.x !== 'mv' || m.p[m.t] !== p || m.b[a.i]) return;
+    if (a.x !== 'mv' || m.p[m.t] !== p || m.b[a.i] !== 0) return;
     m.b[a.i] = m.t + 1;
     const l = L3.find(l => l.every(i => m.b[i] === m.t + 1));
     if (l) {
@@ -52,7 +52,7 @@ export const dort = duel({
   desc: 'Taşı bırak, aynı renkten 4 tanesini yan yana getir.',
   init2: () => ({ b: Array(42).fill(0), t: 0, lastI: -1 }),
   act2(m, p, a) {
-    if (a.x !== 'mv' || m.p[m.t] !== p) return;
+    if (a.x !== 'mv' || m.p[m.t] !== p || !(Number.isInteger(a.c) && a.c >= 0 && a.c < 7)) return;
     let i = -1;
     for (let r = 5; r >= 0; r--)
       if (!m.b[r * 7 + a.c]) {
@@ -174,6 +174,8 @@ export const hafiza = duel({
     if (
       a.x !== 'flip' ||
       m.p[m.t] !== p ||
+      !Number.isInteger(a.i) ||
+      !m.cards[a.i] ||
       m.hide ||
       m.got[a.i] !== undefined ||
       m.open.includes(a.i) ||
@@ -245,6 +247,8 @@ function placeShips() {
 }
 const sunkAll = (occ, shots) => occ.every((s, i) => s < 0 || shots[i]);
 const shipSunk = (occ, shots, si) => occ.every((s, i) => s !== si || shots[i]);
+// rakibin telefonuna gemilerin yeri gitmez: 99 batmış, 50 yalnız isabet (bkz. gizle.js)
+const batti = (occ, shots, i) => occ[i] === 99 || (occ[i] < 50 && shipSunk(occ, shots, occ[i]));
 export const amiral = duel({
   id: 'amiral',
   bot: (m, me, lvl) => BOT.amiral(m, me, lvl),
@@ -266,7 +270,7 @@ export const amiral = duel({
     if (a.x === 'fire' && m.ready[0] && m.ready[1] && me === m.t) {
       const op = 1 - me,
         s = m.shots[op];
-      if (s[a.i]) return;
+      if (s[a.i] || !Number.isInteger(a.i) || a.i < 0 || a.i >= N * N) return;
       s[a.i] = 1;
       const hit = m.occ[op][a.i] >= 0;
       m.last = { by: me, i: a.i, hit, sunk: hit && shipSunk(m.occ[op], s, m.occ[op][a.i]) };
@@ -286,7 +290,7 @@ export const amiral = duel({
             shot = m.shots[side][i];
           const cls = shot
             ? sh
-              ? 'hit' + (shipSunk(m.occ[side], m.shots[side], m.occ[side][i]) ? ' sunk' : '')
+              ? 'hit' + (batti(m.occ[side], m.shots[side], i) ? ' sunk' : '')
               : 'miss'
             : own && sh
               ? 'ship'
@@ -678,7 +682,8 @@ const BOT = {
     // Zor: rakibin son seçimlerine göre tahmin (insanlar kazandığı hamleyi tekrarlama eğilimindedir)
     const op = 1 - me,
       hist = m.hist || [];
-    if (lvl === 3 && hist.length) {
+    // hep aynı kuralla oynarsa iki zor bilgisayar sonsuza dek berabere kalır, insan da ezberler
+    if (lvl === 3 && hist.length && Math.random() < 0.7) {
       const last = hist.at(-1)[op],
         beat = { t: 'k', k: 'm', m: 't' };
       return { x: 'ch', c: beat[last] };

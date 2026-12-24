@@ -42,7 +42,7 @@ export const adam = {
         .replace(/[^A-ZÇĞİÖŞÜ ]/g, '')
         .replace(/\s+/g, ' ')
         .trim();
-      if (W.length < 2) return;
+      if (W.length < 2 || W.length > 24) return;
       g.word = W;
       g.phase = 'play';
       return;
@@ -59,7 +59,7 @@ export const adam = {
     if (p !== cur) return;
     if (a.x === 'letter') {
       const L = a.l;
-      if (g.got.includes(L) || g.miss.includes(L)) return;
+      if (!ALPHA.includes(L) || g.got.includes(L) || g.miss.includes(L)) return;
       const n = [...g.word].filter(c => c === L).length;
       if (n) {
         g.got.push(L);
@@ -194,7 +194,9 @@ export const zincir = {
     const cur = this.cur(g),
       last = g.words.at(-1);
     if (a.x === 'word' && p === cur) {
-      const w = tr(a.f?.v || '').replace(/[^A-ZÇĞİÖŞÜ]/g, '');
+      const w = tr(a.f?.v || '')
+        .replace(/[^A-ZÇĞİÖŞÜ]/g, '')
+        .slice(0, 24);
       if (w.length < 3) {
         g.err = { p, t: 'En az 3 harf' };
         return;
@@ -321,11 +323,12 @@ export const avi = {
       return;
     }
     if (a.x === 'veto' && g.phase === 'vote' && g.ps.includes(p)) {
+      if (!Object.values(g.words).some(l => l.includes(a.w))) return;
       const o = (g.veto[a.w] ||= {});
       o[p] ? delete o[p] : (o[p] = 1);
       return;
     }
-    if (a.x === 'ready' && g.phase === 'vote') {
+    if (a.x === 'ready' && g.phase === 'vote' && g.ps.includes(p)) {
       g.ready[p] = 1;
       if (g.ps.every(x => g.ready[x])) this._score(g, ctx);
       return;

@@ -1,3 +1,8 @@
+/* Yazı tipleri uygulamanın içinde: dış siteye bağlanmaz, çevrimdışı da aynı görünür */
+@font-face{font-family:'Nunito';src:url(fonts/nunito.woff2) format('woff2');font-weight:400 800;font-display:swap;unicode-range:U+0-FF,U+131,U+2013-2039,U+203A,U+20AC,U+2212}
+@font-face{font-family:'Nunito';src:url(fonts/nunito-tr.woff2) format('woff2');font-weight:400 800;font-display:swap;unicode-range:U+11E-11F,U+130,U+15E-15F,U+20BA}
+@font-face{font-family:'Baloo 2';src:url(fonts/baloo.woff2) format('woff2');font-weight:600 800;font-display:swap;unicode-range:U+0-FF,U+131,U+2013-2039,U+203A,U+20AC,U+2212}
+@font-face{font-family:'Baloo 2';src:url(fonts/baloo-tr.woff2) format('woff2');font-weight:600 800;font-display:swap;unicode-range:U+11E-11F,U+130,U+15E-15F,U+20BA}
 /* Tasarım: okey masası. Yeşil çuha zemin, fildişi taşlar, okey'in dört rengi oyuncu vurgusu olarak. */
 :root {
   --felt: #0f5132;
@@ -3955,3 +3960,9 @@ main.room{overflow-x:clip}
 .rr-main em{font-style:normal;font-weight:800;color:#1b6b3e}
 .rr-main:active{transform:translateY(2px);box-shadow:0 2px 0 var(--ivory-sh)}
 .rr-x{flex:none;width:40px;border:0;border-radius:14px;background:#0003;color:inherit;font-size:1rem;cursor:pointer}
+
+/* sorun bildirme ve bekleme */
+.rapor{white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto;text-align:left;user-select:text}
+textarea{width:100%;font:inherit;color:inherit;background:#0003;border:1.5px solid #ffffff2e;border-radius:14px;padding:12px;resize:vertical}
+.mini-spin{display:inline-block;width:1em;height:1em;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-.15em;animation:donus .8s linear infinite}
+@keyframes donus{to{transform:rotate(1turn)}}

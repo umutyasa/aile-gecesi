@@ -21,7 +21,7 @@ const myTab = (g, me) => g.tabs?.find(t => t.ps.includes(me)) || g.tabs?.[0];
 
 // Röntgen: sadece geliştiricinin ekranında görünür
 export const XRAY = {
-  casus: g => `Casus: <b>${g.spy}</b> · Yer: <b>${esc(g.loc)}</b>`,
+  casus: (g, v) => `Casus: <b>${esc(v.name(g.spy))}</b> · Yer: <b>${esc(g.loc)}</b>`,
   vampir: (g, v) => g.ps.map(p => `${v.av(p)} ${esc(v.name(p))}: <b>${g.role[p]}</b>`).join(' · '),
   bilgi: g => (g.qs[g.i] ? `Doğru cevap: <b>${esc(g.qs[g.i].a)}</b>` : ''),
   blof: g => (g.qs[g.i] ? `Gerçek cevap: <b>${esc(g.qs[g.i][1])}</b>` : ''),

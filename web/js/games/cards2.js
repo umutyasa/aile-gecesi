@@ -345,7 +345,7 @@ export const papaz = {
     if (a.x !== 'pick' || p !== cur) return;
     const t = this.target(g),
       th = g.hands[t];
-    if (!th[a.i]) return;
+    if (!Number.isInteger(a.i) || !th[a.i]) return;
     const c = th.splice(a.i, 1)[0];
     const mh = g.hands[p];
     const pair = mh.find(x => rank(x) === rank(c));
@@ -420,7 +420,7 @@ export const yalanci = {
   },
   act(g, p, a, ctx) {
     if (a.x === 'play' && p === g.ps[g.ti] && !g.reveal) {
-      const cs = (a.cs || []).filter(c => g.hands[p].includes(c));
+      const cs = [...new Set(Array.isArray(a.cs) ? a.cs : [])].filter(c => g.hands[p].includes(c));
       if (!cs.length || cs.length > 4) return;
       if (g.last) {
         this.settle(g);

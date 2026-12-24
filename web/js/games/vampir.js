@@ -50,7 +50,7 @@ export const vampir = {
     return this.al(g).filter(p => ['vampir', 'doktor', 'kahin'].includes(g.role[p]));
   },
   act(g, p, a, ctx) {
-    if (a.x === 'ready' && g.phase === 'roles') {
+    if (a.x === 'ready' && g.phase === 'roles' && g.ps.includes(p)) {
       g.ready[p] = 1;
       if (g.ps.every(x => g.ready[x])) this._night(g, ctx);
       return;
@@ -58,12 +58,14 @@ export const vampir = {
     if (a.x === 'night' && g.phase === 'night' && g.alive[p]) {
       const r = g.role[p];
       if (!['vampir', 'doktor', 'kahin'].includes(r) || !g.alive[a.p]) return;
+      if (r === 'vampir' && g.role[a.p] === 'vampir') return;
+      if (r === 'kahin' && (a.p === p || g.night[p])) return; // gecede tek soru, kendisi olmaz
       g.night[p] = a.p;
       if (r === 'kahin') g.seen[p] = { ...(g.seen[p] || {}), [a.p]: g.role[a.p] === 'vampir' };
       if (this.needNight(g).every(x => g.night[x])) this._dawn(g, ctx);
       return;
     }
-    if (a.x === 'vote' && g.phase === 'day' && g.alive[p] && (g.alive[a.p] || a.p === 'skip')) {
+    if (a.x === 'vote' && g.phase === 'day' && g.alive[p] && ((g.alive[a.p] && a.p !== p) || a.p === 'skip')) {
       g.votes[p] = a.p;
       if (this.al(g).every(x => g.votes[x])) {
         const c = {};

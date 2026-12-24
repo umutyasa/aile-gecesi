@@ -38,18 +38,20 @@ export const ish = {
   },
   act(g, p, a, ctx) {
     if (!g.ps.includes(p)) return;
-    if ((a.x === 'ans' && g.phase === 'write') || (a.x === 'ans' && g.phase === 'grace')) {
+    if (a.x === 'ans' && (g.phase === 'write' || g.phase === 'grace')) {
+      if (!g.cats.includes(a.k)) return;
       (g.ans[p] ||= {})[a.k] = String(a.v || '').slice(0, 30);
       return;
     }
     if (a.x === 'stop' && g.phase === 'write') {
+      if (!g.cats.every(c => g.ans[p]?.[c]?.trim())) return; // bütün kutular dolmadan STOP yok
       g.phase = 'grace';
       g.stopBy = p;
       g.end = Date.now() + 2500;
       ctx.fx('sound', 'buzz');
       return;
     }
-    if (a.x === 'vote' && g.phase === 'vote' && a.p !== p) {
+    if (a.x === 'vote' && g.phase === 'vote' && a.p !== p && g.ps.includes(a.p) && g.cats.includes(a.k)) {
       const k = a.p + '|' + a.k;
       const o = (g.votes[k] ||= {});
       o[p] ? delete o[p] : (o[p] = 1);

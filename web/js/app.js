@@ -1,565 +1,58 @@
+// Ekranlar ve kullanıcı işlemleri. Oda ve bağlantı: oda.js · oyun kuralları: engine.js + games/
 import { db } from './db.js';
-import { APP_VERSION } from './config.js';
-import { newRoom, apply, tick, activeIds, DEFAULT_CARDS, SURPRISES } from './engine.js';
+import { APP_VERSION, ORTAM, EKRAN } from './config.js';
+import { app, me, meKaydet, stats, statsKaydet, LS, SV, now, toast, render, setRender } from './durum.js';
+import {
+  odaKur,
+  odaGir,
+  ayril,
+  kucult,
+  send,
+  tepkiVer,
+  chatYaz,
+  odaOzeti,
+  beklemeYazi,
+  kisi,
+  cizim,
+  giris,
+  REACTS,
+} from './oda.js';
+import { activeIds } from './engine.js';
 import { GAMES, CATS } from './games/index.js';
 import { META } from './games/meta.js';
 import { gicon, ui } from './icons.js';
 import { XRAY } from './games/devtools.js';
 import { morphHTML } from './morph.js';
 import { voiceJoin, voiceLeave, voiceMute, voiceState } from './voice.js';
-import { esc, uid, AVATARS, pick, fmtTime, monthKey, nameKey, sha, ranking, tr, RANK_PTS } from './util.js';
-import { play, effect, setSound, soundOn, SOUNDS, EFFECTS, music, musicOn, haptic, setMood, moodFor } from './sfx.js';
-import { devPanel, devBind } from './dev.js';
+import { esc, AVATARS, fmtTime, ranking } from './util.js';
+import { play, setSound, soundOn, SOUNDS, music, musicOn, haptic, setMood, moodFor } from './sfx.js';
+import { devPanel, devBind, devBaslat } from './dev.js';
+import { kaydet, rapor, hataSayisi, temizle } from './errlog.js';
+import { ad } from './temiz.js';
 
-/* ───────── yerel durum ───────── */
-const LS = (k, d) => {
-  try {
-    return JSON.parse(localStorage.getItem(k)) ?? d;
-  } catch {
-    return d;
-  }
-};
-const SV = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-const ME_KEY = 'me' + (new URLSearchParams(location.search).get('tab') || '');
-const me = LS(ME_KEY, null) || { pid: uid(), name: '', av: pick(AVATARS) };
-SV(ME_KEY, me);
-export const app = {
-  me,
-  fam: LS('fam', 'ailem'),
-  screen: 'home',
-  code: null,
-  role: null,
-  S: null,
-  skew: 0,
-  ui: { sel: null, opts: {}, chat: false, react: false, famTab: 'lig', unread: 0, nightN: 5 },
-  chat: [],
-  subs: [],
-  isHost: false,
-  joinedAt: 0,
-  cfg: {},
-  custom: {},
-  cards: null,
-  dev: null,
-  keep: {},
-};
 const $app = () => document.getElementById('app');
-const fams = () => `aile/${nameKey(app.fam)}`;
-const rp = p => `rooms/${app.code}/${p}`;
-const now = () => Date.now() + app.skew;
-export const toast = (t, ms = 2500) => {
-  const d = document.createElement('div');
-  d.className = 'toast';
-  d.textContent = t;
-  document.body.appendChild(d);
-  setTimeout(() => d.remove(), ms);
-};
 
-/* ───────── bağlantı ───────── */
-let online = true;
-db.connected(v => {
-  online = v;
-  document.body.classList.toggle('offline', !v);
-});
-
-function unsubAll() {
-  app.subs.forEach(f => {
-    try {
-      f();
-    } catch {}
-  });
-  app.subs = [];
-  clearInterval(app.hostTimer);
-  app.hostTimer = null;
-  app.isHost = false;
-}
-
-async function loadFamily() {
-  const [custom, cards, cfg] = await Promise.all([
-    db.get(`${fams()}/sorular`),
-    db.get(`${fams()}/kartlar`),
-    db.get('config'),
-  ]);
-  app.custom = Object.fromEntries(Object.entries(custom || {}).map(([k, v]) => [k, Object.values(v || {})]));
-  app.cards = cards || null;
-  app.cfg = cfg || {};
-}
-const extra = () => ({ custom: app.custom, cards: app.cards || DEFAULT_CARDS, cfg: app.cfg });
-
-export async function createRoom() {
-  if (!saveProfile()) return;
-  let code;
-  for (let i = 0; i < 20; i++) {
-    code = String(1000 + Math.floor(Math.random() * 9000));
-    if (!(await db.get(`rooms/${code}/meta`))) break;
-  }
-  cleanup();
-  await loadFamily();
-  const S = newRoom(code, me.pid, app.fam);
-  apply(S, me.pid, { t: 'join', name: me.name, av: me.av });
-  await db.set(`rooms/${code}`, {
-    meta: { created: Date.now(), host: me.pid, fam: app.fam },
-    state: JSON.stringify(pub(S)),
-  });
-  enterRoom(code, 'player', S);
-}
-async function cleanup() {
-  try {
-    const rooms = (await db.get('rooms')) || {};
-    for (const [k, r] of Object.entries(rooms))
-      if (!r?.meta?.created || Date.now() - r.meta.created > 36e5 * 18) db.remove('rooms/' + k);
-  } catch {}
-}
-
-export async function joinRoom(code, role = 'player') {
-  code = String(code || '').trim();
-  if (role === 'player' && !saveProfile()) return;
-  if (!/^\d{4}$/.test(code)) return toast('Oda kodu 4 haneli olmalı');
-  const meta = await db.get(`rooms/${code}/meta`);
-  if (!meta) return toast('Bu kodla açık oda yok');
-  if (meta.fam && meta.fam !== app.fam && role !== 'dev') {
-    app.fam = meta.fam;
-    SV('fam', app.fam);
-  }
-  await loadFamily();
-  enterRoom(code, role);
-}
-
-let wakeLock = null;
+/** Oyun oynanırken ekran kararmasın */
+let wake = null;
 async function keepAwake() {
   try {
-    wakeLock = await navigator.wakeLock?.request('screen');
+    if (app.screen !== 'room') return wake?.release();
+    if (wake || document.hidden) return;
+    wake = await navigator.wakeLock?.request('screen');
+    wake?.addEventListener('release', () => (wake = null), { once: true });
   } catch {}
 }
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && app.role === 'screen' && app.screen === 'room') keepAwake();
-});
-
-function enterRoom(code, role, S0) {
-  unsubAll();
-  app.code = code;
-  app.wasIn = false;
-  app.role = role;
-  app.screen = 'room';
-  document.body.classList.toggle('tvmode', role === 'screen');
-  if (role === 'screen') keepAwake();
-  app.S = S0 || null;
-  app.chat = [];
-  app.ui.unread = 0;
-  app.joinedAt = Date.now();
-  history.replaceState(
-    null,
-    '',
-    `?oda=${code}${new URLSearchParams(location.search).get('tab') ? '&tab=' + new URLSearchParams(location.search).get('tab') : ''}`,
-  );
-  SV('lastRoom', { code, role, at: Date.now() });
-  if (role === 'player')
-    SV('recentRooms', [{ code, at: Date.now() }, ...LS('recentRooms', []).filter(r => r.code !== code)].slice(0, 5));
-  if (history.state?.room !== code) history.pushState({ room: code }, '', location.href);
-  if (role === 'player') {
-    db.set(rp(`presence/${me.pid}`), { t: Date.now(), name: me.name });
-    db.onDisconnect(rp(`presence/${me.pid}`));
-    if (!S0) send({ t: 'join', name: me.name, av: me.av });
-  }
-  app.subs.push(
-    db.on(rp('state'), raw => {
-      const s = parseState(raw);
-      app.oldHost = !!raw && typeof raw !== 'string';
-      if (s && app.role === 'player') {
-        if (s.players?.[me.pid]) app.wasIn = true;
-        else if (app.wasIn) {
-          app.wasIn = false;
-          toast('Odadan çıkarıldın');
-          return leave(true);
-        }
-      }
-      if (app.dev && s?.devAck?.at && s.devAck.at !== app.lastAck) {
-        if (app.lastAck) toast('✓ Ev sahibine ulaştı', 1200);
-        app.lastAck = s.devAck.at;
-      }
-      if (s?.ver && verLess(s.ver, APP_VERSION)) db.set(rp('upgrade'), APP_VERSION);
-      if (s?.ver && verLess(APP_VERSION, s.ver) && !sessionStorage.getItem('reloaded' + s.ver)) {
-        sessionStorage.setItem('reloaded' + s.ver, '1');
-        location.reload();
-        return;
-      }
-      if (!s) {
-        if (app.screen === 'room') {
-          toast('Oda kapandı');
-          leave(true);
-        }
-        return;
-      }
-      if (app.isHost) return;
-      app.S = s;
-      if (s.now) app.skew = s.now - Date.now();
-      maybeHost();
-      render();
-    }),
-  );
-  app.subs.push(
-    db.on(rp('meta/host'), h => {
-      if (h === me.pid && !app.isHost && role === 'player') becomeHost();
-    }),
-  );
-  app.subs.push(
-    db.on(rp('presence'), pr => {
-      app.presence = pr || {};
-      maybeHost();
-      if (app.isHost) markPresence();
-      render();
-    }),
-  );
-  app.subs.push(
-    db.onAdded(rp('fx'), (k, f) => {
-      if (!f || f.at < app.joinedAt - 500) return;
-      doFx(f);
-    }),
-  );
-  app.subs.push(
-    db.onAdded(rp('chat'), (k, m) => {
-      if (!m) return;
-      app.chat.push(m);
-      if (app.chat.length > 80) app.chat.shift();
-      if (!app.ui.chat && m.at > app.joinedAt && m.pid !== me.pid) {
-        app.ui.unread++;
-        play('pop');
-      }
-      if (app.isHost) checkCode(m);
-      render();
-    }),
-  );
-  if (S0) becomeHost(S0);
-  render();
-}
-
-function doFx(f) {
-  if (f.kind === 'sound') play(f.data);
-  else if (f.kind === 'react') {
-    effect('react', f.data);
-    if (f.data.snd) play(f.data.snd);
-  } else if (f.kind === 'suggest') toast(`${f.data.av} ${f.data.name}: "${f.data.game}" oynayalım mı?`, 3500);
-  else effect(f.kind, f.data);
-}
-
-/* ───────── ev sahibi (host) ───────── */
-// Durum Firebase'e JSON metni olarak yazılır: Firebase boş dizi/nesneleri ve dizilerdeki null'ları siler.
-export const verLess = (a, b) => {
-  const x = String(a).split('.').map(Number),
-    y = String(b).split('.').map(Number);
-  for (let i = 0; i < 3; i++) {
-    if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0);
-  }
-  return false;
-};
-export const parseState = raw => {
-  if (!raw) return null;
-  if (typeof raw !== 'string') return raw;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-};
-let lastPub = '',
-  pubQ = false;
-const pub = S => {
-  const o = { ...S, now: Date.now(), ver: APP_VERSION };
-  delete o._fx;
-  delete o._league;
-  delete o._album;
-  return o;
-};
-function publish() {
-  if (pubQ) return;
-  pubQ = true;
-  queueMicrotask(() => {
-    pubQ = false;
-    const S = app.S;
-    if (!S || !app.isHost) return;
-    if (S._fx?.length) {
-      S._fx.forEach(f => db.push(rp('fx'), { ...f, at: Date.now() }));
-      S._fx = [];
-    }
-    if (S._league?.length) {
-      S._league = [];
-    }
-    if (S._log?.length) {
-      S._log.forEach(l => db.push('logs', { ...l, room: app.code }));
-      S._log = [];
-    }
-    if (S._album?.length) {
-      S._album = [];
-    }
-    const o = pub(S);
-    const js = JSON.stringify({ ...o, now: 0 });
-    if (js !== lastPub) {
-      lastPub = js;
-      db.set(rp('state'), JSON.stringify(o));
-      render();
-    }
-  });
-}
-async function becomeHost(S0) {
-  if (app.isHost) return;
-  app.isHost = true;
-  if (!S0) {
-    S0 = parseState(await db.get(rp('state')));
-    if (!S0) return;
-  }
-  app.S = S0;
-  app.S.host = me.pid;
-  app.skew = 0;
-  db.set(rp('meta/host'), me.pid);
-  await loadFamily();
-
-  app.subs.push(db.on('config', c => (app.cfg = c || {})));
-  app.subs.push(
-    db.on(rp('upgrade'), v => {
-      if (v && verLess(APP_VERSION, v) && !sessionStorage.getItem('up' + v)) {
-        sessionStorage.setItem('up' + v, '1');
-        location.reload();
-      }
-    }),
-  );
-  app.subs.push(
-    db.onAdded(rp('inbox'), (k, m) => {
-      db.remove(rp('inbox/' + k));
-      if (!m || !app.S) return;
-      hostApply(m.pid, m.a);
-    }),
-  );
-  app.hostTimer = setInterval(() => {
-    if (!app.S) return;
-    tick(app.S, extra());
-    checkSchedule();
-    publish();
-  }, 400);
-  publish();
-}
-function hostApply(pid, a) {
-  if (a?.t === 'dev') {
-    if (!app.cfg.devpin || a.key !== app.cfg.devpin) {
-      app.S.devNack = { at: Date.now() };
-      return publish();
-    }
-    a.dev = true;
-    app.S.devAck = { at: Date.now(), op: a.op };
-  }
-  try {
-    apply(app.S, pid, a, extra());
-  } catch (e) {
-    console.error(e);
-  }
-  publish();
-  // ev sahipliği başkasına geçtiyse bu cihaz normal oyuncuya döner
-  if (app.S.host !== me.pid) {
-    const code = app.code;
-    db.set(rp('state'), JSON.stringify(pub(app.S)));
-    db.set(rp('meta/host'), app.S.host);
-    setTimeout(() => enterRoom(code, 'player'), 300);
-  }
-}
-let hostLostAt = 0;
-function maybeHost() {
-  const S = app.S;
-  if (!S || app.isHost || app.role !== 'player' || !app.presence) return;
-  if (app.presence[S.host]) {
-    hostLostAt = 0;
-    return;
-  }
-  if (!hostLostAt) {
-    hostLostAt = Date.now();
-    setTimeout(maybeHost, 7000);
-    return;
-  }
-  if (Date.now() - hostLostAt < 6500) return;
-  // odadakilerden kimse yoksa yeni gelen biri yönetimi alır (oda boşta kalmasın)
-  const cand =
-    S.order.find(p => app.presence[p] && S.players[p] && !S.players[p].bot) || Object.keys(app.presence).sort()[0];
-  if (cand === me.pid) {
-    toast('Ev sahibi ayrıldı, yönetim sende 👑');
-    becomeHost();
-  }
-}
-function markPresence() {
-  const S = app.S;
-  if (!S) return;
-  for (const p of S.order) if (S.players[p]) S.players[p].off = !app.presence?.[p];
-  publish();
-}
-
-export function send(a) {
-  if (!app.code) return;
-  if (app.isHost) hostApply(me.pid, a);
-  else db.push(rp('inbox'), { pid: me.pid, a, at: Date.now() });
-}
-export function devSend(a) {
-  const k = app.dev?.key;
-  if (!k) return toast('Geliştirici girişi yok');
-  const msg = { t: 'dev', ...a, key: k };
-  const sentAt = Date.now() + app.skew - 1500;
-  clearTimeout(app.devWait);
-  app.devWait = setTimeout(() => {
-    const S = app.S;
-    if (S?.devAck?.at > sentAt) return;
-    if (S?.devNack?.at > sentAt) return toast("Ev sahibi PIN'ini tanımadı. Ev sahibi uygulamayı kapatıp açsın.", 4500);
-    toast(
-      `Komut ev sahibine (${S?.players?.[S?.host]?.name || '?'}) ulaşmadı. Onun uygulaması eski sürümde olabilir, kapatıp açsın.`,
-      5000,
-    );
-  }, 3500);
-  if (app.isHost) hostApply(me.pid, msg);
-  else db.push(rp('inbox'), { pid: me.pid, a: msg, at: Date.now() });
-}
-
-async function saveLeague(L) {
-  const m = monthKey();
-  for (const [pid, pts] of Object.entries(L.pts || {})) {
-    const nm = L.names[pid];
-    if (!nm) continue;
-    const k = nameKey(nm),
-      base = `${fams()}/lig/${m}/${k}`;
-    const cur = (await db.get(base)) || { pts: 0, games: 0, wins: 0 };
-    const win = L.winners.includes(pid);
-    await db.set(base, {
-      name: nm,
-      av: app.S?.players?.[pid]?.av || '🙂',
-      pts: cur.pts + pts,
-      games: cur.games + 1,
-      wins: cur.wins + (win ? 1 : 0),
-    });
-    const st = `${fams()}/istat/${k}/${L.gameId}`;
-    const s = (await db.get(st)) || { p: 0, w: 0 };
-    await db.set(st, { p: s.p + 1, w: s.w + (win ? 1 : 0) });
-    if (win && L.badge) {
-      const bp = `${fams()}/rozet/${k}/${L.gameId}`;
-      const b = (await db.get(bp)) || 0;
-      await db.set(bp, b + 1);
-      if ([3, 10, 25].includes(b + 1))
-        (db.push(rp('fx'), { kind: 'sound', data: 'fanfare', at: Date.now() }),
-          toastAll(
-            `🏅 ${nm} rozet kazandı: ${L.badge}${b + 1 > 3 ? ' ' + '⭐'.repeat([3, 10, 25].indexOf(b + 1) + 1) : ''}`,
-          ));
-    }
-  }
-  if (L.album) db.push(`${fams()}/album`, { text: L.album, at: Date.now() });
-}
-function toastAll(t) {
-  if (app.S) {
-    app.S.banner = { text: t, em: '🏅', at: Date.now() };
-    publish();
-  }
-}
-
-/* gizli kodlar ve zamanlı sürprizler */
-function checkCode(m) {
-  const codes = Object.values(app.cfg.codes || {});
-  if (!codes.length || !app.S) return;
-  const c = codes.find(c => c.code && tr(m.text) === tr(c.code));
-  if (!c) return;
-  const used = (app.S.codesUsed ||= {});
-  const key = nameKey(c.code) + '_' + m.pid;
-  if (used[key]) return;
-  used[key] = 1;
-  apply(
-    app.S,
-    me.pid,
-    {
-      t: 'dev',
-      dev: true,
-      op: 'event',
-      ev: {
-        text: `${m.name} gizli kodu buldu! ${c.text || ''}`,
-        em: c.em || '🔑',
-        pts: c.pts || 0,
-        target: m.pid,
-        fx: c.fx || 'confetti',
-      },
-    },
-    extra(),
-  );
-  publish();
-}
-let lastSchedCheck = 0;
-function checkSchedule() {
-  if (Date.now() - lastSchedCheck < 20000) return;
-  lastSchedCheck = Date.now();
-  const list = Object.entries(app.cfg.scheduled || {});
-  if (!list.length) return;
-  const d = new Date(),
-    md = `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
-    hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  const fired = (app.S.sched ||= {});
-  for (const [id, s] of list) {
-    if (s.date !== md || (s.time && hm < s.time) || fired[id + md]) continue;
-    fired[id + md] = 1;
-    const tgt =
-      s.target && s.target !== 'all' ? app.S.order.find(p => tr(app.S.players[p]?.name) === tr(s.target)) : 'all';
-    if (!tgt) continue;
-    apply(
-      app.S,
-      me.pid,
-      {
-        t: 'dev',
-        dev: true,
-        op: 'event',
-        ev: { text: s.text, em: s.em || '🎂', pts: +s.pts || 0, target: tgt, fx: s.fx || 'confetti', sound: 'fanfare' },
-      },
-      extra(),
-    );
-  }
-}
-
-/** Ana sayfaya dön: oda kapanmaz, oyuncu yerini korur, istediği zaman geri döner. */
-export function minimize() {
-  leave(true, true);
-  toast('Oda açık kalıyor. Ana sayfadan geri dönebilirsin.');
-}
-
-export function leave(silent, keep) {
-  voiceLeave();
-  setMood('calm');
-  document.body.classList.remove('tvmode');
-  wakeLock?.release?.().catch(() => {});
-  wakeLock = null;
-  if (app.code && app.role === 'player') {
-    db.remove(rp(`presence/${me.pid}`));
-    if (app.isHost && app.S) {
-      const next = app.S.order.find(p => p !== me.pid && app.presence?.[p]);
-      if (next) {
-        app.S.host = next;
-        db.set(rp('state'), JSON.stringify(pub(app.S)));
-        db.set(rp('meta/host'), next);
-      } else if (!keep) db.remove(`rooms/${app.code}`);
-    }
-  }
-  const was = app.code;
-  unsubAll();
-  app.code = null;
-  app.S = null;
-  app.screen = app.dev ? 'dev' : 'home';
-  if (keep) SV('lastRoom', { ...LS('lastRoom', {}), code: was, at: Date.now(), min: true });
-  else {
-    SV('lastRoom', null);
-    SV(
-      'recentRooms',
-      LS('recentRooms', []).filter(r => r.code !== was),
-    );
-  }
-  app.recentInfo = null;
-  history.replaceState(null, '', location.pathname);
-  render();
-}
+document.addEventListener('visibilitychange', keepAwake);
 
 function saveProfile() {
-  const n = document.querySelector('#nm')?.value?.trim() ?? me.name;
+  const n = ad(document.querySelector('#nm')?.value ?? me.name);
   if (!n) {
     toast('Önce adını yaz');
     document.querySelector('#nm')?.focus();
     return false;
   }
-  me.name = n.slice(0, 16);
-  SV(ME_KEY, me);
+  me.name = n;
+  meKaydet();
   return true;
 }
 
@@ -684,7 +177,7 @@ function results(S) {
     .slice(0, 3)
     .map(
       ([p, s, rk]) =>
-        `<div class="pd p${rk}"><div class="av">${S.players[p]?.av}</div><b>${esc(S.players[p]?.name)}</b><span>${['🥇', '🥈', '🥉'][rk]}</span></div>`,
+        `<div class="pd p${rk}"><div class="av">${S.players[p]?.av || ''}</div><b>${esc(S.players[p]?.name)}</b><span>${['🥇', '🥈', '🥉'][rk]}</span></div>`,
     )
     .join('')}</div>`;
   h += `<div class="card">${r.map(([p, s, rk]) => `<div class="sbr"><b>${rk + 1}.</b> ${pchip(S, p)} <small class="muted">${s}</small><span class="pts">+${L.pts[p] ?? 0}</span></div>`).join('')}</div>`;
@@ -730,18 +223,18 @@ function tvSide(S) {
   return `<aside class="tv-side">${G ? `<div class="tv-now" style="--gc:${META[G.id]?.c || '#555'}"><span class="gi">${gicon(G.id, G.icon)}</span><div><small>Şimdi oynanıyor</small><b>${G.name}</b></div></div>` : ''}
     ${S.night && !S.night.end ? `<div class="tv-night">Oyun gecesi <b>${S.night.played.length}/${S.night.count}</b></div>` : ''}
     <div class="tv-board"><h4>Puan durumu</h4>${r.map(([p, sc, rk]) => `<div class="tv-row ${turn.includes(p) ? 'turn' : ''} ${S.players[p].off ? 'off' : ''}" data-k="${p}" style="--c:${S.players[p].color}"><span class="tv-rk">${rk + 1}</span><span class="tv-av">${S.players[p].av}</span><b>${esc(S.players[p].name)}</b><span class="tv-pts">${sc}</span></div>`).join('')}</div>
-    ${chat.length ? `<div class="tv-chat">${chat.map(m => `<div class="tv-msg" data-k="${m.at}${m.pid}"><span>${m.av}</span><p><small>${esc(m.name)}</small>${esc(m.text)}</p></div>`).join('')}</div>` : ''}
+    ${chat.length ? `<div class="tv-chat">${chat.map(m => `<div class="tv-msg" data-k="${m.k}"><span>${kisi(m.pid).av}</span><p><small>${esc(kisi(m.pid).name)}</small>${esc(m.text)}</p></div>`).join('')}</div>` : ''}
     <div class="tv-foot">Katılmak için oda <b>${app.code}</b></div></aside>`;
 }
 function tvView(S, body, ban) {
   const side = S.phase !== 'lobby';
-  return `<div class="tv ${side ? 'has-side' : ''}"><header class="tv-top"><b class="tv-brand">${ui('tv')} Aile Gecesi</b><span class="tv-room">Oda <b>${app.code}</b></span><span class="spacer"></span><button class="ib" data-ui="fs" aria-label="Tam ekran" title="Tam ekran">${ui('play')}</button><button class="ib" data-ui="leave" aria-label="Ortak ekrandan çık" title="Çık">${ui('back')}</button></header>${ban}<div class="tv-grid"><main class="room big-screen ph-${S.phase}">${body}</main>${side ? tvSide(S) : ''}</div></div>${app.dev && app.ui.devOpen ? devPanel(app, S) : ''}`;
+  return `<div class="tv ${side ? 'has-side' : ''}"><header class="tv-top"><b class="tv-brand">${ui('tv')} Aile Gecesi</b><span class="tv-room">Oda <b>${app.code}</b></span><span class="spacer"></span><button class="ib" data-ui="fs" aria-label="Tam ekran" title="Tam ekran">${ui('play')}</button><button class="ib" data-ui="leave" aria-label="Ortak ekrandan çık" title="Çık">${ui('back')}</button></header>${ban}<div class="tv-grid"><main class="room big-screen ph-${S.phase}">${body}</main>${side ? tvSide(S) : ''}</div></div>${app.dev && app.ui.devOpen ? devPanel(S) : ''}`;
 }
 
 function roomView() {
   const S = app.S;
   if (!S)
-    return `<div class="center pad"><div class="spinner"></div><p>Odaya bağlanılıyor…</p><button class="btn ghost" data-ui="leave">Vazgeç</button></div>`;
+    return `<div class="center pad"><div class="spinner"></div><p>${beklemeYazi() || 'Odaya bağlanılıyor…'}</p><button class="btn ghost" data-ui="leave">Vazgeç</button></div>`;
   if (app.role === 'player' && !S.players[me.pid])
     return header(S) + `<div class="center pad"><div class="spinner"></div><p>Katılıyorsun…</p></div>`;
   let body = '';
@@ -762,7 +255,7 @@ function roomView() {
       if (app.dev && app.ui.xray !== false && XRAY[S.gameId]) {
         let x = '';
         try {
-          x = XRAY[S.gameId](S.g, V(S), me.pid);
+          x = app.T?.g ? XRAY[S.gameId](app.T.g, V(S), me.pid) : '';
         } catch {}
         if (x) body += `<div class="xray"><b>👁️ Sadece sen görüyorsun</b>${x}</div>`;
       }
@@ -772,17 +265,15 @@ function roomView() {
     else if (S.phase === 'nightEnd' && S.night?.end) body = nightEnd(S);
     else body = lobby(S);
   } catch (e) {
-    console.error(e);
-    body = app.oldHost
-      ? `<div class="card warn">Odayı kuran kişinin uygulaması eski sürümde kaldı. Uygulamayı tamamen kapatıp yeniden açsın, sonra yeni oda kurun.</div>`
-      : `<div class="card warn">Bir hata oldu: ${esc(e.message)}<br><button class="btn sm" onclick="location.reload()">🔄 Yenile</button></div>`;
+    kaydet(e, 'ekran ' + (S.gameId || S.phase));
+    body = `<div class="card warn">Bu ekran gösterilemedi.<div class="row"><button class="btn sm" data-ui="yenile">🔄 Yenile</button><button class="btn sm ghost" data-ui="sorun">🐞 Sorun bildir</button></div></div>`;
   }
   const ban =
     S.banner && now() - S.banner.at < 6000
       ? `<div class="banner pop">${S.banner.em || '✨'} ${esc(S.banner.text)}${S.banner.dev ? "<small>— Geliştirici'den</small>" : ''}</div>`
       : '';
   if (app.role === 'screen') return tvView(S, body, ban);
-  return `${header(S)}${ban}<main class="room ph-${S.phase}">${body}</main>${app.ui.chat ? chatView() : ''}${app.ui.react ? reactView() : ''}${app.dev && app.ui.devOpen ? devPanel(app, S) : ''}`;
+  return `${header(S)}${ban}<main class="room ph-${S.phase}">${body}</main>${app.ui.chat ? chatView() : ''}${app.ui.react ? reactView() : ''}${app.dev && app.ui.devOpen ? devPanel(S) : ''}`;
 }
 
 function chatView() {
@@ -790,13 +281,12 @@ function chatView() {
     .slice(-50)
     .map(
       m =>
-        `<div class="msg ${m.pid === me.pid ? 'mine' : ''}" data-k="${m.at}${m.pid}"><span>${m.av}</span><div><small>${esc(m.name)}</small>${esc(m.text)}</div></div>`,
+        `<div class="msg ${m.pid === me.pid ? 'mine' : ''}" data-k="${m.k}"><span>${kisi(m.pid).av}</span><div><small>${esc(kisi(m.pid).name)}</small>${esc(m.text)}</div></div>`,
     )
     .join(
       '',
     )}</div><form class="row" data-chat><input name="t" maxlength="120" placeholder="Mesaj yaz…" autocomplete="off"><button class="btn">➤</button></form></div>`;
 }
-const REACTS = ['😂', '😍', '😱', '👏', '🔥', '😡', '🤯', '😭', '🥳', '👀', '💩', '❤️'];
 function reactView() {
   return `<div class="reactbar"><div class="row rb-top"><b class="small">Tepki gönder</b><span class="spacer"></span><button class="pill" data-ui="music">${ui(musicOn() ? 'music' : 'mute')} Müzik ${musicOn() ? 'açık' : 'kapalı'}</button><button class="pill" data-ui="leaveroom">Odadan ayrıl</button></div><div class="row wrap">${REACTS.map(e => `<button class="re" data-react="${e}">${e}</button>`).join('')}</div><div class="row wrap">${Object.entries(
     SOUNDS,
@@ -812,7 +302,6 @@ const TILE_C = ['var(--red)', 'var(--blue)', 'var(--black)', 'var(--yellow)'];
 const tiles = (w, o) =>
   `<div class="tiles" aria-hidden="true">${[...w].map((c, i) => `<b style="--c:${TILE_C[(i + o) % 4]};--i:${i + o}">${c}</b>`).join('')}</div>`;
 /* profil istatistikleri (cihazda) */
-const stats = () => LS('stats_' + me.pid, { games: 0, wins: 0, fav: {} });
 const level = st => {
   const xp = st.games * 10 + st.wins * 25;
   const lv = Math.floor(Math.sqrt(xp / 15)) + 1;
@@ -832,7 +321,7 @@ function trackResult(S) {
     haptic([60, 40, 120]);
   }
   st.fav[L.gameId] = (st.fav[L.gameId] || 0) + 1;
-  SV('stats_' + me.pid, st);
+  statsKaydet(st);
 }
 
 function onboarding() {
@@ -850,18 +339,11 @@ function recentRooms() {
   const list = LS('recentRooms', []).filter(r => Date.now() - r.at < 864e5);
   if (!list.length) return '';
   if (!app.recentInfo || Date.now() - app.recentInfo._at > 15000) {
-    app.recentInfo = { _at: Date.now() };
+    const bilgi = (app.recentInfo = { _at: Date.now() });
     Promise.all(
       list.map(async r => {
-        const st = parseState(await db.get(`rooms/${r.code}/state`).catch(() => null));
-        app.recentInfo[r.code] = st
-          ? {
-              n: st.order.filter(p => st.players[p] && !st.players[p].bot).length,
-              host: st.players[st.host]?.name,
-              game: st.phase === 'game' ? GAMES[st.gameId]?.name : null,
-              me: !!st.players[me.pid],
-            }
-          : false;
+        const o = await odaOzeti(r.code).catch(() => undefined); // bağlantı yoksa "kontrol ediliyor" kalır
+        if (o !== undefined) bilgi[r.code] = o ? { host: o.h, n: o.n, game: o.o && GAMES[o.o]?.name } : false;
       }),
     ).then(() => app.screen === 'home' && render());
   }
@@ -884,8 +366,9 @@ function home() {
   return `<div class="home">
     <div class="logo" data-ui="logo" role="banner"><h1 class="sr">Aile Gecesi</h1>${tiles('AİLE', 0)}${tiles('GECESİ', 4)}</div>
     <div class="card prof2" data-ui="editprof"><div class="pav">${me.av}</div><div class="pinfo"><b>${esc(me.name)}</b><small>Seviye ${L.lv}: ${TITLES[Math.min(TITLES.length - 1, Math.floor((L.lv - 1) / 3))]}</small><div class="xp"><i style="width:${L.pct}%"></i></div><small class="muted">${st.games} oyun, ${st.wins} galibiyet${fav && GAMES[fav] ? `, en çok ${GAMES[fav].icon} ${GAMES[fav].name}` : ''}</small></div><span class="edit">✎</span></div>
-    <button class="btn big" data-ui="create">${ui('plus')} Oda kur</button>
-    <form class="row joinf" data-join><input name="c" inputmode="numeric" maxlength="4" placeholder="Oda kodu" autocomplete="off" value="${esc(new URLSearchParams(location.search).get('oda') || '')}"><button class="btn">Katıl</button></form>
+    ${ORTAM === 'canli' ? '' : '<div class="card warn small center"><b>Önizleme.</b> Buradaki odalar canlı uygulamadakilerden ayrıdır.</div>'}
+    <button class="btn big" data-ui="create" ${app.bekleme ? 'disabled' : ''}>${app.bekleme ? `<span class="mini-spin"></span> ${app.bekleme}` : `${ui('plus')} Oda kur`}</button>
+    <form class="row joinf" data-join><input name="c" inputmode="numeric" maxlength="4" placeholder="Oda kodu" autocomplete="off" value="${esc(new URLSearchParams(location.search).get('oda') || '')}"><button class="btn" ${app.bekleme ? 'disabled' : ''}>Katıl</button></form>
     ${recentRooms()}
     <div class="grid2"><button class="btn ghost" data-ui="screen">${ui('tv')} Ortak ekran</button><button class="btn ghost" data-ui="howto">${ui('help')} Nasıl oynanır</button></div>
     <button class="btn ghost sm" data-ui="settings">${ui('gear')} Ayarlar</button>
@@ -907,112 +390,37 @@ function howto() {
 
 function settings() {
   return `<div class="pagehead"><button class="ib" data-ui="home" aria-label="Geri">${ui('back')}</button><h2>⚙️ Ayarlar</h2></div>
-  <div class="card"><label>Aile kodu <small class="muted">(lig ve sorular bu koda kaydedilir, tüm aile aynı kodu kullanmalı)</small></label><input id="famIn" value="${esc(app.fam)}" maxlength="20"><button class="btn sm" data-ui="savefam">Kaydet</button></div>
   <div class="card"><label class="row"><input type="checkbox" data-ui-sound ${soundOn() ? 'checked' : ''} style="width:auto"> Ses efektleri</label><label class="row"><input type="checkbox" data-ui-music ${musicOn() ? 'checked' : ''} style="width:auto"> Arka plan müziği</label><label class="row"><input type="checkbox" data-ui-vib ${LS('vib', true) ? 'checked' : ''} style="width:auto"> Titreşim</label></div>
   ${app.dev ? `<button class="btn ghost" data-ui="devtools">🛠️ Geliştirici araçları</button>` : ''}
-  <div class="card small muted">Sürüm ${APP_VERSION}${window.AndroidApp ? ' · APK ' + (window.AndroidApp.version?.() || '') : ''}</div>`;
+  <button class="btn ghost" data-ui="sorun">🐞 Sorun bildir${hataSayisi() ? ` (${hataSayisi()} kayıt)` : ''}</button>
+  <div class="card small muted">Sürüm ${APP_VERSION}${ORTAM === 'canli' ? '' : ' önizleme'}${window.AndroidApp ? ' · APK ' + (window.AndroidApp.version?.() || '') : ''}</div>`;
 }
 
-/* ───────── aile (lig, rozet, albüm, sorular, kartlar) ───────── */
-const fcache = {};
-async function loadFam(tab) {
-  if (tab === 'lig') {
-    fcache.lig = (await db.get(`${fams()}/lig/${app.ui.month || monthKey()}`)) || {};
-    fcache.months = Object.keys((await db.get(`${fams()}/lig`)) || {})
-      .sort()
-      .reverse();
-  }
-  if (tab === 'rozet') {
-    fcache.rozet = (await db.get(`${fams()}/rozet`)) || {};
-    fcache.istat = (await db.get(`${fams()}/istat`)) || {};
-  }
-  if (tab === 'album')
-    fcache.album = Object.values((await db.get(`${fams()}/album`)) || {})
-      .sort((a, b) => b.at - a.at)
-      .slice(0, 100);
-  if (tab === 'soru') fcache.soru = (await db.get(`${fams()}/sorular`)) || {};
-  if (tab === 'kart') fcache.kart = (await db.get(`${fams()}/kartlar`)) || DEFAULT_CARDS;
-  render();
+/** Sorun bildir: rapor önce kullanıcıya gösterilir, yalnız kendisi paylaşırsa gider */
+function sorun() {
+  return `<div class="pagehead"><button class="ib" data-ui="home" aria-label="Geri">${ui('back')}</button><h2>🐞 Sorun bildir</h2></div>
+  <div class="card"><label for="snot">Ne oldu?</label><textarea id="snot" data-keep="snot" rows="3" maxlength="400" placeholder="Örnek: Okeyde taş atınca ekran dondu"></textarea>
+  <div class="row"><button class="btn" data-ui="sorungonder">Gönder</button><button class="btn ghost" data-ui="sorunkopya">Kopyala</button></div>
+  <small class="muted">Aşağıdaki bilgiler bu cihazda durur. Sen göndermedikçe kimseye gitmez. Ad, oda kodu ve sohbet yazılmaz.</small></div>
+  <pre class="card small rapor">${esc(rapor(app.keep.snot || ''))}</pre>
+  ${hataSayisi() ? '<button class="btn ghost sm" data-ui="sorunsil">Kayıtları sil</button>' : ''}`;
 }
-const QK = {
-  blof: ['Blöf', 'Soru (boşluk için ___ yaz)', 'Gerçek cevap'],
-  kim: ['Kim Yapar?', 'Soru'],
-  bilgi: ['Bilgi Yarışması', 'Soru', 'Doğru cevap', 'Yanlış 1', 'Yanlış 2', 'Yanlış 3'],
-  dogruluk: ['Doğruluk', 'Soru'],
-  cesaret: ['Cesaret', 'Görev'],
-};
-function family() {
-  const t = app.ui.famTab;
-  const tabs = [
-    ['lig', '🏆 Lig'],
-    ['rozet', '🏅 Rozetler'],
-    ['album', '📸 Albüm'],
-    ['soru', '❓ Sorularımız'],
-    ['kart', '🃏 Kartlar'],
-  ];
-  let h = `<div class="pagehead"><button class="ib" data-ui="home" aria-label="Geri">${ui('back')}</button><h2>Aile: ${esc(app.fam)}</h2></div><div class="tabs">${tabs.map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-ftab="${k}">${l}</button>`).join('')}</div>`;
-  if (t === 'lig') {
-    const L = Object.values(fcache.lig || {}).sort((a, b) => b.pts - a.pts);
-    h += `<div class="row"><select data-ui-month>${[monthKey(), ...(fcache.months || []).filter(m => m !== monthKey())].map(m => `<option ${m === (app.ui.month || monthKey()) ? 'selected' : ''}>${m}</option>`).join('')}</select></div>`;
-    h += L.length
-      ? `<div class="card sb"><h4>${(app.ui.month || monthKey()) === monthKey() ? 'Bu ayın sezonu' : 'Sezon ' + app.ui.month}</h4>${L.map((x, i) => `<div class="sbr"><b>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'}</b> <span class="chip">${x.av} ${esc(x.name)}</span><small>${x.games} oyun · ${x.wins} galibiyet</small><span class="pts">${x.pts}</span></div>`).join('')}</div>${app.ui.month && app.ui.month !== monthKey() ? `<div class="card center">🏆 ${esc(L[0].name)} bu ayın şampiyonu oldu!</div>` : ''}`
-      : '<div class="card muted center">Bu ay henüz oyun oynanmadı.</div>';
+async function kopyala(t) {
+  try {
+    await navigator.clipboard.writeText(t);
+  } catch {
+    const x = Object.assign(document.createElement('textarea'), { value: t });
+    document.body.appendChild(x).select();
+    document.execCommand('copy');
+    x.remove();
   }
-  if (t === 'rozet') {
-    const R = fcache.rozet || {};
-    h += Object.keys(R).length
-      ? Object.entries(R)
-          .map(
-            ([k, gs]) =>
-              `<div class="card"><b>${esc(k)}</b><div class="badges">${Object.entries(gs)
-                .map(([gid, n]) => {
-                  const G = GAMES[gid];
-                  if (!G) return '';
-                  const tier = n >= 25 ? 3 : n >= 10 ? 2 : n >= 3 ? 1 : 0;
-                  return `<div class="bdg ${tier ? '' : 'lock'}"><span class="gi">${gicon(G.id, G.icon)}</span><b>${G.badge}</b><small>${n} galibiyet ${'⭐'.repeat(tier)}</small></div>`;
-                })
-                .join('')}</div></div>`,
-          )
-          .join('')
-      : '<div class="card muted center">Rozetler oyunları kazandıkça gelir. Bir oyunu 3 kez kazanan o oyunun unvanını alır.</div>';
-  }
-  if (t === 'album')
-    h +=
-      (fcache.album || [])
-        .map(
-          a =>
-            `<div class="card small">📸 ${esc(a.text)}<br><small class="muted">${new Date(a.at).toLocaleString('tr-TR')}</small></div>`,
-        )
-        .join('') || '<div class="card muted center">Oyun anıları burada birikecek.</div>';
-  if (t === 'soru') {
-    const k = app.ui.qk || 'blof',
-      def = QK[k];
-    h += `<div class="row wrap">${Object.entries(QK)
-      .map(([kk, d]) => `<button class="pill ${kk === k ? 'on' : ''}" data-qk="${kk}">${d[0]}</button>`)
-      .join('')}</div>`;
-    h += `<form class="card" data-addq="${k}">${def
-      .slice(1)
-      .map((l, i) => `<input name="f${i}" placeholder="${l}" required="${i < 2 ? '' : ''}" maxlength="140">`)
-      .join(
-        '',
-      )}<button class="btn">+ Ekle</button><div class="small muted">Aileye özel sorular: "Babam 1995'te hangi arabayı aldı?" gibi. Oyunlarda normal sorularla karışık gelir.</div></form>`;
-    h += Object.entries(fcache.soru?.[k] || {})
-      .map(
-        ([id, q]) =>
-          `<div class="card small row"><span>${esc(q.q)}${q.a ? ` → <b>${esc(q.a)}</b>` : ''}</span><button class="btn sm ghost" data-delq="${k}/${id}">✕</button></div>`,
-      )
-      .join('');
-  }
-  if (t === 'kart') {
-    const K = fcache.kart || DEFAULT_CARDS;
-    h += ['odul', 'ceza']
-      .map(
-        kind =>
-          `<div class="card"><h4>${kind === 'odul' ? '🎁 Ödül kartları' : '😈 Ceza kartları'}</h4>${(K[kind] || []).map((c, i) => `<div class="row small"><span>${esc(c)}</span><button class="btn sm ghost" data-delk="${kind}/${i}">✕</button></div>`).join('')}<form class="row" data-addk="${kind}"><input name="v" placeholder="Yeni kart" maxlength="80"><button class="btn sm">+</button></form></div>`,
-      )
-      .join('');
-  }
-  return h;
+  toast('Kopyalandı');
+}
+async function sorunGonder() {
+  const t = rapor(app.keep.snot || '');
+  if (window.AndroidApp?.share) return window.AndroidApp.share(t);
+  if (navigator.share) return navigator.share({ title: 'Aile Gecesi sorun bildirimi', text: t }).catch(() => {});
+  await kopyala(t);
 }
 
 /* geçiş anları: geri sayım, sıra sende, sonuç kaydı */
@@ -1085,14 +493,18 @@ function turnPing() {
 
 /* ───────── çizim (render) ───────── */
 let rq = false;
-export function render() {
+setRender(() => {
   if (rq) return;
   rq = true;
   setTimeout(() => {
     rq = false;
-    draw();
+    try {
+      draw();
+    } catch (e) {
+      kaydet(e, 'çizim');
+    }
   }, 16);
-}
+});
 function draw() {
   const root = $app();
   if (!root) return;
@@ -1111,10 +523,10 @@ function draw() {
   root.querySelectorAll('[data-persist]').forEach(n => (persist[n.dataset.persist] = n));
   let html = '';
   if (app.screen === 'room') html = roomView();
-  else if (app.screen === 'family') html = family();
+  else if (app.screen === 'sorun') html = sorun();
   else if (app.screen === 'settings') html = settings();
   else if (app.screen === 'howto') html = howto();
-  else if (app.screen === 'dev') html = devPanel(app, null);
+  else if (app.screen === 'dev') html = devPanel(null);
   else html = home();
   if (app.screen === 'room' && app.ui.rules) {
     const G = GAMES[app.ui.rules];
@@ -1155,12 +567,12 @@ function draw() {
   if (app.screen === 'room' && app.S?.phase === 'game' && app.S.g) {
     const G = GAMES[app.S.gameId];
     try {
-      G.mount?.(root, V(app.S), send, app.S);
+      G.mount?.(root, V(app.S), send, app.S, cizim);
     } catch (e) {
-      console.error(e);
+      kaydet(e, 'bağlama ' + app.S.gameId);
     }
   }
-  if (app.screen === 'dev' || app.ui.devOpen) devBind(root, app);
+  if (app.screen === 'dev' || app.ui.devOpen) devBind(root);
   timers();
 }
 const flipOpen = new Set();
@@ -1181,7 +593,7 @@ let liveT = {};
 function bind() {
   const root = $app();
   root.addEventListener('click', async e => {
-    const t = e.target.closest('button, [data-ui], [data-flip], .modal');
+    const t = e.target.closest('button, [data-ui], [data-flip], [data-kick], .modal');
     if (!t) return;
     if (t.dataset.flip !== undefined) {
       t.classList.toggle('open');
@@ -1225,26 +637,20 @@ function bind() {
     }
     if (t.dataset.av) {
       me.av = t.dataset.av;
-      SV(ME_KEY, me);
       app.ui.avs = false;
       const nmv = document.querySelector('#nm')?.value;
-      if (nmv !== undefined) me.name = nmv.trim().slice(0, 16) || me.name;
+      if (nmv !== undefined) me.name = ad(nmv) || me.name;
+      meKaydet();
       render();
       return;
     }
     if (t.dataset.react) {
-      db.push(rp('fx'), { kind: 'react', data: { e: t.dataset.react, av: me.av }, at: Date.now() });
-      return;
+      return tepkiVer({ e: t.dataset.react });
     }
     if (t.dataset.snd) {
-      db.push(rp('fx'), {
-        kind: 'react',
-        data: { e: SOUNDS[t.dataset.snd].split(' ')[0], av: me.av, snd: t.dataset.snd },
-        at: Date.now(),
-      });
-      return;
+      return tepkiVer({ e: SOUNDS[t.dataset.snd].split(' ')[0], s: t.dataset.snd });
     }
-    if (t.dataset.rejoin) return joinRoom(t.dataset.rejoin);
+    if (t.dataset.rejoin) return odaGir(t.dataset.rejoin);
     if (t.dataset.forget) {
       SV(
         'recentRooms',
@@ -1252,29 +658,6 @@ function bind() {
       );
       if (LS('lastRoom', null)?.code === t.dataset.forget) SV('lastRoom', null);
       return render();
-    }
-    if (t.dataset.ftab) {
-      app.ui.famTab = t.dataset.ftab;
-      loadFam(t.dataset.ftab);
-      return;
-    }
-    if (t.dataset.qk) {
-      app.ui.qk = t.dataset.qk;
-      render();
-      return;
-    }
-    if (t.dataset.delq) {
-      await db.remove(`${fams()}/sorular/${t.dataset.delq}`);
-      loadFam('soru');
-      return;
-    }
-    if (t.dataset.delk) {
-      const [k, i] = t.dataset.delk.split('/');
-      const K = structuredClone(fcache.kart || DEFAULT_CARDS);
-      K[k].splice(+i, 1);
-      await db.set(`${fams()}/kartlar`, K);
-      loadFam('kart');
-      return;
     }
     if (t.dataset.botlvl) {
       send({ t: 'botlvl', pid: t.dataset.botlvl });
@@ -1306,35 +689,25 @@ function bind() {
     } else if (u === 'music') {
       music(!musicOn());
       render();
-    } else if (u === 'create') createRoom();
+    } else if (u === 'create') odaKur();
     else if (u === 'screen') {
       const c = prompt('Ortak ekran için oda kodu');
-      if (c) joinRoom(c, 'screen');
-    } else if (u === 'family') {
-      saveProfile();
-      app.screen = 'family';
-      loadFam(app.ui.famTab);
+      if (c && /^\d{4,6}$/.test(c.trim())) ekranAc(c.trim());
+      else if (c) toast('Oda kodu 4 haneli olmalı');
     } else if (u === 'settings') {
       app.screen = 'settings';
       render();
     } else if (u === 'home') {
-      app.screen = 'home';
+      app.screen = app.screen === 'sorun' && app.sorunDonus === 'room' && app.code ? 'room' : 'home';
       render();
     } else if (u === 'avs') {
       app.ui.avs = !app.ui.avs;
       render();
-    } else if (u === 'savefam') {
-      const v = document.getElementById('famIn').value.trim();
-      if (v) {
-        app.fam = v;
-        SV('fam', v);
-        toast('Aile kodu kaydedildi');
-      }
     } else if (u === 'leave') {
-      if (app.role === 'player' && app.S) minimize();
-      else leave();
+      if (app.role === 'player' && app.S) kucult();
+      else ayril();
     } else if (u === 'leaveroom') {
-      if (confirm('Odadan tamamen ayrılmak istiyor musun?')) leave();
+      if (confirm('Odadan tamamen ayrılmak istiyor musun?')) ayril();
     } else if (u === 'chat') {
       app.ui.chat = !app.ui.chat;
       app.ui.openAt = Date.now();
@@ -1348,12 +721,10 @@ function bind() {
       render();
     } else if (u === 'share') {
       const url = location.origin + location.pathname + '?oda=' + app.code;
-      if (navigator.share)
+      if (window.AndroidApp?.share) window.AndroidApp.share(`Aile Gecesi oda kodu: ${app.code}\n${url}`);
+      else if (navigator.share)
         navigator.share({ title: 'Aile Gecesi', text: `Oda kodu: ${app.code}`, url }).catch(() => {});
-      else {
-        navigator.clipboard?.writeText(url);
-        toast('Oda bağlantısı kopyalandı');
-      }
+      else kopyala(url);
     } else if (u === 'fs') {
       const d = document;
       if (d.fullscreenElement) d.exitFullscreen?.();
@@ -1376,8 +747,7 @@ function bind() {
       send({ t: 'start', game: app.ui.sel, opts: app.ui.opts });
       app.ui.sel = null;
     } else if (u === 'suggest') {
-      const G = GAMES[app.ui.sel];
-      db.push(rp('fx'), { kind: 'suggest', data: { name: me.name, av: me.av, game: G.name }, at: Date.now() });
+      tepkiVer({ o: app.ui.sel });
       app.ui.sel = null;
       render();
     } else if (u === 'night') send({ t: 'night', count: app.ui.nightN });
@@ -1397,16 +767,27 @@ function bind() {
         voiceLeave();
         toast('Sesli sohbetten çıktın');
       } else
-        voiceJoin(app.code, me.pid, render)
-          .then(() => {
-            toast('🎙️ Sesli sohbete katıldın');
+        voiceJoin(render)
+          .then(ok => {
+            if (ok) toast('🎙️ Sesli sohbete katıldın');
             render();
           })
           .catch(err => toast(err.message, 4000));
     } else if (u === 'mic') {
       voiceMute();
       render();
-    } else if (u === 'addbot') send({ t: 'addbot', lvl: app.ui.botLvl || 2 });
+    } else if (u === 'yenile') location.reload();
+    else if (u === 'sorun') {
+      app.sorunDonus = app.screen === 'sorun' ? app.sorunDonus : app.screen;
+      app.screen = 'sorun';
+      render();
+    } else if (u === 'sorungonder') sorunGonder();
+    else if (u === 'sorunkopya') kopyala(rapor(app.keep.snot || ''));
+    else if (u === 'sorunsil') {
+      temizle();
+      render();
+    } else if (u === 'apkupdate') window.AndroidApp?.update(app.update.url);
+    else if (u === 'addbot') send({ t: 'addbot', lvl: app.ui.botLvl || 2 });
     else if (u === 'devtools') {
       app.screen = 'dev';
       render();
@@ -1425,10 +806,6 @@ function bind() {
     if (t.matches('[data-ui-music]')) music(t.checked);
     if (t.matches('[data-ui-vib]')) SV('vib', t.checked);
     if (t.matches('[data-ui-spec]')) send({ t: 'spec', v: t.checked });
-    if (t.matches('[data-ui-month]')) {
-      app.ui.month = t.value;
-      loadFam('lig');
-    }
   });
   root.addEventListener('input', e => {
     const t = e.target;
@@ -1458,31 +835,11 @@ function bind() {
       f.querySelector('input')?.focus();
       return;
     }
-    if (f.dataset.join !== undefined) return joinRoom(fd.c);
+    if (f.dataset.join !== undefined) return odaGir(fd.c);
     if (f.dataset.chat !== undefined) {
-      const t = (fd.t || '').trim();
-      if (t) db.push(rp('chat'), { pid: me.pid, name: me.name, av: me.av, text: t.slice(0, 120), at: Date.now() });
+      chatYaz(fd.t);
       f.reset();
       f.querySelector('input').focus();
-      return;
-    }
-    if (f.dataset.addq) {
-      const k = f.dataset.addq;
-      const q = { q: fd.f0, a: fd.f1 || '', w1: fd.f2 || '', w2: fd.f3 || '', w3: fd.f4 || '' };
-      if (!q.q) return;
-      if (k === 'bilgi' && !(q.a && q.w1 && q.w2 && q.w3)) return toast('Bilgi sorusu için 4 seçeneğin hepsini yaz');
-      if (k === 'blof' && (!q.a || !q.q.includes('___'))) return toast('Soruda ___ boşluğu ve gerçek cevap olmalı');
-      await db.push(`${fams()}/sorular/${k}`, q);
-      toast('Eklendi');
-      loadFam('soru');
-      return;
-    }
-    if (f.dataset.addk) {
-      const K = structuredClone(fcache.kart || DEFAULT_CARDS);
-      if (!fd.v) return;
-      (K[f.dataset.addk] ||= []).push(fd.v);
-      await db.set(`${fams()}/kartlar`, K);
-      loadFam('kart');
       return;
     }
   });
@@ -1497,7 +854,7 @@ function flushLive() {
 
 /* ───────── güncelleme kartı (APK) ───────── */
 async function checkUpdate() {
-  if (!window.AndroidApp?.versionCode) return;
+  if (!window.AndroidApp?.versionCode || ORTAM !== 'canli') return;
   try {
     const r = await fetch('https://api.github.com/repos/umutyasa/aile-gecesi/releases/latest');
     if (!r.ok) return;
@@ -1509,9 +866,17 @@ async function checkUpdate() {
       app.update = { v: j.tag_name, url: apk.browser_download_url };
       const el = document.getElementById('upd');
       if (el)
-        el.innerHTML = `<div class="card upd"><b>🚀 Yeni sürüm hazır (${esc(j.tag_name)})</b><button class="btn" onclick="AndroidApp.update('${apk.browser_download_url}')">Güncelle</button></div>`;
+        el.innerHTML = `<div class="card upd"><b>🚀 Yeni sürüm hazır (${esc(j.tag_name)})</b><button class="btn" data-ui="apkupdate">Güncelle</button></div>`;
     }
   } catch {}
+}
+
+/** Ortak ekran ayrı kimlikle açılır: aynı tarayıcıdaki oyuncunun eli televizyona düşmez */
+function ekranAc(kod) {
+  const q = new URLSearchParams(location.search);
+  q.delete('oda');
+  q.set('ekran', kod);
+  location.href = '?' + q;
 }
 
 /* ───────── başlat ───────── */
@@ -1525,40 +890,40 @@ addEventListener(
 );
 bind();
 render();
+giris().catch(e => kaydet(e, 'giriş')); // kimlik önden alınır; oda kurarken beklenmez
+devBaslat();
 const qOda = new URLSearchParams(location.search).get('oda');
 const last = LS('lastRoom', null);
-if (qOda && me.name) joinRoom(qOda, 'player');
-else if (last && !last.min && me.name && Date.now() - last.at < 36e5 * 3 && last.role === 'player')
-  joinRoom(last.code, 'player');
+if (EKRAN) odaGir(EKRAN, 'screen');
+else if (qOda && me.name) odaGir(qOda);
+else if (last && !last.min && me.name && Date.now() - last.at < 36e5 * 3 && last.role === 'player') odaGir(last.code);
 setTimeout(checkUpdate, 1500);
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && app.code && app.role === 'player')
-    db.set(rp(`presence/${me.pid}`), { t: Date.now(), name: me.name });
-});
-window.__app = app;
+setInterval(keepAwake, 15000);
+if (location.hostname === 'localhost') window.__app = app; // testler durumu buradan okur
 // tarayıcının geri tuşu: odadan çıkarmaz, ana sayfaya alır
 window.addEventListener('popstate', () => {
   if (app.screen === 'room') {
-    if (app.role === 'player' && app.S) minimize();
-    else leave();
+    if (app.role === 'player' && app.S) kucult();
+    else ayril();
   }
 });
 // Android geri tuşu: açık pencereyi kapat, yoksa varsayılan davranış
 window.__back = () => {
-  if (app.ui.sel || app.ui.chat || app.ui.react || app.ui.devOpen || app.ui.avs) {
-    Object.assign(app.ui, { sel: null, chat: false, react: false, devOpen: false, avs: false });
+  if (app.ui.sel || app.ui.chat || app.ui.react || app.ui.devOpen || app.ui.rules) {
+    Object.assign(app.ui, { sel: null, chat: false, react: false, devOpen: false, rules: null });
     render();
     return true;
   }
   if (app.screen === 'room') {
-    if (app.role === 'player' && app.S) minimize();
-    else leave();
+    if (app.role === 'player' && app.S) kucult();
+    else ayril();
     return true;
   }
   if (app.screen !== 'home') {
-    app.screen = 'home';
+    app.screen = app.screen === 'sorun' && app.sorunDonus === 'room' && app.code ? 'room' : 'home';
     render();
     return true;
   }
   return false;
 };
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(e => kaydet(e, 'servis'));

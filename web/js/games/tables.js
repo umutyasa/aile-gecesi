@@ -32,10 +32,8 @@ export function tables(def) {
       return g.tabs.findIndex(t => t.ps.includes(p));
     },
     act(g, p, a, ctx) {
-      const ti = a.tab ?? this.tab(g, p);
-      const t = g.tabs[ti];
+      const t = g.tabs[this.tab(g, p)];
       if (!t || t.done) return;
-      if (!t.ps.includes(p)) return;
       def.actT(t, p, a, ctx);
       this._chk(g, ctx);
     },

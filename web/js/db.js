@@ -1,38 +1,52 @@
-import { FIREBASE_CONFIG } from './config.js';
+// Veri katmanı: gerçek ortamda Firebase, ?yerel ile tek cihazdaki sekmeler arasında test modu.
+import { FIREBASE_CONFIG, SEKME, EKRAN, SINAMA } from './config.js';
+import { baglan } from '../lib/firebase.js';
 
 const split = p => p.split('/').filter(Boolean);
+const SAAT = { '.sv': 'timestamp' };
 const clone = v => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
+const saatli = v =>
+  v && typeof v === 'object'
+    ? v['.sv']
+      ? Date.now()
+      : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, saatli(x)]))
+    : v;
 
-// Yerel test modu: sekmeler arası BroadcastChannel ile işlem yayını (Firebase yokken).
+// Yerel test modu: sekmeler arası BroadcastChannel ile işlem yayını. Kural denetimi yoktur.
 function makeLocal() {
-  const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('agdb2') : null;
-  let tree = JSON.parse(localStorage.getItem('agdb2') || '{}');
-  const subs = new Set();
+  const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('agdb3') : null;
+  let tree = JSON.parse(localStorage.getItem('agdb3') || '{}');
+  let synced = false,
+    saveT = null,
+    pc = 0;
+  const subs = new Set(),
+    dis = [];
   const getAt = p => split(p).reduce((n, k) => (n && typeof n === 'object' ? n[k] : undefined), tree);
   const setAt = (p, v) => {
-    const ks = split(p);
-    if (!ks.length) {
-      tree = v ?? {};
-      return;
-    }
+    const ks = split(p),
+      yol = [];
     let n = tree;
     for (const k of ks.slice(0, -1)) {
-      if (!n[k] || typeof n[k] !== 'object') n[k] = {};
+      if (!n[k] || typeof n[k] !== 'object') {
+        if (v === null || v === undefined) return;
+        n[k] = {};
+      }
+      yol.push([n, k]);
       n = n[k];
     }
-    if (v === null || v === undefined) delete n[ks.at(-1)];
-    else n[ks.at(-1)] = clone(v);
-  };
-  let saveT = null;
-  const persist = () => {
-    clearTimeout(saveT);
-    saveT = setTimeout(() => localStorage.setItem('agdb2', JSON.stringify(tree)), 300);
+    if (v === null || v === undefined) {
+      delete n[ks.at(-1)];
+      // Firebase gibi: boşalan dallar da silinir
+      for (const [ust, k] of yol.reverse()) if (!Object.keys(ust[k]).length) delete ust[k];
+    } else n[ks.at(-1)] = clone(v);
   };
   const notify = () => {
-    persist();
-    subs.forEach(f => f());
+    clearTimeout(saveT);
+    saveT = setTimeout(() => localStorage.setItem('agdb3', JSON.stringify(tree)), 300);
+    [...subs].forEach(f => f());
   };
   const op = ops => {
+    ops = ops.map(([p, v]) => [p, saatli(v)]);
     ops.forEach(([p, v]) => setAt(p, v));
     bc?.postMessage({ ops });
     notify();
@@ -51,14 +65,19 @@ function makeLocal() {
     };
     bc.postMessage({ ask: 1 });
   }
-  let synced = false;
-  const dis = [];
-  addEventListener('pagehide', () => {
-    if (dis.length) op(dis);
-  });
-  let pc = 0;
+  addEventListener('pagehide', () => dis.length && op(dis.map(p => [p, null])));
+  const kimlik = () => {
+    const depo = EKRAN ? sessionStorage : localStorage,
+      k = 'kimlik' + (EKRAN ? 'E' : SEKME);
+    let u = depo.getItem(k);
+    if (!u) depo.setItem(k, (u = crypto.randomUUID().replaceAll('-', '').slice(0, 28)));
+    return u;
+  };
   return {
     local: true,
+    TS: SAAT,
+    giris: async () => kimlik(),
+    fark: () => 0,
     get: async p => clone(getAt(p)),
     set: async (p, v) => op([[p, v]]),
     update: async (p, o) => op(Object.entries(o).map(([k, v]) => [p + '/' + k, v])),
@@ -78,65 +97,26 @@ function makeLocal() {
         }
       };
       subs.add(f);
-      f();
+      queueMicrotask(() => subs.has(f) && f());
       return () => subs.delete(f);
     },
     onAdded(p, cb) {
       const seen = new Set();
       const f = () => {
         const o = getAt(p) || {};
-        Object.keys(o)
-          .sort()
-          .forEach(k => {
-            if (!seen.has(k)) {
-              seen.add(k);
-              cb(k, clone(o[k]));
-            }
-          });
+        for (const k of Object.keys(o).sort())
+          if (!seen.has(k)) {
+            seen.add(k);
+            cb(k, clone(o[k]));
+          }
       };
       subs.add(f);
-      f();
+      queueMicrotask(() => subs.has(f) && f());
       return () => subs.delete(f);
     },
-    onDisconnect(p, v = null) {
-      dis.push([p, v]);
-    },
+    onDisconnect: async p => void dis.push(p),
     connected: cb => cb(true),
   };
 }
 
-function makeFirebase() {
-  const app = firebase.initializeApp(FIREBASE_CONFIG);
-  const d = app.database();
-  const r = p => d.ref(p);
-  return {
-    local: false,
-    get: async p => (await r(p).get()).val(),
-    set: (p, v) => r(p).set(v),
-    update: (p, o) => r(p).update(o),
-    push: async (p, v) => {
-      const x = r(p).push();
-      await x.set(v);
-      return x.key;
-    },
-    remove: p => r(p).remove(),
-    on(p, cb) {
-      const f = s => cb(s.val());
-      r(p).on('value', f);
-      return () => r(p).off('value', f);
-    },
-    onAdded(p, cb) {
-      const f = s => cb(s.key, s.val());
-      r(p).on('child_added', f);
-      return () => r(p).off('child_added', f);
-    },
-    onDisconnect(p, v = null) {
-      v === null ? r(p).onDisconnect().remove() : r(p).onDisconnect().set(v);
-    },
-    connected(cb) {
-      r('.info/connected').on('value', s => cb(!!s.val()));
-    },
-  };
-}
-
-export const db = FIREBASE_CONFIG && typeof firebase !== 'undefined' ? makeFirebase() : makeLocal();
+export const db = FIREBASE_CONFIG ? baglan(FIREBASE_CONFIG, { oturum: !!EKRAN, ...SINAMA }) : makeLocal();

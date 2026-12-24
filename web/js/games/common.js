@@ -16,7 +16,7 @@ export const board = (v, scores, title = 'Puanlar') => {
 export const waiting = (v, ps, done) =>
   `<div class="muted small">Bekleniyor: ${
     ps
-      .filter(p => !done[p])
+      .filter(p => done[p] === undefined || done[p] === null || done[p] === false)
       .map(p => v.av(p) + ' ' + esc(v.name(p)))
       .join(', ') || '—'
   }</div>`;

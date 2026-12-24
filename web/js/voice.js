@@ -1,31 +1,31 @@
-// Sesli sohbet: odadaki oyuncular arasında doğrudan (WebRTC) ses bağlantısı. Sinyalleşme Firebase üzerinden.
-// rooms/{kod}/voice/{pid}        : sesliye katılanlar
-// rooms/{kod}/rtc/{alıcı}/{push}  : teklif / cevap / ICE mesajları
+// Sesli sohbet: odadaki oyuncular arasında doğrudan (WebRTC) ses bağlantısı. Tanışma mesajları Firebase üzerinden.
+// oda/{kod}/ses/{kimlik}         : sesliye katılanlar (herkes görür)
+// oda/{kod}/rtc/{alıcı}/{mesaj}  : teklif / cevap / adres mesajları (yalnız alıcısı okur)
+// Yalnız oyuncu listesinde görünen kişilerle bağlantı kurulur: gizli dinleyici olamaz.
 import { db } from './db.js';
+import { app, me } from './durum.js';
+import { yol, pidOf } from './oda.js';
 
 const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
-const V = {
-  on: false,
-  muted: false,
-  stream: null,
-  peers: {},
-  subs: [],
-  code: null,
-  me: null,
-  talking: {},
-  onChange: null,
-};
-const path = p => `rooms/${V.code}/${p}`;
+const V = { on: false, muted: false, stream: null, uye: {}, peers: {}, subs: [], talking: {}, onChange: null };
 let audioBox = null,
   actx = null,
   meterTimer = null;
 
-export const voiceState = () => ({ on: V.on, muted: V.muted, members: V.members || {}, talking: V.talking });
+/** members: oyundaki kısa kimliğe göre { [pid]: { m: sessiz mi } } */
+export const voiceState = () => ({
+  on: V.on,
+  muted: V.muted,
+  members: Object.fromEntries(Object.entries(V.uye).map(([u, x]) => [pidOf(u), x])),
+  talking: V.talking,
+});
+const gorunur = u => !!app.S?.players[pidOf(u)];
 
-export async function voiceJoin(code, me, onChange) {
+export async function voiceJoin(onChange) {
   if (V.on) return true;
+  let stream;
   try {
-    V.stream = await navigator.mediaDevices.getUserMedia({
+    stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       video: false,
     });
@@ -36,43 +36,57 @@ export async function voiceJoin(code, me, onChange) {
         : 'Mikrofon açılamadı.',
     );
   }
-  Object.assign(V, { on: true, muted: false, code, me, onChange, peers: {}, talking: {} });
-  audioBox ||= Object.assign(document.body.appendChild(document.createElement('div')), {
-    id: 'voicebox',
-    hidden: true,
-  });
-  db.set(path(`voice/${me}`), { at: Date.now(), m: 0 });
-  db.onDisconnect(path(`voice/${me}`));
-  db.onDisconnect(path(`rtc/${me}`));
+  const birak = () => stream.getTracks().forEach(t => t.stop());
+  if (!app.code || V.on) return birak();
+  Object.assign(V, { on: true, muted: false, stream, onChange, peers: {}, talking: {}, uye: {} });
+  audioBox ||= Object.assign(document.body.appendChild(document.createElement('div')), { id: 'voicebox', hidden: true });
+  try {
+    await db.remove(yol('rtc/' + me.uid));
+    await db.set(yol('ses/' + me.uid), { m: 0, t: db.TS });
+  } catch {
+    birak();
+    V.on = false;
+    throw new Error('Sesli sohbete girilemedi, tekrar dene.');
+  }
+  if (!V.on) return; // bu sırada odadan çıkılmış
+  db.onDisconnect(yol('ses/' + me.uid))?.catch?.(() => {});
   V.subs.push(
-    db.on(path('voice'), members => {
-      V.members = members || {};
+    db.on(yol('ses'), m => {
+      V.uye = m || {};
+      if (!V.uye[me.uid] && app.online) db.set(yol('ses/' + me.uid), { m: V.muted ? 1 : 0, t: db.TS }).catch(() => {});
       syncPeers();
       V.onChange?.();
     }),
   );
   V.subs.push(
-    db.onAdded(path(`rtc/${me}`), (k, msg) => {
-      db.remove(path(`rtc/${me}/${k}`));
-      if (msg) handle(msg);
+    db.onAdded(yol('rtc/' + me.uid), (k, m) => {
+      db.remove(yol(`rtc/${me.uid}/${k}`)).catch(() => {});
+      let d = null;
+      try {
+        d = JSON.parse(m.d);
+      } catch {}
+      if (d) handle(m.f, d);
     }),
   );
-  watch(me, V.stream);
+  const saat = setInterval(syncPeers, 3000);
+  V.subs.push(() => clearInterval(saat));
+  watch(me.uid, stream);
   return true;
 }
 
 export function voiceLeave() {
   if (!V.on) return;
+  V.on = false;
   V.subs.forEach(f => f());
   V.subs = [];
   Object.keys(V.peers).forEach(closePeer);
   V.stream?.getTracks().forEach(t => t.stop());
-  db.remove(path(`voice/${V.me}`));
-  db.remove(path(`rtc/${V.me}`));
+  db.remove(yol('ses/' + me.uid)).catch(() => {});
+  db.remove(yol('rtc/' + me.uid)).catch(() => {});
   clearInterval(meterTimer);
   meterTimer = null;
   meters.clear();
-  Object.assign(V, { on: false, stream: null, members: {}, talking: {} });
+  Object.assign(V, { stream: null, uye: {}, talking: {} });
   paintTalking();
   V.onChange?.();
 }
@@ -80,73 +94,73 @@ export function voiceLeave() {
 export function voiceMute(m = !V.muted) {
   V.muted = m;
   V.stream?.getAudioTracks().forEach(t => (t.enabled = !m));
-  if (V.on) db.set(path(`voice/${V.me}/m`), m ? 1 : 0);
+  if (V.on) db.set(yol(`ses/${me.uid}/m`), m ? 1 : 0).catch(() => {});
   V.onChange?.();
 }
 
 function syncPeers() {
-  const ids = Object.keys(V.members || {}).filter(p => p !== V.me);
-  ids.forEach(p => {
-    if (!V.peers[p] && V.me < p) connect(p, true);
+  if (!V.on) return;
+  const ids = Object.keys(V.uye).filter(u => u !== me.uid && gorunur(u));
+  ids.forEach(u => {
+    if (!V.peers[u] && me.uid < u) connect(u, true);
   });
-  Object.keys(V.peers).forEach(p => {
-    if (!ids.includes(p)) closePeer(p);
+  Object.keys(V.peers).forEach(u => {
+    if (!ids.includes(u)) closePeer(u);
   });
 }
 
-function makePeer(p) {
+function makePeer(u) {
   const pc = new RTCPeerConnection({ iceServers: ICE });
   V.stream.getTracks().forEach(t => pc.addTrack(t, V.stream));
-  pc.onicecandidate = e => e.candidate && send(p, { t: 'ice', c: e.candidate.toJSON() });
+  pc.onicecandidate = e => e.candidate && send(u, { t: 'ice', c: e.candidate.toJSON() });
   pc.ontrack = e => {
-    let a = document.getElementById('va-' + p);
+    let a = document.getElementById('va-' + u);
     if (!a) {
       a = document.createElement('audio');
-      a.id = 'va-' + p;
+      a.id = 'va-' + u;
       a.autoplay = true;
       a.playsInline = true;
       audioBox.appendChild(a);
     }
     a.srcObject = e.streams[0];
     a.play?.().catch(() => {});
-    watch(p, e.streams[0]);
+    watch(u, e.streams[0]);
   };
   pc.onconnectionstatechange = () => {
-    if (['failed', 'closed'].includes(pc.connectionState)) {
-      closePeer(p);
-      if (V.on && V.members?.[p] && V.me < p) setTimeout(() => connect(p, true), 1500);
+    if (['failed', 'closed'].includes(pc.connectionState) && V.peers[u]?.pc === pc) {
+      closePeer(u);
+      if (V.on && V.uye[u] && me.uid < u) setTimeout(() => V.on && !V.peers[u] && gorunur(u) && connect(u, true), 1500);
     }
   };
-  V.peers[p] = { pc, queue: [] };
+  V.peers[u] = { pc, queue: [] };
   return pc;
 }
 
-async function connect(p, initiator) {
-  const pc = makePeer(p);
+async function connect(u, initiator) {
+  const pc = makePeer(u);
   if (!initiator) return pc;
   const offer = await pc.createOffer({ offerToReceiveAudio: true });
   await pc.setLocalDescription(offer);
-  send(p, { t: 'offer', sdp: offer.sdp });
+  send(u, { t: 'offer', sdp: offer.sdp });
   return pc;
 }
 
-async function handle(msg) {
-  const p = msg.from;
-  if (!p || !V.on) return;
+async function handle(u, msg) {
+  if (!V.on || !V.uye[u] || !gorunur(u)) return; // listede görünmeyen kimseyle bağlantı kurulmaz
   try {
     if (msg.t === 'offer') {
-      if (V.peers[p]) closePeer(p);
-      const pc = await connect(p, false);
+      if (V.peers[u]) closePeer(u);
+      const pc = await connect(u, false);
       await pc.setRemoteDescription({ type: 'offer', sdp: msg.sdp });
       const ans = await pc.createAnswer();
       await pc.setLocalDescription(ans);
-      send(p, { t: 'answer', sdp: ans.sdp });
-      flush(p);
+      send(u, { t: 'answer', sdp: ans.sdp });
+      flush(u);
     } else if (msg.t === 'answer') {
-      await V.peers[p]?.pc.setRemoteDescription({ type: 'answer', sdp: msg.sdp });
-      flush(p);
+      await V.peers[u]?.pc.setRemoteDescription({ type: 'answer', sdp: msg.sdp });
+      flush(u);
     } else if (msg.t === 'ice') {
-      const peer = V.peers[p];
+      const peer = V.peers[u];
       if (!peer) return;
       if (peer.pc.remoteDescription) await peer.pc.addIceCandidate(msg.c);
       else peer.queue.push(msg.c);
@@ -155,44 +169,44 @@ async function handle(msg) {
     console.warn('ses', e);
   }
 }
-function flush(p) {
-  const peer = V.peers[p];
+function flush(u) {
+  const peer = V.peers[u];
   if (!peer) return;
   peer.queue.forEach(c => peer.pc.addIceCandidate(c).catch(() => {}));
   peer.queue = [];
 }
-function send(to, m) {
-  db.push(path(`rtc/${to}`), { ...m, from: V.me });
+function send(u, m) {
+  if (V.on) db.push(yol('rtc/' + u), { f: me.uid, d: JSON.stringify(m) }).catch(() => {});
 }
-function closePeer(p) {
-  V.peers[p]?.pc.close();
-  delete V.peers[p];
-  document.getElementById('va-' + p)?.remove();
-  meters.delete(p);
-  delete V.talking[p];
+function closePeer(u) {
+  V.peers[u]?.pc.close();
+  delete V.peers[u];
+  document.getElementById('va-' + u)?.remove();
+  meters.delete(u);
+  delete V.talking[pidOf(u)];
 }
 
 // konuşma göstergesi: ses seviyesi ölçülür, konuşanın adı parlar (DOM eşitleyiciden bağımsız bir stil ile)
 const meters = new Map();
-function watch(p, stream) {
+function watch(u, stream) {
   try {
     actx ||= new (window.AudioContext || window.webkitAudioContext)();
     const src = actx.createMediaStreamSource(stream),
       an = actx.createAnalyser();
     an.fftSize = 512;
     src.connect(an);
-    meters.set(p, { an, buf: new Uint8Array(an.fftSize) });
+    meters.set(u, { an, buf: new Uint8Array(an.fftSize) });
     meterTimer ||= setInterval(tickMeters, 150);
   } catch {}
 }
 function tickMeters() {
   let changed = false;
-  for (const [p, m] of meters) {
+  for (const [u, m] of meters) {
     m.an.getByteTimeDomainData(m.buf);
     let s = 0;
     for (const v of m.buf) s += (v - 128) ** 2;
-    const lvl = Math.sqrt(s / m.buf.length);
-    const t = lvl > 6 && !(p === V.me && V.muted);
+    const t = Math.sqrt(s / m.buf.length) > 6 && !(u === me.uid && V.muted),
+      p = pidOf(u);
     if (!!V.talking[p] !== t) {
       V.talking[p] = t;
       changed = true;

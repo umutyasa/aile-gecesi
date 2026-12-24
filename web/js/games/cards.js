@@ -206,7 +206,7 @@ export const batak = tables({
     if (t.phase === 'bid' && t.ps[t.bi] === p) {
       if (a.x === 'bid') {
         const n = +a.n;
-        if (n <= t.bid || n < 4 || n > 13) return;
+        if (!Number.isInteger(n) || n <= t.bid || n < 4 || n > 13) return;
         t.bid = n;
         t.bidder = p;
         t.bids[p] = n;

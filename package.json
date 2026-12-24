@@ -3,12 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test/smoke.mjs && node test/bots.mjs && node test/botgames.mjs",
-    "test:tarayici": "node test/acilis.mjs",
-    "format": "prettier --write \"web/**/*.{js,css,html}\""
+    "lib": "esbuild araclar/firebase-kaynak.js --bundle --minify --format=esm --platform=browser --target=es2020 --legal-comments=eof --outfile=web/lib/firebase.js",
+    "kurallar": "node araclar/kurallar.mjs",
+    "test": "node test/hepsi.mjs",
+    "test:tarayici": "node test/tarayici.mjs",
+    "format": "prettier --write \"web/js/**/*.js\" \"web/*.{css,html}\" \"test/**/*.mjs\" \"araclar/**/*\""
   },
   "devDependencies": {
+    "esbuild": "^0.25.0",
+    "firebase": "10.12.2",
     "playwright-core": "^1.49.0",
-    "prettier": "^3.10.1"
+    "prettier": "^3.10.1",
+    "targaryen": "3.1.0",
+    "ws": "^8.18.0"
   }
 }

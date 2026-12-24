@@ -84,6 +84,7 @@ export const tombala = {
   act(g, p, a, ctx) {
     if (a.x === 'draw' && p === ctx.S.host && g.speed === 'Elle') return this.draw(g, ctx);
     if (a.x === 'mark') {
+      if (!g.cards[p]?.flat().includes(a.n) || a.n === null) return;
       const m = ((g.mk ||= {})[p] ||= {});
       m[a.n] ? delete m[a.n] : (m[a.n] = 1);
       return;

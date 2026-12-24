@@ -458,7 +458,7 @@ export function effect(kind, data) {
   } else if (kind === 'react') {
     const p = document.createElement('div');
     p.className = 'fx-react';
-    p.innerHTML = `${data.e}<small>${data.av || ''}</small>`;
+    p.append(data.e, Object.assign(document.createElement('small'), { textContent: data.av || '' }));
     p.style.left = 10 + Math.random() * 75 + 'vw';
     L.appendChild(p);
     setTimeout(() => p.remove(), 3000);

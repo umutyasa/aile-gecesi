@@ -1,0 +1,11 @@
+Nunito ve Baloo 2 yazı tipleri SIL Open Font License 1.1 ile lisanslıdır. Türkçe karakterlere indirgenmiştir.
+
+Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+
+Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+
+Lisans metni: https://openfontlicense.org

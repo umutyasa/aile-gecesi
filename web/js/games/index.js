@@ -13,7 +13,7 @@ import { sonkart, papaz, yalanci, otuzbir } from './cards2.js';
 import { attachAuto } from './auto.js';
 import { attachTools } from './devtools.js';
 import { A, F, board, title } from './common.js';
-import { esc } from '../util.js';
+import { esc, clamp } from '../util.js';
 
 const yazboz = {
   id: 'yazboz',
@@ -28,11 +28,12 @@ const yazboz = {
     return { cols: ctx.ids(), rows: [] };
   },
   act(g, p, a, ctx) {
-    if (a.x === 'add') {
-      const r = g.cols.map(c => parseInt(a.f?.[c]) || 0);
+    if (!g.cols.includes(p) && p !== ctx.S.host) return;
+    if (a.x === 'add' && g.rows.length < 200) {
+      const r = g.cols.map(c => clamp(parseInt(a.f?.[c]) || 0, -99999, 99999));
       if (r.some(Boolean)) g.rows.push(r);
     }
-    if (a.x === 'del') g.rows.splice(a.i, 1);
+    if (a.x === 'del' && Number.isInteger(a.i) && g.rows[a.i]) g.rows.splice(a.i, 1);
     if (a.x === 'fin' && p === ctx.S.host) {
       const sc = {};
       g.cols.forEach((c, i) => (sc[c] = g.rows.reduce((s, r) => s + r[i], 0)));

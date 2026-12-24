@@ -375,6 +375,8 @@ export const AUTO = {
       g.phase === 'spyguess' ? { x: 'guess', loc: rnd(g.opts) } : { x: 'vote', p: rnd(g.ps.filter(q => q !== p)) },
   },
   vampir: {
+    // gece kimin beklendiği duyurulursa rolü ortaya çıkar
+    sessiz: g => g.phase === 'night',
     waiting(g) {
       const al = g.ps.filter(p => g.alive[p]);
       if (g.phase === 'roles') return g.ps.filter(p => !g.ready[p]);
@@ -425,6 +427,7 @@ export function attachAuto(GAMES) {
     const G = GAMES[id];
     if (!G) continue;
     if (A.bots) G.bots = true;
+    if (A.sessiz) G.sessiz = A.sessiz;
     if (A.waitingT) {
       G.waiting = g => g.tabs.flatMap(t => (t.done ? [] : A.waitingT(t)));
       G.auto = (g, p, ctx, lvl) => {

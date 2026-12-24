@@ -1,5 +1,5 @@
 import { A, F, timer, chip, title, die } from './common.js';
-import { esc, pick, shuffle, range } from '../util.js';
+import { esc, pick, shuffle, range, clamp } from '../util.js';
 
 /* ───── TAHTA ───── */
 const GC = ['#8d5524', '#7fd1ff', '#ff6fb5', '#ff9a3c', '#ff4d4d', '#ffd23f', '#3ddc84', '#3b5bdb'];
@@ -535,7 +535,7 @@ export const emlak = {
     if (!pl) return;
     const myTurn = p === cur && !pl.ghost;
     // seçim oyu
-    if (a.x === 'vote' && g.vote && !pl.ghost) {
+    if (a.x === 'vote' && g.vote && !pl.ghost && Number.isInteger(a.i) && g.vote.opts[a.i]) {
       g.vote.v[p] = a.i;
       if (alive(g).every(x => g.vote.v[x] !== undefined)) {
         finishVote(g, ctx);
@@ -545,7 +545,8 @@ export const emlak = {
     }
     // açık artırma teklifi (herkes)
     if (a.x === 'bid' && g.auc && !pl.ghost) {
-      const amt = g.auc.bid + (+a.n || 10);
+      if (![10, 50, 100].includes(a.n)) return;
+      const amt = g.auc.bid + a.n;
       if (amt > pl.m) return;
       g.auc.bid = amt;
       g.auc.by = p;
@@ -576,7 +577,7 @@ export const emlak = {
       return;
     }
     // hayalet güçleri
-    if (a.x === 'ghost' && pl.ghost && pl.gp && g.pl[a.to] && !g.pl[a.to].ghost) {
+    if (a.x === 'ghost' && pl.ghost && pl.gp && ['kart', 'zar', 'cal'].includes(a.k) && g.pl[a.to] && !g.pl[a.to].ghost) {
       pl.gp = 0;
       const revenge = pl.killer === a.to;
       if (a.k === 'kart') {
@@ -657,7 +658,7 @@ export const emlak = {
     if (a.x === 'stock') {
       const st = a.s,
         n = +a.n;
-      if (!g.sp[st]) return;
+      if (!Object.hasOwn(g.sp, st) || !Number.isInteger(n) || Math.abs(n) > 100) return;
       if (n > 0 && pl.m >= g.sp[st] * n) {
         pl.m -= g.sp[st] * n;
         pl.st[st] = (pl.st[st] || 0) + n;
@@ -699,7 +700,8 @@ export const emlak = {
     }
     if (a.x === 'part') {
       const i = a.i;
-      if (g.own[i] !== p || g.co[i] || (g.h[i] || 0) > 0 || !g.pl[a.to] || g.pl[a.to].ghost) return;
+      if (g.offers.filter(o => o.from === p).length >= 3) return;
+      if (g.own[i] !== p || g.co[i] || (g.h[i] || 0) > 0 || !g.pl[a.to] || a.to === p || g.pl[a.to].ghost) return;
       g.offers.push({
         id: Math.random().toString(36).slice(2, 7),
         k: 'part',
@@ -729,17 +731,20 @@ export const emlak = {
     }
     if (a.x === 'trade') {
       const f = a.f || {};
+      const para = v => clamp(Math.floor(+v) || 0, 0, 1e6);
+      const liste = l => [...new Set(Array.isArray(l) ? l : [])].slice(0, 28);
+      if (g.offers.filter(o => o.from === p).length >= 3) return;
       const o = {
         id: Math.random().toString(36).slice(2, 7),
         k: 'trade',
         from: p,
         to: a.to,
-        give: (a.give || []).filter(i => g.own[i] === p && !g.co[i]),
-        get: (a.get || []).filter(i => g.own[i] === a.to && !g.co[i]),
-        gm: Math.max(0, +f.gm || 0),
-        tm: Math.max(0, +f.tm || 0),
+        give: liste(a.give).filter(i => g.own[i] === p && !g.co[i]),
+        get: liste(a.get).filter(i => g.own[i] === a.to && !g.co[i]),
+        gm: para(f.gm),
+        tm: para(f.tm),
       };
-      if (!g.pl[a.to] || g.pl[a.to].ghost || (!o.give.length && !o.get.length && !o.gm && !o.tm)) return;
+      if (!g.pl[a.to] || a.to === p || g.pl[a.to].ghost || (!o.give.length && !o.get.length && !o.gm && !o.tm)) return;
       g.offers.push(o);
       log(g, `🔄 ${ctx.name(p)} → ${ctx.name(a.to)} takas teklifi`);
       return;

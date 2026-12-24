@@ -1,6 +1,6 @@
 import { A, F, timer, chip, chips, board, waiting, hostBtn, title } from './common.js';
 import { esc, pick, shuffle, norm, tr, ranking } from '../util.js';
-import { CASUS_YER, KIM, DOGRULUK, CESARET, EMOJI } from '../data/words.js';
+import { CASUS_YER, KIM, EMOJI } from '../data/words.js';
 import { BILGI, BILGI_KAT, BLOF, SAYI } from '../data/questions.js';
 const KATS = {
   Karışık: null,
@@ -16,7 +16,6 @@ const ZOR = { Hepsi: 0, Kolay: 1, Orta: 2, Zor: 3 };
 const zero = ps => Object.fromEntries(ps.map(p => [p, 0]));
 const isHost = (p, ctx) => p === ctx.S.host;
 const top = (ctx, sc) => ctx.name(Object.entries(sc).sort((a, b) => b[1] - a[1])[0]?.[0]);
-const customs = (ctx, k) => ctx.custom?.[k] || [];
 const roundsOpt = (d, v = [3, 5, 8, 10]) => ({ k: 'rounds', l: 'Tur', v, d });
 const deck = (arr, n) => shuffle(arr).slice(0, n);
 
@@ -67,12 +66,12 @@ export const casus = {
       ctx.fx('sound', 'tick');
       return;
     }
-    if (a.x === 'vote-start' && g.phase === 'play') {
+    if (a.x === 'vote-start' && g.phase === 'play' && g.ps.includes(p)) {
       g.phase = 'vote';
       ctx.fx('sound', 'buzz');
       return;
     }
-    if (a.x === 'vote' && g.phase === 'vote' && g.ps.includes(p)) {
+    if (a.x === 'vote' && g.phase === 'vote' && g.ps.includes(p) && g.ps.includes(a.p) && a.p !== p) {
       g.votes[p] = a.p;
       if (g.ps.every(q => g.votes[q])) {
         const cnt = {};
@@ -91,7 +90,7 @@ export const casus = {
       }
       return;
     }
-    if (a.x === 'guess' && p === g.spy && (g.phase === 'play' || g.phase === 'spyguess')) {
+    if (a.x === 'guess' && p === g.spy && g.opts.includes(a.loc) && (g.phase === 'play' || g.phase === 'spyguess')) {
       const ok = a.loc === g.loc;
       this._fin(
         g,
@@ -240,11 +239,11 @@ export const kim = {
   desc: 'Komik sorular, herkes birini seçer. Çoğunlukla aynı düşünen puan alır.',
   options: [roundsOpt(8, [5, 8, 12])],
   init(ctx, o) {
-    const qs = deck([...customs(ctx, 'kim').map(x => x.q || x), ...KIM], o.rounds || 8);
+    const qs = deck(KIM, o.rounds || 8);
     return { ps: ctx.ids(), qs, i: 0, phase: 'vote', votes: {}, score: zero(ctx.ids()), titles: [] };
   },
   act(g, p, a, ctx) {
-    if (a.x === 'vote' && g.phase === 'vote' && g.ps.includes(p)) {
+    if (a.x === 'vote' && g.phase === 'vote' && g.ps.includes(p) && g.ps.includes(a.p)) {
       g.votes[p] = a.p;
       if (g.ps.every(q => g.votes[q])) {
         const cnt = {};
@@ -322,7 +321,7 @@ export const blof = {
   desc: 'Sahte cevap uydur, herkesi kandır. Gerçeği bul!',
   options: [roundsOpt(5, [3, 5, 8])],
   init(ctx, o) {
-    const qs = deck([...customs(ctx, 'blof').map(x => [x.q, x.a]), ...BLOF], o.rounds || 5);
+    const qs = deck(BLOF, o.rounds || 5);
     const g = { ps: ctx.ids(), qs, i: 0, score: zero(ctx.ids()) };
     this._r(g);
     return g;
@@ -351,7 +350,7 @@ export const blof = {
       return;
     }
     if (a.x === 'pick' && g.phase === 'pick' && g.ps.includes(p)) {
-      const o = g.opts[a.i];
+      const o = Number.isInteger(a.i) && g.opts[a.i];
       if (!o || o.by.includes(p)) return;
       g.pick[p] = a.i;
       if (g.ps.every(x => g.pick[x] !== undefined)) {
@@ -451,9 +450,7 @@ export const bilgi = {
     { k: 'time', l: 'Süre (sn)', v: [10, 15, 20], d: 15 },
   ],
   init(ctx, o) {
-    const aile = customs(ctx, 'bilgi').map(x => [x.q, x.a, x.w1, x.w2, x.w3, 1, 'aile']);
     const all = [
-      ...aile,
       ...BILGI.map(q => [...q, 1, 'genel']),
       ...Object.entries(BILGI_KAT).flatMap(([k, list]) => list.map(q => [...q, k])),
     ];
@@ -480,6 +477,7 @@ export const bilgi = {
   act(g, p, a, ctx) {
     if (a.x === 'ans' && g.phase === 'ask' && g.ps.includes(p) && g.ans[p] === undefined) {
       const q = g.qs[g.i];
+      if (!q.o[a.i] || !Number.isInteger(a.i)) return;
       const ok = q.o[a.i] === q.a;
       const left = Math.max(0, g.end - Date.now());
       g.ans[p] = {
@@ -578,7 +576,7 @@ export const sayi = {
   act(g, p, a, ctx) {
     if (a.x === 'ans' && g.phase === 'ask' && g.ps.includes(p)) {
       const n = parseFloat(String(a.f?.v || '').replace(',', '.'));
-      if (isNaN(n)) return;
+      if (!Number.isFinite(n) || Math.abs(n) > 1e12) return;
       g.ans[p] = n;
       if (g.ps.every(x => g.ans[x] !== undefined)) {
         const t = g.qs[g.i][1];
@@ -683,7 +681,7 @@ export const emoji = {
   act(g, p, a, ctx) {
     if (a.x === 'ans' && g.phase === 'ask' && g.ps.includes(p) && !g.ok[p]) {
       const t = String(a.f?.v || '');
-      (g.tries[p] ||= []).push(t.slice(0, 40));
+      g.tries[p] = [...(g.tries[p] || []), t.slice(0, 40)].slice(-5);
       if (close(t, g.qs[g.i][1])) {
         const n = Object.keys(g.ok).length;
         g.ok[p] = n === 0 ? 3 : n === 1 ? 2 : 1;
@@ -741,93 +739,6 @@ export const emoji = {
   },
 };
 
-/* ───────── DOĞRULUK MU CESARET Mİ ───────── */
-export const dc = {
-  id: 'dc',
-  name: 'Doğruluk mu Cesaret mi',
-  icon: '🎯',
-  cat: 'parti',
-  min: 2,
-  max: 8,
-  badge: 'Cesur Yürek',
-  desc: 'Sıra sana gelince seç: dürüst cevap mı, cesaret görevi mi?',
-  options: [{ k: 'tur', l: 'Kişi başı tur', v: [1, 2, 3], d: 2 }],
-  init(ctx, o) {
-    const ps = shuffle(ctx.ids());
-    return {
-      ps,
-      turn: 0,
-      total: ps.length * (o.tur || 2),
-      phase: 'choose',
-      card: null,
-      votes: {},
-      score: zero(ps),
-      dq: shuffle([...customs(ctx, 'dogruluk').map(x => x.q || x), ...DOGRULUK]),
-      cq: shuffle([...customs(ctx, 'cesaret').map(x => x.q || x), ...CESARET]),
-    };
-  },
-  act(g, p, a, ctx) {
-    const cur = g.ps[g.turn % g.ps.length];
-    if (a.x === 'pick' && g.phase === 'choose' && p === cur) {
-      g.kind = a.k;
-      g.card = a.k === 'd' ? g.dq.pop() || pick(DOGRULUK) : g.cq.pop() || pick(CESARET);
-      g.phase = 'do';
-      g.votes = {};
-      ctx.fx('sound', 'drum');
-      return;
-    }
-    if (a.x === 'vote' && g.phase === 'do' && p !== cur && g.ps.includes(p)) {
-      g.votes[p] = a.v ? 1 : 0;
-      const others = g.ps.filter(x => x !== cur);
-      if (others.every(x => g.votes[x] !== undefined)) {
-        const yes = others.filter(x => g.votes[x]).length;
-        g.passed = yes * 2 >= others.length;
-        if (g.passed) g.score[cur] += g.kind === 'c' ? 3 : 2;
-        g.phase = 'res';
-        ctx.fx('sound', g.passed ? 'tada' : 'boo');
-      }
-      return;
-    }
-    if (a.x === 'next' && g.phase === 'res' && (isHost(p, ctx) || p === cur)) {
-      if (++g.turn >= g.total)
-        return ctx.end(g.score, { album: `Doğruluk mu Cesaret mi: ${top(ctx, g.score)} en cesuru` });
-      g.phase = 'choose';
-    }
-  },
-  forceEnd(g, ctx) {
-    ctx.end(g.score);
-  },
-  view(g, v) {
-    const cur = g.ps[g.turn % g.ps.length],
-      me = v.me;
-    let h = title(dc, `${g.turn + 1}/${g.total}`) + `<div class="center">Sıra: ${chip(v, cur)}</div>`;
-    if (g.phase === 'choose')
-      h +=
-        me === cur
-          ? `<div class="grid2"><button class="btn big" ${A({ t: 'g', x: 'pick', k: 'd' })}>🗣️ Doğruluk</button><button class="btn big danger" ${A({ t: 'g', x: 'pick', k: 'c' })}>🔥 Cesaret</button></div>`
-          : '<div class="card center">Seçim bekleniyor…</div>';
-    else {
-      h += `<div class="card center pop"><div class="muted">${g.kind === 'd' ? '🗣️ Doğruluk' : '🔥 Cesaret'}</div><div class="big">${esc(g.card)}</div></div>`;
-      if (g.phase === 'do')
-        h +=
-          me !== cur && g.ps.includes(me)
-            ? `<div class="grid2"><button class="btn ${g.votes[me] === 1 ? '' : 'ghost'}" ${A({ t: 'g', x: 'vote', v: 1 })}>✅ Yaptı</button><button class="btn ${g.votes[me] === 0 ? 'danger' : 'ghost'}" ${A({ t: 'g', x: 'vote', v: 0 })}>❌ Kaçtı</button></div>` +
-              waiting(
-                v,
-                g.ps.filter(x => x !== cur),
-                g.votes,
-              )
-            : '<div class="muted center">Diğerleri karar veriyor…</div>';
-      else
-        h +=
-          `<div class="center big">${g.passed ? '👏 Başardı!' : '🙈 Kaçtı!'}</div>` +
-          board(v, g.score) +
-          (v.isHost || me === cur ? `<button class="btn big" ${A({ t: 'g', x: 'next' })}>Sonraki ▶</button>` : '');
-    }
-    return h;
-  },
-};
-
 /* ───────── REFLEKS ───────── */
 export const refleks = {
   id: 'refleks',
@@ -854,7 +765,10 @@ export const refleks = {
   },
   act(g, p, a, ctx) {
     if (a.x === 'tap' && g.ps.includes(p) && g.ms[p] === undefined && (g.phase === 'wait' || g.phase === 'go')) {
-      g.ms[p] = g.phase === 'wait' || a.early ? -1 : Math.max(60, Math.min(5000, +a.ms || 5000));
+      // Süreyi telefon ölçer; insan 100 ms altına inemez, telefonun söylediği de geçen süreyle tutarlı olmalı
+      const ms = Math.round(+a.ms) || 5000,
+        gecen = Date.now() - g.goStart;
+      g.ms[p] = g.phase === 'wait' || a.early || ms < 100 ? -1 : Math.min(5000, Math.max(ms, gecen - 1500));
       if (g.ps.every(x => g.ms[x] !== undefined)) this._rev(g, ctx);
       return;
     }

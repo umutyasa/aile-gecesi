@@ -1,5 +1,6 @@
 import { GAMES } from './games/index.js';
 import { COLORS, RANK_PTS, ranking, pick, shuffle } from './util.js';
+import { ad, avatar } from './temiz.js';
 
 export const SURPRISES = [
   {
@@ -83,11 +84,10 @@ export const DEFAULT_CARDS = {
   ],
 };
 
-export function newRoom(code, hostPid, fam) {
+export function newRoom(code, hostPid) {
   return {
     v: 0,
     code,
-    fam,
     host: hostPid,
     phase: 'lobby',
     players: {},
@@ -129,8 +129,6 @@ function makeCtx(S, extra) {
   const ctx = {
     S,
     now: Date.now(),
-    custom: extra.custom || {},
-    cfg: extra.cfg || {},
     name: p => nameOf(S, p),
     ids: () => activeIds(S, GAMES[S.gameId]),
     fx: (kind, data) => (S._fx ||= []).push({ kind, data }),
@@ -239,8 +237,8 @@ export function apply(S, pid, a, extra = {}) {
         const used = Object.values(S.players).map(p => p.color);
         const n = activeIds(S).length;
         S.players[pid] = {
-          name: String(a.name || 'Oyuncu').slice(0, 16),
-          av: a.av || '🙂',
+          name: ad(a.name) || 'Oyuncu',
+          av: avatar(a.av),
           color: COLORS.find(c => !used.includes(c)) || pick(COLORS),
           spec: n >= 8,
           joined: Date.now(),
@@ -249,8 +247,8 @@ export function apply(S, pid, a, extra = {}) {
         S.tot[pid] ||= 0;
         (S._fx ||= []).push({ kind: 'sound', data: 'join' });
       } else {
-        S.players[pid].name = String(a.name || S.players[pid].name).slice(0, 16);
-        S.players[pid].av = a.av || S.players[pid].av;
+        S.players[pid].name = ad(a.name) || S.players[pid].name;
+        S.players[pid].av = avatar(a.av);
         S.players[pid].off = false;
       }
       return;
@@ -284,9 +282,6 @@ export function apply(S, pid, a, extra = {}) {
       return;
     case 'turnlimit':
       if (isHost) S.turnLimit = [0, 20, 30, 45, 60, 90].includes(+a.v) ? +a.v : 45;
-      return;
-    case 'off':
-      if (S.players[a.pid]) S.players[a.pid].off = !!a.v;
       return;
     case 'kick':
       if (isHost && a.pid !== S.host) {
@@ -434,7 +429,7 @@ function autoPlay(S, G, extra) {
       if (S.phase !== 'game' || !S.g) return;
       G.act(S.g, p, { t: 'g', ...a }, ctx);
     }
-    if (!pl.bot && !pl.off) ctx.say(`${pl.name} süresini doldurdu, otomatik oynandı`, '⏱️');
+    if (!pl.bot && !pl.off && !G.sessiz?.(S.g)) ctx.say(`${pl.name} süresini doldurdu, otomatik oynandı`, '⏱️');
     return; // her tikte tek hamle: akış izlenebilir kalsın
   }
 }

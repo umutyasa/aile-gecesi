@@ -38,7 +38,6 @@ export const ciz = {
     g.phase = 'choose';
     g.choices = shuffle(CIZ.filter(w => !g.used.includes(w))).slice(0, 3);
     g.word = null;
-    g.strokes = [];
     g.guessed = {};
     g.feed = [];
     g.end = Date.now() + 15000;
@@ -47,23 +46,6 @@ export const ciz = {
   act(g, p, a, ctx) {
     if (a.x === 'choose' && g.phase === 'choose' && p === g.drawer && g.choices.includes(a.w))
       return this._start(g, a.w);
-    if (g.phase === 'draw' && p === g.drawer) {
-      if (a.x === 'st') {
-        const last = g.strokes.at(-1);
-        if (last && last.id === a.id) last.p.push(...a.p);
-        else g.strokes.push({ id: a.id, c: a.c, w: a.w, p: a.p });
-        if (g.strokes.length > 400) g.strokes.shift();
-        return;
-      }
-      if (a.x === 'clear') {
-        g.strokes = [];
-        return;
-      }
-      if (a.x === 'undo') {
-        g.strokes.pop();
-        return;
-      }
-    }
     if (a.x === 'guess' && g.phase === 'draw' && p !== g.drawer && g.ps.includes(p) && !g.guessed[p]) {
       const t = String(a.f?.v || '')
         .trim()
@@ -139,7 +121,7 @@ export const ciz = {
     h +=
       word + `<div class="canvas-wrap" data-persist="ciz-${g.turn}"><canvas width="600" height="600"></canvas></div>`;
     if (dr && g.phase === 'draw')
-      h += `<div class="tools">${PAL.map((c, i) => `<button class="sw" data-color="${c}" style="background:${c}"></button>`).join('')}<button class="sw sz" data-size="4">•</button><button class="sw sz" data-size="12">●</button><button class="btn ghost sm" ${A({ t: 'g', x: 'undo' })}>↶</button><button class="btn ghost sm" ${A({ t: 'g', x: 'clear' })}>🗑️</button></div>`;
+      h += `<div class="tools">${PAL.map((c, i) => `<button class="sw" data-color="${c}" style="background:${c}"></button>`).join('')}<button class="sw sz" data-size="4">•</button><button class="sw sz" data-size="12">●</button><button class="btn ghost sm" data-ciz="geri" aria-label="Son çizgiyi geri al">↶</button><button class="btn ghost sm" data-ciz="sil" aria-label="Çizimi temizle">🗑️</button></div>`;
     if (!dr && g.phase === 'draw' && g.ps.includes(me))
       h += g.guessed[me]
         ? `<div class="card center ok">✅ Bildin! +${g.guessed[me]}</div>`
@@ -155,41 +137,51 @@ export const ciz = {
     if (g.phase === 'rev') h += board(v, g.score) + hostBtn(v, 'Sonraki ▶', { t: 'g', x: 'next' });
     return h;
   },
-  mount(root, v, send, S) {
+  /** kanal: çizgiler oyun durumuna girmez, çizenin telefonundan doğrudan herkese akar (bkz. oda.js cizim) */
+  mount(root, v, send, S, kanal) {
     const g = S.g,
       wrap = root.querySelector('.canvas-wrap');
-    if (!wrap) return;
+    if (!wrap || !kanal) return;
     const cv = wrap.querySelector('canvas'),
       cx = cv.getContext('2d');
     const W = cv.width,
       H = cv.height;
-    const drawAll = strokes => {
-      cx.fillStyle = '#fff';
-      cx.fillRect(0, 0, W, H);
+    const st = (wrap._st ||= { cizilen: null, color: '#111111', size: 5 });
+    const parca = (s, bas) => {
       cx.lineCap = cx.lineJoin = 'round';
-      for (const s of strokes) {
-        cx.strokeStyle = s.c;
-        cx.lineWidth = s.w;
-        cx.beginPath();
-        for (let i = 0; i < s.p.length; i += 2) {
-          const x = s.p[i] * W,
-            y = s.p[i + 1] * H;
-          i ? cx.lineTo(x, y) : cx.moveTo(x, y);
-        }
-        if (s.p.length === 2) cx.lineTo(s.p[0] * W + 0.1, s.p[1] * H);
-        cx.stroke();
+      cx.strokeStyle = s.c;
+      cx.lineWidth = s.w;
+      cx.beginPath();
+      for (let i = bas; i < s.p.length; i += 2) {
+        const x = s.p[i] * W,
+          y = s.p[i + 1] * H;
+        i > bas ? cx.lineTo(x, y) : cx.moveTo(x, y);
       }
+      if (s.p.length === 2) cx.lineTo(s.p[0] * W + 0.1, s.p[1] * H);
+      cx.stroke();
     };
-    const st = (wrap._st ||= { local: [], sig: '' });
-    wrap._S = S;
-    const sig = g.strokes.length + ':' + g.strokes.reduce((a, s) => a + s.p.length, 0);
-    if (st.sig !== sig || !st.drawing) {
-      st.sig = sig;
-      drawAll(st.drawing ? [...g.strokes, ...st.local] : g.strokes);
-    }
+    // yalnız yeni gelen parça çizilir; geri alma ya da temizlemede baştan
+    const guncelle = () => {
+      const list = kanal.liste(),
+        son = st.cizilen;
+      const ayni =
+        son &&
+        son.length <= list.length &&
+        son.every((x, i) => x.id === list[i].id && (i === son.length - 1 ? x.n <= list[i].p.length : x.n === list[i].p.length));
+      if (!ayni) {
+        cx.fillStyle = '#fff';
+        cx.fillRect(0, 0, W, H);
+      }
+      list.forEach((s, i) => {
+        const n = ayni ? (son[i]?.n ?? 0) : 0;
+        if (s.p.length > n) parca(s, Math.max(0, n - 2));
+      });
+      if (st.cur) parca(st.cur, 0);
+      st.cizilen = list.map(s => ({ id: s.id, n: s.p.length }));
+    };
+    kanal.degisince(() => wrap.isConnected && guncelle());
+    guncelle();
     if (v.me !== g.drawer || g.phase !== 'draw') return;
-    st.color = st.color || '#111111';
-    st.size = st.size || 5;
     root.querySelectorAll('[data-color]').forEach(b => {
       b.classList.toggle('on', b.dataset.color === st.color);
       b.onclick = () => {
@@ -199,55 +191,38 @@ export const ciz = {
       };
     });
     root.querySelectorAll('[data-size]').forEach(b => (b.onclick = () => (st.size = +b.dataset.size)));
+    root.querySelectorAll('[data-ciz]').forEach(b => (b.onclick = () => kanal[b.dataset.ciz]()));
     if (wrap._bound) return;
     wrap._bound = true;
-    let cur = null,
-      buf = [],
+    let buf = [],
       timerId = null;
     const flush = () => {
-      if (cur && buf.length) {
-        send({ t: 'g', x: 'st', id: cur.id, c: cur.c, w: cur.w, p: buf });
-        buf = [];
-      }
+      if (!st.cur || !buf.length) return;
+      kanal.yaz(st.cur.id, st.cur.c, st.cur.w, buf);
+      buf = [];
     };
-    const pos = e => {
+    const ekle = e => {
       const r = cv.getBoundingClientRect();
-      return [+((e.clientX - r.left) / r.width).toFixed(3), +((e.clientY - r.top) / r.height).toFixed(3)];
+      const sinir = n => Math.max(0, Math.min(1, n));
+      const p = [sinir((e.clientX - r.left) / r.width), sinir((e.clientY - r.top) / r.height)];
+      st.cur.p.push(...p);
+      buf.push(...p);
+      parca(st.cur, Math.max(0, st.cur.p.length - 4));
     };
     cv.onpointerdown = e => {
       e.preventDefault();
       cv.setPointerCapture(e.pointerId);
-      st.drawing = true;
-      cur = { id: Math.random().toString(36).slice(2, 8), c: st.color, w: st.size, p: [] };
-      st.local = [cur];
-      const [x, y] = pos(e);
-      cur.p.push(x, y);
-      buf.push(x, y);
-      drawAll([...wrap._S.g.strokes, cur]);
+      st.cur = { id: Math.random().toString(36).slice(2, 8), c: st.color, w: st.size, p: [] };
+      ekle(e);
+      clearInterval(timerId);
       timerId = setInterval(flush, 120);
     };
-    cv.onpointermove = e => {
-      if (!cur) return;
-      const [x, y] = pos(e);
-      cur.p.push(x, y);
-      buf.push(x, y);
-      cx.strokeStyle = cur.c;
-      cx.lineWidth = cur.w;
-      cx.beginPath();
-      const n = cur.p.length;
-      cx.moveTo(cur.p[n - 4] * W, cur.p[n - 3] * H);
-      cx.lineTo(x * W, y * H);
-      cx.stroke();
-    };
-    const up = () => {
-      if (!cur) return;
+    cv.onpointermove = e => st.cur && ekle(e);
+    cv.onpointerup = cv.onpointercancel = () => {
+      if (!st.cur) return;
       flush();
       clearInterval(timerId);
-      cur = null;
-      st.drawing = false;
-      st.local = [];
+      st.cur = null;
     };
-    cv.onpointerup = up;
-    cv.onpointercancel = up;
   },
 };
