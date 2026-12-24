@@ -85,7 +85,7 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun webKur(): WebView {
         val gomulu = WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler(YEDEK, WebViewAssetLoader.AssetsPathHandler(this))
             .build()
         return WebView(this).apply {
             setBackgroundColor(ZEMIN)
@@ -144,7 +144,7 @@ class MainActivity : Activity() {
     private fun yedegeGec() {
         if (yedekte) return
         yedekte = true
-        web.loadUrl("https://$GOMULU/assets/index.html" + sorgu(intent))
+        web.loadUrl("https://$GOMULU${YEDEK}index.html" + sorgu(intent))
     }
 
     private fun disaridaAc(u: Uri) {
@@ -160,7 +160,7 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         val s = sorgu(intent)
-        if (s.isNotEmpty()) web.loadUrl((if (yedekte) "https://$GOMULU/assets/index.html" else "https://$SITE$YOL") + s)
+        if (s.isNotEmpty()) web.loadUrl((if (yedekte) "https://$GOMULU${YEDEK}index.html" else "https://$SITE$YOL") + s)
     }
 
     override fun onRequestPermissionsResult(kod: Int, izinler: Array<out String>, sonuc: IntArray) {
@@ -250,6 +250,9 @@ class MainActivity : Activity() {
         const val SITE = "umutyasa.github.io"
         const val YOL = BuildConfig.YOL
         const val GOMULU = "appassets.androidplatform.net"
+
+        /** Gömülü kopyanın yolu: önizleme uygulaması internetsiz açılsa da canlı odalara karışmaz (bkz. config.js, ORTAM) */
+        val YEDEK = if (YOL.endsWith("/onizleme/")) "/onizleme/" else "/assets/"
         const val INDIRME = "https://github.com/umutyasa/aile-gecesi/releases/download/"
         val ZEMIN = Color.rgb(0x0F, 0x51, 0x32)
     }

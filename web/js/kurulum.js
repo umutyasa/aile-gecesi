@@ -6,12 +6,21 @@ const el = id => document.getElementById(id);
 const izinYok = e => /permission/i.test(String(e?.message || e));
 const sureli = p => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('süre doldu')), 12000))]);
 
-let kurallar = '';
-fetch('kurallar.json')
-  .then(r => r.text())
-  .then(t => (kurallar = t));
+const getir = () =>
+  fetch('kurallar.json').then(r => (r.ok ? r.text() : Promise.reject(new Error('kurallar inmedi: ' + r.status))));
+let indirme = getir();
+indirme.catch(() => {}); // hata, düğmeye basınca gösterilir
 el('kopyala').onclick = async () => {
   const b = el('kopyala');
+  let kurallar;
+  try {
+    kurallar = await indirme;
+  } catch {
+    indirme = getir();
+    indirme.catch(() => {});
+    b.textContent = 'İnmedi, tekrar bas';
+    return;
+  }
   try {
     await navigator.clipboard.writeText(kurallar);
   } catch {

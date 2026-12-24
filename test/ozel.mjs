@@ -271,7 +271,6 @@ await olur(C, 'S?.order.length === 3');
     const p = await C.context().newPage();
     p.on('pageerror', e => hatalar.push('kurulum: ' + e.message));
     await p.goto(`${w.adres}kurulum.html?deneme&sunucu=${sunucu}&kimlik=${kimlik('Kurulum')}`);
-    await p.waitForTimeout(300);
     return p;
   };
   const p = await ac(srv.adres);
