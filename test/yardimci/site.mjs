@@ -44,7 +44,7 @@ export async function telefon(b, adres, { ad, q = 'yerel', hatalar = [], ctx, bo
   p.on('console', m => /Content Security Policy|\[kayıt\]/.test(m.text()) && hatalar.push(`${ad}: ${m.text().slice(0, 300)}`));
   p.on('dialog', d => d.accept());
   await p.goto(`${adres}?${q}`, { waitUntil: 'domcontentloaded' });
-  if (await p.locator('#nm').isVisible().catch(() => false)) {
+  if (!q.includes('ekran=') && (await p.locator('#nm').isVisible().catch(() => false))) {
     await p.fill('#nm', ad);
     await p.click('[data-ui=onbdone]');
     await p.waitForSelector('[data-ui=create]');

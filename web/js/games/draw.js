@@ -71,7 +71,7 @@ export const ciz = {
     g.used.push(w);
     g.phase = 'draw';
     g.end = Date.now() + g.time * 1000;
-    g.startAt = Date.now();
+    g.cizBas = Date.now();
   },
   _rev(g) {
     g.phase = 'rev';
@@ -88,7 +88,7 @@ export const ciz = {
     const now = Date.now();
     if (g.phase === 'choose' && now > g.end) this._start(g, g.choices[0]);
     else if (g.phase === 'draw') {
-      const f = (now - g.startAt) / (g.time * 1000);
+      const f = (now - g.cizBas) / (g.time * 1000);
       const n = f > 0.75 ? 2 : f > 0.5 ? 1 : 0;
       const idx = [...g.word].map((c, i) => i).filter(i => g.word[i] !== ' ');
       const show = new Set(idx.filter((_, k) => k % 3 === 0).slice(0, n));
@@ -146,7 +146,7 @@ export const ciz = {
       cx = cv.getContext('2d');
     const W = cv.width,
       H = cv.height;
-    const st = (wrap._st ||= { cizilen: null, color: '#111111', size: 5 });
+    const st = (wrap._st ||= { cizilen: null, benim: new Set(), color: '#111111', size: 5 });
     const parca = (s, bas) => {
       cx.lineCap = cx.lineJoin = 'round';
       cx.strokeStyle = s.c;
@@ -174,9 +174,10 @@ export const ciz = {
       }
       list.forEach((s, i) => {
         const n = ayni ? (son[i]?.n ?? 0) : 0;
+        if (ayni && st.benim.has(s.id)) return; // çizerken ekrana zaten kondu
         if (s.p.length > n) parca(s, Math.max(0, n - 2));
       });
-      if (st.cur) parca(st.cur, 0);
+      if (!ayni && st.cur) parca(st.cur, 0);
       st.cizilen = list.map(s => ({ id: s.id, n: s.p.length }));
     };
     kanal.degisince(() => wrap.isConnected && guncelle());
@@ -213,6 +214,7 @@ export const ciz = {
       e.preventDefault();
       cv.setPointerCapture(e.pointerId);
       st.cur = { id: Math.random().toString(36).slice(2, 8), c: st.color, w: st.size, p: [] };
+      st.benim.add(st.cur.id);
       ekle(e);
       clearInterval(timerId);
       timerId = setInterval(flush, 120);

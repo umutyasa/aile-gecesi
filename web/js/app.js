@@ -357,7 +357,11 @@ function recentRooms() {
     .join('')}</div>`;
 }
 
+const ekranBekle = () =>
+  `<div class="center pad">${app.bekleme ? '<div class="spinner"></div><p>Ortak ekran bağlanıyor…</p>' : `<p><b>${esc(EKRAN)}</b> numaralı açık oda bulunamadı.</p><button class="btn" data-ui="yenile">Tekrar dene</button>`}<button class="btn ghost" data-ui="ekrancik">Ana sayfa</button></div>`;
+
 function home() {
+  if (EKRAN) return ekranBekle();
   if (app.ui.onb) return onboarding();
   const last = LS('lastRoom', null);
   const st = stats(),
@@ -777,6 +781,7 @@ function bind() {
       voiceMute();
       render();
     } else if (u === 'yenile') location.reload();
+    else if (u === 'ekrancik') location.href = location.pathname;
     else if (u === 'sorun') {
       app.sorunDonus = app.screen === 'sorun' ? app.sorunDonus : app.screen;
       app.screen = 'sorun';
@@ -880,7 +885,7 @@ function ekranAc(kod) {
 }
 
 /* ───────── başlat ───────── */
-if (!me.name) app.ui.onb = true;
+if (!me.name && !EKRAN) app.ui.onb = true;
 addEventListener(
   'pointerdown',
   () => {
