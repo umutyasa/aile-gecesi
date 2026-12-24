@@ -13,8 +13,27 @@ concurrency:
   group: apk-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  hazir:
+    name: Parola hazır mı
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tamam: ${{ steps.bak.outputs.tamam }}
+    steps:
+      - id: bak
+        env:
+          APK_PAROLA: ${{ secrets.APK_PAROLA }}
+        run: |
+          # parola eklenmeden gerçek uygulama derlenemez; bu bir hata değil, yalnız beklenir
+          if [ "$GITHUB_REF_NAME" = main ] && [ -z "$APK_PAROLA" ]; then
+            echo "::notice::APK_PAROLA henüz eklenmemiş, gerçek uygulama derlenmedi"
+          else
+            echo "tamam=evet" >> "$GITHUB_OUTPUT"
+          fi
   apk:
     name: Derle, denetle, imzala
+    needs: hazir
+    if: needs.hazir.outputs.tamam == 'evet'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
