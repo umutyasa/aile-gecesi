@@ -17,7 +17,7 @@ export const board = (v, scores, baslik = '', art = null) => {
   return `<div class="card tablo">${baslik ? `<h4>${baslik}</h4>` : ''}${r
     .map(
       ([p, s], i) =>
-        `<div class="tsat ${p === v.me ? 'ben' : ''}" data-k="t${p}" data-u="t${p}"><span class="tsira s${i}">${i + 1}</span><span class="tav" style="--c:${v.col(p)}">${v.av(p)}</span><span class="tad">${esc(v.name(p))}</span><span class="tpuan">${art?.[p] ? `<i class="tart">${art[p] > 0 ? '+' : ''}${art[p]}</i>` : ''}<b data-say="${s}">${sayi(s)}</b></span></div>`,
+        `<div class="tsat ${p === v.me ? 'ben' : ''}" data-k="t${p}" data-u="t${p}"><span class="tsira s${i}">${i + 1}</span><span class="tav jeton" style="--c:${v.col(p)}">${v.av(p)}</span><span class="tad">${esc(v.name(p))}</span><span class="tpuan">${art?.[p] ? `<i class="tart">${art[p] > 0 ? '+' : ''}${art[p]}</i>` : ''}<b data-say="${s}">${sayi(s)}</b></span></div>`,
     )
     .join('')}</div>`;
 };

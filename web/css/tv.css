@@ -86,13 +86,8 @@ body.tvmode #app {
   );
 }
 .tv-now .gi {
-  width: 52px;
-  height: 52px;
-  flex: none;
-}
-.tv-now .gi svg {
-  width: 100%;
-  height: 100%;
+  width: 72px;
+  height: 72px;
 }
 .tv-now small {
   display: block;
@@ -165,6 +160,10 @@ body.tvmode #app {
   color: #b8860b;
 }
 .tv-av {
+  display: grid;
+  place-items: center;
+  width: 1.42em;
+  height: 1.42em;
   font-size: 1.3em;
   line-height: 1;
 }
@@ -282,14 +281,10 @@ body.tvmode #app {
   animation: popIn 0.45s both;
 }
 .tv-p .tv-av {
-  display: grid;
-  place-items: center;
   width: clamp(70px, 7vw, 110px);
+  height: auto;
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--c) 30%, #0003);
-  box-shadow: 0 0 0 4px var(--c);
-  font-size: clamp(36px, 3.6vw, 60px);
+  font-size: clamp(42px, 4.2vw, 70px);
 }
 .tv-p b {
   max-width: 100%;
@@ -481,11 +476,14 @@ body.tvmode #app {
 .tv .tb-kartlar {
   grid-area: kart;
 }
+.tv .tb-torba {
+  display: none;
+}
 .tv .tb-top {
-  width: 9.5rem;
+  width: 11rem;
 }
 .tv .tb-top b {
-  font-size: 4.2rem;
+  font-size: 3.6rem;
 }
 .tv .tb-son {
   grid-template-columns: repeat(3, 3.1rem);
@@ -495,12 +493,12 @@ body.tvmode #app {
   font-size: 1.3rem;
 }
 .tv .tb-pano {
-  grid-template-columns: repeat(10, 1fr);
+  grid-template-columns: repeat(10, minmax(0, 1fr));
 }
 .tv .tb-pano i {
-  aspect-ratio: 1.5;
-}
-.tv .tb-pano i {
+  aspect-ratio: auto;
+  height: 1.5rem;
+  min-width: 0;
   font-size: 1.05rem;
 }
 .tv .tb-kartlar {
@@ -508,10 +506,16 @@ body.tvmode #app {
 }
 .tv .bomba,
 .tv .patladi {
-  width: 14rem;
+  width: 18rem;
 }
-.tv .bomba i {
-  font-size: 6.4rem;
+.tv .bomba .jeton {
+  font-size: 5.4rem;
+}
+.tv .patladi > i {
+  font-size: 16rem;
+}
+.tv .patladi > span {
+  font-size: 7rem;
 }
 .tv .bomba-kap {
   padding-top: 2.6rem;
@@ -529,7 +533,7 @@ body.tvmode #app {
   display: none;
 }
 .tv .refleks {
-  min-height: 60dvh;
+  --dg: 66dvh;
 }
 .tv .hk-on {
   font-size: 5rem;
@@ -566,8 +570,15 @@ body.tvmode #app {
 .tv .cs-ring p {
   font-size: 1.25rem;
 }
-.tv .zar {
-  --z: 5rem;
+.tv .zarlar {
+  --zar: 7.4rem;
+  width: 15rem;
+  height: 9.5rem;
+}
+.tv .em-zar .zarlar {
+  --zar: 5.6rem;
+  width: auto;
+  height: 6.8rem;
 }
 .tv .piyon {
   font-size: calc(var(--tahta) / 21);

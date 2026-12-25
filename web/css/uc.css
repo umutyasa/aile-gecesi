@@ -1,0 +1,315 @@
+/* araclar/uc-boyut/resim.py yazar: Blender'da çizilmiş üç boyutlu parçalar */
+.uc {
+  display: block;
+  background: center / contain no-repeat;
+  pointer-events: none;
+}
+.u-ana-sahne {
+  background-image: url(../img/uc/ana-sahne.webp);
+}
+.u-bomba {
+  background-image: url(../img/uc/bomba.webp);
+}
+.u-bomba-sicak {
+  background-image: url(../img/uc/bomba-sicak.webp);
+}
+.u-cark-cerceve {
+  background-image: url(../img/uc/cark-cerceve.webp);
+}
+.u-cark-gobek {
+  background-image: url(../img/uc/cark-gobek.webp);
+}
+.u-deste-kader {
+  background-image: url(../img/uc/deste-kader.webp);
+}
+.u-deste-sans {
+  background-image: url(../img/uc/deste-sans.webp);
+}
+.u-dg-gri {
+  background-image: url(../img/uc/dg-gri.webp);
+}
+.u-dg-kirmizi {
+  background-image: url(../img/uc/dg-kirmizi.webp);
+}
+.u-dg-mavi {
+  background-image: url(../img/uc/dg-mavi.webp);
+}
+.u-dg-sari {
+  background-image: url(../img/uc/dg-sari.webp);
+}
+.u-dg-yesil {
+  background-image: url(../img/uc/dg-yesil.webp);
+}
+.u-dm-a {
+  background-image: url(../img/uc/dm-a.webp);
+}
+.u-dm-as {
+  background-image: url(../img/uc/dm-as.webp);
+}
+.u-dm-k {
+  background-image: url(../img/uc/dm-k.webp);
+}
+.u-dm-ks {
+  background-image: url(../img/uc/dm-ks.webp);
+}
+.u-dt-1 {
+  background-image: url(../img/uc/dt-1.webp);
+}
+.u-dt-2 {
+  background-image: url(../img/uc/dt-2.webp);
+}
+.u-em0 {
+  background-image: url(../img/uc/em0.webp);
+}
+.u-em1 {
+  background-image: url(../img/uc/em1.webp);
+}
+.u-em2 {
+  background-image: url(../img/uc/em2.webp);
+}
+.u-em3 {
+  background-image: url(../img/uc/em3.webp);
+}
+.u-em4 {
+  background-image: url(../img/uc/em4.webp);
+}
+.u-em5 {
+  background-image: url(../img/uc/em5.webp);
+}
+.u-em6 {
+  background-image: url(../img/uc/em6.webp);
+}
+.u-em7 {
+  background-image: url(../img/uc/em7.webp);
+}
+.u-ev {
+  background-image: url(../img/uc/ev.webp);
+}
+.u-gm2d {
+  background-image: url(../img/uc/gm2d.webp);
+}
+.u-gm2y {
+  background-image: url(../img/uc/gm2y.webp);
+}
+.u-gm3d {
+  background-image: url(../img/uc/gm3d.webp);
+}
+.u-gm3y {
+  background-image: url(../img/uc/gm3y.webp);
+}
+.u-gm4d {
+  background-image: url(../img/uc/gm4d.webp);
+}
+.u-gm4y {
+  background-image: url(../img/uc/gm4y.webp);
+}
+.u-kardan0 {
+  background-image: url(../img/uc/kardan0.webp);
+}
+.u-kardan1 {
+  background-image: url(../img/uc/kardan1.webp);
+}
+.u-kardan2 {
+  background-image: url(../img/uc/kardan2.webp);
+}
+.u-kardan3 {
+  background-image: url(../img/uc/kardan3.webp);
+}
+.u-kardan4 {
+  background-image: url(../img/uc/kardan4.webp);
+}
+.u-kardan5 {
+  background-image: url(../img/uc/kardan5.webp);
+}
+.u-kardan6 {
+  background-image: url(../img/uc/kardan6.webp);
+}
+.u-kardan7 {
+  background-image: url(../img/uc/kardan7.webp);
+}
+.u-koy-gece {
+  background-image: url(../img/uc/koy-gece.webp);
+}
+.u-koy-gunduz {
+  background-image: url(../img/uc/koy-gunduz.webp);
+}
+.u-kz0 {
+  background-image: url(../img/uc/kz0.webp);
+}
+.u-kz1 {
+  background-image: url(../img/uc/kz1.webp);
+}
+.u-kz2 {
+  background-image: url(../img/uc/kz2.webp);
+}
+.u-kz3 {
+  background-image: url(../img/uc/kz3.webp);
+}
+.u-kz4 {
+  background-image: url(../img/uc/kz4.webp);
+}
+.u-kz5 {
+  background-image: url(../img/uc/kz5.webp);
+}
+.u-kz6 {
+  background-image: url(../img/uc/kz6.webp);
+}
+.u-kz7 {
+  background-image: url(../img/uc/kz7.webp);
+}
+.u-md-1 {
+  background-image: url(../img/uc/md-1.webp);
+}
+.u-md-2 {
+  background-image: url(../img/uc/md-2.webp);
+}
+.u-md-3 {
+  background-image: url(../img/uc/md-3.webp);
+}
+.u-ok-arka {
+  background-image: url(../img/uc/ok-arka.webp);
+}
+.u-ok-deste {
+  background-image: url(../img/uc/ok-deste.webp);
+}
+.u-otel {
+  background-image: url(../img/uc/otel.webp);
+}
+.u-para {
+  background-image: url(../img/uc/para.webp);
+}
+.u-s-adam {
+  background-image: url(../img/uc/s-adam.webp);
+}
+.u-s-amiral {
+  background-image: url(../img/uc/s-amiral.webp);
+}
+.u-s-avi {
+  background-image: url(../img/uc/s-avi.webp);
+}
+.u-s-batak {
+  background-image: url(../img/uc/s-batak.webp);
+}
+.u-s-bilgi {
+  background-image: url(../img/uc/s-bilgi.webp);
+}
+.u-s-blof {
+  background-image: url(../img/uc/s-blof.webp);
+}
+.u-s-casus {
+  background-image: url(../img/uc/s-casus.webp);
+}
+.u-s-ciz {
+  background-image: url(../img/uc/s-ciz.webp);
+}
+.u-s-dama {
+  background-image: url(../img/uc/s-dama.webp);
+}
+.u-s-dort {
+  background-image: url(../img/uc/s-dort.webp);
+}
+.u-s-emlak {
+  background-image: url(../img/uc/s-emlak.webp);
+}
+.u-s-emoji {
+  background-image: url(../img/uc/s-emoji.webp);
+}
+.u-s-hafiza {
+  background-image: url(../img/uc/s-hafiza.webp);
+}
+.u-s-ish {
+  background-image: url(../img/uc/s-ish.webp);
+}
+.u-s-karisik {
+  background-image: url(../img/uc/s-karisik.webp);
+}
+.u-s-kim {
+  background-image: url(../img/uc/s-kim.webp);
+}
+.u-s-kizma {
+  background-image: url(../img/uc/s-kizma.webp);
+}
+.u-s-kupa {
+  background-image: url(../img/uc/s-kupa.webp);
+}
+.u-s-okey {
+  background-image: url(../img/uc/s-okey.webp);
+}
+.u-s-otuzbir {
+  background-image: url(../img/uc/s-otuzbir.webp);
+}
+.u-s-papaz {
+  background-image: url(../img/uc/s-papaz.webp);
+}
+.u-s-patates {
+  background-image: url(../img/uc/s-patates.webp);
+}
+.u-s-pisti {
+  background-image: url(../img/uc/s-pisti.webp);
+}
+.u-s-refleks {
+  background-image: url(../img/uc/s-refleks.webp);
+}
+.u-s-sayi {
+  background-image: url(../img/uc/s-sayi.webp);
+}
+.u-s-sinema {
+  background-image: url(../img/uc/s-sinema.webp);
+}
+.u-s-sonkart {
+  background-image: url(../img/uc/s-sonkart.webp);
+}
+.u-s-tabu {
+  background-image: url(../img/uc/s-tabu.webp);
+}
+.u-s-tkm {
+  background-image: url(../img/uc/s-tkm.webp);
+}
+.u-s-tombala {
+  background-image: url(../img/uc/s-tombala.webp);
+}
+.u-s-vampir {
+  background-image: url(../img/uc/s-vampir.webp);
+}
+.u-s-xox {
+  background-image: url(../img/uc/s-xox.webp);
+}
+.u-s-yalanci {
+  background-image: url(../img/uc/s-yalanci.webp);
+}
+.u-s-yazboz {
+  background-image: url(../img/uc/s-yazboz.webp);
+}
+.u-s-zincir {
+  background-image: url(../img/uc/s-zincir.webp);
+}
+.u-tb-tas {
+  background-image: url(../img/uc/tb-tas.webp);
+}
+.u-tb-torba {
+  background-image: url(../img/uc/tb-torba.webp);
+}
+.u-xo-o {
+  background-image: url(../img/uc/xo-o.webp);
+}
+.u-xo-x {
+  background-image: url(../img/uc/xo-x.webp);
+}
+.u-zar1 {
+  background-image: url(../img/uc/zar1.webp);
+}
+.u-zar2 {
+  background-image: url(../img/uc/zar2.webp);
+}
+.u-zar3 {
+  background-image: url(../img/uc/zar3.webp);
+}
+.u-zar4 {
+  background-image: url(../img/uc/zar4.webp);
+}
+.u-zar5 {
+  background-image: url(../img/uc/zar5.webp);
+}
+.u-zar6 {
+  background-image: url(../img/uc/zar6.webp);
+}

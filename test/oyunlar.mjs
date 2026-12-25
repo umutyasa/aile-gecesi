@@ -34,6 +34,7 @@ const V = (S, me) => ({
   name: p => S.players[p]?.name || '?',
   av: p => S.players[p]?.av || '❔',
   col: p => S.players[p]?.color || '#888',
+  no: p => S.order.indexOf(p) % 8,
   ids: S.order,
 });
 

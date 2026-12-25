@@ -14,7 +14,6 @@ const best = (ctx, sc) => ctx.name(Object.entries(sc).sort((a, b) => b[1] - a[1]
 export const adam = {
   id: 'adam',
   name: 'Adam Asmaca',
-  icon: '🪢',
   cat: 'grup',
   min: 2,
   max: 8,
@@ -119,12 +118,19 @@ export const adam = {
     return `${h}<div class="alt"><div class="harfler">${ALPHA.map(L => `<button class="harf ${g.got.includes(L) ? 'var' : g.miss.includes(L) ? 'yok' : ''}" ${sira && !g.got.includes(L) && !g.miss.includes(L) ? A({ t: 'g', x: 'letter', l: L }) : 'disabled'}>${L}</button>`).join('')}</div>${sira ? yaz({ t: 'g', x: 'solve' }, 'Kelimeyi buldum', 'Söyle', 'data-clear') : ''}</div>`;
   },
 };
-/** Kardan adam: her yanlışta bir parçası gider, 7. yanlışta erir */
-function kardan(n) {
-  const yok = k => (n > k ? ' class="gitti"' : ' class="duran"');
-  const boy = 1 - n * 0.075;
-  return `<svg class="kardan n${n}" viewBox="0 0 200 190" role="img" aria-label="Kardan adam, ${n} yanlış"><circle class="gunes" cx="172" cy="30" r="${12 + n * 2.6}"/><ellipse class="su" cx="100" cy="176" rx="${46 + n * 7}" ry="${5 + n * 1.1}"/><g class="govde" style="transform:scaleY(${n >= 7 ? 0.06 : boy})"><g${yok(3)}><path class="dal" d="M62 98 30 76M40 83l-6-13M40 83l-14 0"/></g><g${yok(4)}><path class="dal" d="M138 98l32-22M160 83l6-13M160 83l14 0"/></g><circle class="kar" cx="100" cy="136" r="40"/><circle class="kar" cx="100" cy="88" r="28"/><circle class="kar" cx="100" cy="51" r="21"/><g${yok(5)}><circle cx="100" cy="80" r="3.2"/><circle cx="100" cy="94" r="3.2"/><circle cx="100" cy="126" r="3.6"/></g><circle cx="92" cy="47" r="2.8"/><circle cx="108" cy="47" r="2.8"/><path class="agiz" d="${n > 4 ? 'M91 63q9-7 18 0' : 'M91 60q9 7 18 0'}"/><g${yok(2)}><path class="havuc" d="M100 51l22 5-21 4z"/></g><g${yok(1)}><path class="atki" d="M80 68q20 11 40 0l2 9q-22 12-44 0zM112 74l12 27-10 4-9-27z"/></g><g${yok(0)}><path class="sapka" d="M74 33h52v6H74zM84 8h32v26H84z"/><path class="serit-k" d="M84 26h32v6H84z"/></g></g></svg>`;
-}
+/** Kardan adam: her yanlışta biraz daha erir, 7. yanlışta su birikintisi olur. Bir sonraki hâli önden yüklenir */
+const kardan = n =>
+  `<div class="kardan" role="img" aria-label="Kardan adam, ${n} yanlış" style="--n:${n}"><i class="gunes"></i>${[
+    n - 1,
+    n,
+    n + 1,
+  ]
+    .filter(k => k >= 0 && k <= 7)
+    .map(
+      k =>
+        `<i class="uc u-kardan${k} ${k < n ? 'eriyen' : k > n ? 'siradaki' : ''}" data-k="k${k}${k < n ? 'e' : k > n ? 's' : ''}"></i>`,
+    )
+    .join('')}</div>`;
 
 /* ───────── KELİME ZİNCİRİ ───────── */
 const lastL = w => {
@@ -136,7 +142,6 @@ const lastL = w => {
 export const zincir = {
   id: 'zincir',
   name: 'Kelime Zinciri',
-  icon: '🔗',
   cat: 'grup',
   min: 2,
   max: 8,
@@ -298,7 +303,6 @@ function harfTablosu(N) {
 export const avi = {
   id: 'avi',
   name: 'Kelime Avı',
-  icon: '🔤',
   cat: 'grup',
   min: 1,
   max: 8,
@@ -433,7 +437,7 @@ export const avi = {
         grid.querySelectorAll('.lc').forEach(b => {
           const k = AV.yol.indexOf(+b.dataset.i);
           b.classList.toggle('on', k >= 0);
-          b.classList.toggle('uc', k >= 0 && k === AV.yol.length - 1);
+          b.classList.toggle('sonda', k >= 0 && k === AV.yol.length - 1);
         });
         grid
           .querySelector('polyline')
@@ -617,7 +621,7 @@ function teamGame(cfg) {
         anlatan = me === n,
         rakip = benimT === 1 - t;
       if (g.phase === 'ready')
-        return `${bas}<div class="orta">${takimlar}<div class="anlatici" style="--c:${v.col(n)}"><span>${v.av(n)}</span><b>${ad(v, n)}</b></div><p class="olay">${anlatan ? 'Sen anlatıyorsun, hazır olunca başla' : benimT === t ? 'Hazır ol, sen tahmin edeceksin' : rakip && cfg.taboo ? 'Rakip oynuyor, yasak kelimeyi sen yakala' : 'Hazırlanıyor'}</p></div>${anlatan || v.isHost ? `<div class="alt"><button class="btn big" ${A({ t: 'g', x: 'go' })}>Başla</button></div>` : ''}`;
+        return `${bas}<div class="orta">${takimlar}<div class="anlatici" style="--c:${v.col(n)}"><span class="jeton">${v.av(n)}</span><b>${ad(v, n)}</b></div><p class="olay">${anlatan ? 'Sen anlatıyorsun, hazır olunca başla' : benimT === t ? 'Hazır ol, sen tahmin edeceksin' : rakip && cfg.taboo ? 'Rakip oynuyor, yasak kelimeyi sen yakala' : 'Hazırlanıyor'}</p></div>${anlatan || v.isHost ? `<div class="alt"><button class="btn big" ${A({ t: 'g', x: 'go' })}>Başla</button></div>` : ''}`;
       if (g.phase === 'play') {
         const gorur = anlatan || rakip;
         return `${bas}<div class="orta">${takimlar}${
@@ -630,7 +634,7 @@ function teamGame(cfg) {
                       .join('')}</ul>`
                   : `<p>${esc(cfg.hint || '')}</p>`
               }</div>`
-            : `<div class="anlatici dinle" style="--c:${v.col(n)}"><span>${v.av(n)}</span><b>${cfg.guessText}</b></div>`
+            : `<div class="anlatici dinle" style="--c:${v.col(n)}"><span class="jeton">${v.av(n)}</span><b>${cfg.guessText}</b></div>`
         }<p class="olay">${g.log.length ? `${g.log.at(-1)[0] === 'ok' ? 'Bilindi' : g.log.at(-1)[0] === 'bad' ? 'Tabu!' : 'Pas'}: ${esc(g.log.at(-1)[1])}` : ''}</p></div>${
           anlatan
             ? `<div class="alt"><button class="btn big bildi" ${A({ t: 'g', x: 'ok' })}>Bildiler</button><div class="grid2">${cfg.taboo ? `<button class="btn danger" ${A({ t: 'g', x: 'bad' })}>Tabu dedim</button>` : ''}<button class="btn ${cfg.taboo ? '' : 'genis'}" ${g.pass >= 3 ? 'disabled' : A({ t: 'g', x: 'pass' })}>Pas (${3 - g.pass})</button></div></div>`
@@ -646,7 +650,6 @@ function teamGame(cfg) {
 export const tabu = teamGame({
   id: 'tabu',
   name: 'Tabu',
-  icon: '🚫',
   badge: 'Anlatım Ustası',
   taboo: true,
   desc: 'Yasaklı kelimeleri kullanmadan anlat, takımın bilsin.',
@@ -656,7 +659,6 @@ export const tabu = teamGame({
 export const sinema = teamGame({
   id: 'sinema',
   name: 'Sessiz Sinema',
-  icon: '🎬',
   badge: 'Oscar Adayı',
   taboo: false,
   desc: 'Konuşmadan canlandır, takımın film/diziyi bilsin.',

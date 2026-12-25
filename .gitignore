@@ -8,3 +8,5 @@ local.properties
 web-dist/
 site/
 node_modules/
+araclar/uc-boyut/cikti/
+__pycache__/

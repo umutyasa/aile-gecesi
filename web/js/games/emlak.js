@@ -23,7 +23,7 @@ import {
 } from './emlak-tahta.js';
 import { gor, bagla } from './emlak-ekran.js';
 
-const ZAR = 750; // zar durana kadar
+const ZAR = 1150; // zar durana kadar (zar3b.js)
 const OKU = 1700; // çekilen kartı okuma payı
 const TUR_SONU = 7000; // işi bitenin turu kendiliğinden biter
 const TEKLIF = 30000;
@@ -449,7 +449,6 @@ export const EMLAK_BOT = {
 export const emlak = {
   id: 'emlak',
   name: 'Emlak Kralı',
-  icon: '🏙️',
   cat: 'masa',
   min: 2,
   max: 8,
@@ -809,7 +808,6 @@ export const emlak = {
     g.rollAt = Date.now();
     g.sahne = null;
     g.cift = false;
-    ctx.fx('sound', 'dice');
     const cift = d1 === d2;
     if (pl.jail) {
       if (cift) {

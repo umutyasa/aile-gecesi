@@ -14,7 +14,7 @@ export function tvLobby(S) {
   const ps = S.order.filter(p => S.players[p] && !S.players[p].spec);
   const url = (location.host + location.pathname).replace(/\/(index\.html)?$/, '');
   return `<section class="tv-lobby"><div class="tv-join"><p class="tv-lead">Telefonundan katıl</p><div class="tv-code" aria-label="Oda kodu ${app.code}">${[...app.code].map((d, i) => `<span style="--tc:${OKEY_C[i % 4]}">${d}</span>`).join('')}</div><p class="tv-url"><b>${esc(url)}</b> adresini aç ve bu kodu yaz</p></div>
-    <div class="tv-crowd">${ps.length ? ps.map(p => `<div class="tv-p" data-k="${p}" style="--c:${S.players[p].color}"><span class="tv-av">${S.players[p].av}</span><b>${esc(S.players[p].name)}</b>${p === S.host ? `<i>${ui('crown')}</i>` : ''}</div>`).join('') : '<p class="tv-wait">İlk oyuncu bekleniyor…</p>'}</div>
+    <div class="tv-crowd">${ps.length ? ps.map(p => `<div class="tv-p" data-k="${p}" style="--c:${S.players[p].color}"><span class="tv-av jeton">${S.players[p].av}</span><b>${esc(S.players[p].name)}</b>${p === S.host ? `<i>👑</i>` : ''}</div>`).join('') : '<p class="tv-wait">İlk oyuncu bekleniyor…</p>'}</div>
     <p class="tv-hint">${ps.length ? `${ps.length} oyuncu masada. Oyunu ${esc(S.players[S.host]?.name || 'oda sahibi')} seçecek.` : 'En fazla 8 kişi katılabilir.'}</p></section>`;
 }
 function tvSide(S) {
@@ -31,9 +31,9 @@ function tvSide(S) {
       : `<span class="tv-pts" data-say="${sc}">${sayi(sc)}</span>`;
   };
   const chat = app.chat.slice(-3);
-  return `<aside class="tv-side">${G ? `<div class="tv-now" style="--gc:${META[G.id]?.c || '#555'}"><span class="gi">${gicon(G.id, G.icon)}</span><div><small>${esc(baslik.alt) || 'Şimdi oynanıyor'}</small><b>${G.name}</b></div></div>` : ''}
+  return `<aside class="tv-side">${G ? `<div class="tv-now" style="--gc:${META[G.id]?.c || '#555'}"><span class="gi">${gicon(G.id)}</span><div><small>${esc(baslik.alt) || 'Şimdi oynanıyor'}</small><b>${G.name}</b></div></div>` : ''}
     ${S.night && !S.night.end ? `<div class="tv-night">Oyun gecesi <b>${S.night.played.length}/${S.night.count}</b></div>` : ''}
-    <div class="tv-board"><h4>${G ? 'Oyuncular' : 'Puan durumu'}</h4>${r.map(([p, sc, rk]) => `<div class="tv-row ${turn.includes(p) ? 'turn' : ''} ${S.players[p].off ? 'off' : ''}" data-k="${p}" style="--c:${S.players[p].color}"><span class="tv-rk">${rk + 1}</span><span class="tv-av">${S.players[p].av}</span><b>${esc(S.players[p].name)}</b>${puan(p, sc)}</div>`).join('')}</div>
+    <div class="tv-board"><h4>${G ? 'Oyuncular' : 'Puan durumu'}</h4>${r.map(([p, sc, rk]) => `<div class="tv-row ${turn.includes(p) ? 'turn' : ''} ${S.players[p].off ? 'off' : ''}" data-k="${p}" style="--c:${S.players[p].color}"><span class="tv-rk">${rk + 1}</span><span class="tv-av jeton">${S.players[p].av}</span><b>${esc(S.players[p].name)}</b>${puan(p, sc)}</div>`).join('')}</div>
     ${chat.length ? `<div class="tv-chat">${chat.map(m => `<div class="tv-msg" data-k="${m.k}"><span>${kisi(m.pid).av}</span><p><small>${esc(kisi(m.pid).name)}</small>${esc(m.text)}</p></div>`).join('')}</div>` : ''}
     <div class="tv-foot">Katılmak için oda <b>${app.code}</b></div></aside>`;
 }

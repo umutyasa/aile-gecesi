@@ -57,6 +57,10 @@ export const AVATARS = [
   '😎',
 ];
 export const COLORS = ['#ff5d73', '#ffb020', '#3ddc84', '#4aa8ff', '#b06cff', '#ff7ad9', '#2fd6c8', '#ff8a3d'];
+/** Aynı renklerin tahtaya ve taşa sürülen koyu hâli */
+export const BOYA = ['#e02038', '#f2a100', '#1fae5c', '#1c7fe6', '#8a3ff0', '#f04fb4', '#12b3a6', '#f0641a'];
+/** Rengin sırası: üç boyutlu taşların (kz0-7, em0-7) numarası */
+export const tasNo = c => Math.max(0, COLORS.indexOf(c));
 export const ALPHA = 'ABCÇDEFGHIİJKLMNOÖPRSŞTUÜVYZ'.split('');
 export const ALPHA_EASY = 'ABCÇDEFGHİKLMNOÖPRSŞTUÜYZ'.split('');
 export const RANK_PTS = [10, 7, 5, 3, 2, 1, 1, 1];

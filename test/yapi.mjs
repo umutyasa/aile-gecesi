@@ -66,8 +66,12 @@ const ac = async (ek = '') => {
   await p.waitForTimeout(250);
   return ag.slice();
 };
-const ilk = await ac();
-dogru('ilk açılışta en çok 14 istek', ilk.length <= 14, ilk);
+const resim = u => /\.webp$/.test(u),
+  ozetli = u => /-[0-9A-Z]{8}\.\w+$/.test(u);
+const ilk = await ac(),
+  resimKB = Math.round(ilk.filter(resim).reduce((t, u) => t + fs.statSync(path.join(S1, u)).size, 0) / 1024);
+dogru('ilk açılışta resim dışında en çok 14 istek', ilk.filter(u => !resim(u)).length <= 14, ilk);
+dogru('ilk açılışta inen resimler 300 KB altında', resimKB > 30 && resimKB < 300, resimKB);
 await p.evaluate(() => navigator.serviceWorker.register('sw.js'));
 dogru(
   'servis çalışanı bütün dosyaları kaydetti',
@@ -81,7 +85,23 @@ dogru(
   }),
 );
 const ikinci = await ac();
-dogru('ikinci açılışta yalnız sayfa sorulur', ikinci.filter(u => /-[0-9A-Z]{8}\./.test(u)).length === 0, ikinci);
+dogru('ikinci açılışta kod, stil ve yazı sorulmaz', !ikinci.some(u => ozetli(u) && !resim(u)), ikinci);
+dogru(
+  'oyun parçalarının resimleri arka planda iniyor',
+  await bekle(
+    p,
+    async () => {
+      const c = await caches.open((await caches.keys())[0]),
+        k = (await c.keys()).map(r => r.url),
+        L = document.querySelector('meta[name=resimler]').content.split(' ');
+      return L.length > 90 && L.every(f => k.some(u => u.endsWith(`varlik/${f}.webp`)));
+    },
+    null,
+    25000,
+  ),
+);
+const ucuncu = await ac();
+dogru('üçüncü açılışta yalnız sayfa sorulur', !ucuncu.some(u => ozetli(u) || resim(u)), ucuncu);
 await ctx.setOffline(true);
 w.kapali = true;
 await ac();
@@ -105,8 +125,10 @@ const t0 = Date.now();
 await ac();
 dogru('yavaş ağda 4 saniyeden önce açılır', Date.now() - t0 < 4000, Date.now() - t0);
 w.gecikme = 0;
-const kalan = await p.evaluate(async () => (await (await caches.open((await caches.keys())[0])).keys()).length);
-dogru('eski dosyalar birikmiyor', kalan < 40, kalan);
+const kalan = await p.evaluate(
+  async () => (await (await caches.open((await caches.keys())[0])).keys()).filter(r => !r.url.endsWith('.webp')).length,
+);
+dogru('eski dosyalar birikmiyor', kalan < 26, kalan);
 dogru('sayfa hatası yok', !hatalar.length, hatalar);
 await b.close();
 w.kapat();

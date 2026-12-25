@@ -12,7 +12,6 @@ const ARA = 6000;
 export const ciz = {
   id: 'ciz',
   name: 'Çiz Bil',
-  icon: '🎨',
   cat: 'grup',
   min: 2,
   max: 8,
@@ -109,7 +108,7 @@ export const ciz = {
       bas = title(ciz, `Çizim ${g.turn + 1}/${g.total}`),
       cizen = `${v.av(g.drawer)} ${esc(v.name(g.drawer))}`;
     if (g.phase === 'choose')
-      return `${bas}<div class="orta">${dr ? '<p class="soru">Ne çizeceksin?</p>' : `<div class="anlatici" style="--c:${v.col(g.drawer)}"><span>${v.av(g.drawer)}</span><b>${esc(v.name(g.drawer))}</b></div>${bekle('Çizeceği kelimeyi seçiyor')}`}</div>${dr ? `<div class="alt ciz-sec">${g.choices.map(w => `<button class="btn big" ${A({ t: 'g', x: 'choose', w })}>${esc(w)}</button>`).join('')}</div>` : ''}`;
+      return `${bas}<div class="orta">${dr ? '<p class="soru">Ne çizeceksin?</p>' : `<div class="anlatici" style="--c:${v.col(g.drawer)}"><span class="jeton">${v.av(g.drawer)}</span><b>${esc(v.name(g.drawer))}</b></div>${bekle('Çizeceği kelimeyi seçiyor')}`}</div>${dr ? `<div class="alt ciz-sec">${g.choices.map(w => `<button class="btn big" ${A({ t: 'g', x: 'choose', w })}>${esc(w)}</button>`).join('')}</div>` : ''}`;
     const kelime = dr || rev ? g.word.toLocaleUpperCase('tr-TR') : g.hint;
     const bildi = g.guessed[me];
     const alt = rev

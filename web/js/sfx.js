@@ -1,5 +1,9 @@
 // Sentezlenmiş ses motoru: ana kanal (kompresör + oda yankısı), ADSR zarfı, oyun türüne göre müzik.
 // Dosya indirmez; her ses kod ile üretilir.
+import { resimli } from './emoji.js';
+import { esc } from './util.js';
+import { konfeti } from './konfeti.js';
+
 let ac = null,
   bus = null,
   on = localStorage.getItem('ses') !== '0';
@@ -157,6 +161,11 @@ const S = {
   coin: () => {
     tone(988, 0.07, 'square', 0.07, 0, 0, { send: 0.1 });
     tone(1319, 0.35, 'square', 0.07, 0.07, 0, { send: 0.35 });
+  },
+  /** zarın masaya her vuruşu; v: sertliği (0-1) */
+  zarvur: (v = 0.5) => {
+    knock(1250 + Math.random() * 900, 0.07 + 0.3 * v);
+    tone(150 + Math.random() * 40, 0.05, 'sine', 0.05 + 0.16 * v, 0, -60, { send: 0.08 });
   },
   dice: () => {
     for (let i = 0; i < 7; i++) knock(1500 + Math.random() * 1200, 0.22 - i * 0.02, i * 0.045 + Math.random() * 0.02);
@@ -422,17 +431,17 @@ export const SOUNDS = {
   osuruk: '💨 Pırt',
 };
 const last = {};
-export function play(name) {
+export function play(name, v) {
   const h = HAPTIC[name];
   if (h && vibOk()) navigator.vibrate?.(h);
   if (!on) return;
   // aynı ses çok kısa arayla üst üste binmesin
   const t = performance.now();
-  if (t - (last[name] || 0) < 45) return;
+  if (t - (last[name] || 0) < 40) return;
   last[name] = t;
   try {
     ctx().resume?.();
-    (S[name] || S.ding)();
+    (S[name] || S.ding)(v);
   } catch {}
 }
 
@@ -445,15 +454,14 @@ export function effect(kind, data) {
   if (!L) return;
   const now = Date.now();
   if (['hack', 'flip', 'disco', 'lightning'].includes(kind) && busy[kind] > now) return;
-  if (['confetti', 'rain', 'snow'].includes(kind) && L.childElementCount > 160) return;
+  if (['rain', 'snow'].includes(kind) && L.childElementCount > 160) return;
   busy[kind] = now + ({ hack: 5200, flip: 4200, disco: 4200, lightning: 1000 }[kind] || 0);
-  if (kind === 'confetti' || kind === 'rain') {
-    const em = kind === 'rain' ? data || '💰' : null;
-    for (let i = 0; i < 60; i++) {
+  if (kind === 'confetti') konfeti(L);
+  else if (kind === 'rain') {
+    for (let i = 0; i < 40; i++) {
       const p = document.createElement('i');
-      p.className = em ? 'fx-emoji' : 'fx-conf';
-      if (em) p.textContent = em;
-      else p.style.background = `hsl(${Math.random() * 360},90%,60%)`;
+      p.className = 'fx-emoji';
+      p.innerHTML = resimli(esc(data || '💰'));
       p.style.left = Math.random() * 100 + 'vw';
       p.style.animationDelay = Math.random() * 0.8 + 's';
       p.style.animationDuration = 2 + Math.random() * 2 + 's';
@@ -474,7 +482,7 @@ export function effect(kind, data) {
     for (let i = 0; i < 50; i++) {
       const p = document.createElement('i');
       p.className = 'fx-emoji snow';
-      p.textContent = '❄️';
+      p.innerHTML = resimli('❄️');
       p.style.left = Math.random() * 100 + 'vw';
       p.style.animationDelay = Math.random() * 3 + 's';
       p.style.animationDuration = 4 + Math.random() * 3 + 's';
@@ -487,11 +495,11 @@ export function effect(kind, data) {
     d.innerHTML =
       '<pre>' +
       Array.from({ length: 30 }, () => Math.random().toString(2).slice(2)).join('\n') +
-      '</pre><b>⚠️ TELEFONUN HACKLENDİ ⚠️</b><small>Tüm fotoğrafların yükleniyor… %87</small>';
+      '</pre><b>TELEFONUN HACKLENDİ</b><small>Tüm fotoğrafların yükleniyor… %87</small>';
     L.appendChild(d);
     play('alarm');
     setTimeout(() => {
-      d.querySelector('b').textContent = '😜 ŞAKAAA!';
+      d.querySelector('b').textContent = 'ŞAKAAA!';
       d.querySelector('small').textContent = 'Geliştirici seni selamlıyor';
       play('gulme');
     }, 3000);
@@ -499,7 +507,7 @@ export function effect(kind, data) {
   } else if (kind === 'react') {
     const p = document.createElement('div');
     p.className = 'fx-react';
-    p.append(data.e, Object.assign(document.createElement('small'), { textContent: data.av || '' }));
+    p.innerHTML = resimli(`${esc(data.e)}<small>${esc(data.av || '')}</small>`);
     p.style.left = 10 + Math.random() * 75 + 'vw';
     L.appendChild(p);
     setTimeout(() => p.remove(), 3000);

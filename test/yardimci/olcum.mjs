@@ -85,7 +85,8 @@ export const olc = p =>
           son = dolu.map(c => c.slice(0, 3));
           break;
         }
-        if (/url\(/.test(s.backgroundImage) && !/cuha/.test(s.backgroundImage)) {
+        // resimli zemin: css'te verilen yedek renk resmin rengidir; verilmemişse ahşap sayılır
+        if (/url\(/.test(s.backgroundImage) && !/cuha/.test(s.backgroundImage) && !(b && b[3] > 0.92)) {
           son = [[110, 66, 34]];
           break;
         }

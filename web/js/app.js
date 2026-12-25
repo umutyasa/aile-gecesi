@@ -9,8 +9,10 @@ import { META } from './games/meta.js';
 import { gicon, ui } from './icons.js';
 import { XRAY } from './games/devtools.js';
 import { morphHTML } from './morph.js';
+import { resimli } from './emoji.js';
+import { zarlariCiz } from './zar3b.js';
 import { voiceJoin, voiceLeave, voiceMute, voiceState } from './voice.js';
-import { esc, fmtTime } from './util.js';
+import { esc, fmtTime, tasNo } from './util.js';
 import {
   play,
   setSound,
@@ -71,6 +73,7 @@ const V = S => ({
   name: p => S.players[p]?.name || '?',
   av: p => S.players[p]?.av || '❔',
   col: p => S.players[p]?.color || '#888',
+  no: p => tasNo(S.players[p]?.color), // Kızma piyonu ve Emlak taşı: her rengin kendi biçimi var
   ids: S.order,
 });
 
@@ -116,7 +119,7 @@ function kurallar(id) {
     ? ''
     : alttan(
         'rules',
-        `<div class="sheet-oyun" style="--gc:${META[id]?.c || '#555'}"><span class="gi">${gicon(id, G.icon)}</span><div><h3>${G.name}</h3><small>Nasıl oynanır</small></div><button class="ib" data-ui="closerules" aria-label="Kapat">${ui('kapat')}</button></div><ul class="rules">${(META[id]?.r || [G.desc]).map(r => `<li>${esc(r)}</li>`).join('')}</ul><div class="sheet-alt"><button class="btn big" data-ui="closerules">Anladım</button></div>`,
+        `<div class="sheet-oyun" style="--gc:${META[id]?.c || '#555'}"><span class="gi">${gicon(id)}</span><div><h3>${G.name}</h3><small>Nasıl oynanır</small></div><button class="ib" data-ui="closerules" aria-label="Kapat">${ui('kapat')}</button></div><ul class="rules">${(META[id]?.r || [G.desc]).map(r => `<li>${esc(r)}</li>`).join('')}</ul><div class="sheet-alt"><button class="btn big" data-ui="closerules">Anladım</button></div>`,
       );
 }
 
@@ -198,7 +201,7 @@ function geriSayim(G, gecen) {
   d.className = 'gs';
   d.style.setProperty('--gc', META[G.id]?.c || '#555');
   d.style.setProperty('--gec', -Math.max(0, gecen) + 'ms');
-  d.innerHTML = `<span class="gi">${gicon(G.id, G.icon)}</span><h2>${esc(G.name)}</h2><p>${esc(META[G.id]?.r?.[0] || G.desc || '')}</p><div class="gs-say"><b>3</b><b>2</b><b>1</b></div>`;
+  d.innerHTML = `<span class="gi">${gicon(G.id)}</span><h2>${esc(G.name)}</h2><p>${esc(META[G.id]?.r?.[0] || G.desc || '')}</p><div class="gs-say"><b>3</b><b>2</b><b>1</b></div>`;
   L.appendChild(d);
   for (const [t, s] of [
     [0, 'tick'],
@@ -277,7 +280,7 @@ function draw() {
   if (e === 'room' && app.ui.rules) html += kurallar(app.ui.rules);
   document.body.dataset.game = e === 'room' && S?.phase === 'game' ? S.gameId : '';
   const once = olc(root);
-  morphHTML(root, html);
+  morphHTML(root, resimli(html));
   if (app.phaseChanged) {
     const m = root.querySelector('main.room');
     m?.classList.remove('enter');
@@ -318,6 +321,10 @@ function draw() {
     }
   }
   oynat(root, once);
+  zarlariCiz(root, now(), (ad, sert) => {
+    play(ad, sert);
+    if (sert > 0.5 && app.prevTurn === me.pid) tik(); // kendi zarın elinde de hissedilir
+  });
   if (e === 'dev' || app.ui.devOpen) devBind(root);
   timers();
 }

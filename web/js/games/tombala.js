@@ -25,7 +25,6 @@ const rowDone = (row, has) => row.filter(n => n !== null).every(has);
 export const tombala = {
   id: 'tombala',
   name: 'Tombala',
-  icon: '🎱',
   cat: 'grup',
   min: 2,
   max: 8,
@@ -151,7 +150,7 @@ export const tombala = {
       kalan = `${sirada[1]} için ${n} sayı kaldı`;
     }
     const sure = g.nextAt && g.phase === 'play' && !g.paused ? g.nextAt - (g.at || g.startAt || 0) : 0;
-    const top = `<div class="tb-ust"><div class="tb-top" data-k="${g.last}">${sure > 0 ? `<svg class="hlk" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" style="animation-duration:${sure}ms;animation-delay:${Math.min(0, (g.at || g.startAt || v.now) - v.now)}ms"/></svg>` : ''}<b class="t${Math.floor((g.last || 0) / 10) % 5}">${g.last ?? '?'}</b></div><div class="tb-son">${g.drawn
+    const top = `<div class="tb-ust"><i class="uc u-tb-torba tb-torba"></i><div class="tb-top" data-k="${g.last}">${sure > 0 ? `<svg class="hlk" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" style="animation-duration:${sure}ms;animation-delay:${Math.min(0, (g.at || g.startAt || v.now) - v.now)}ms"/></svg>` : ''}<i class="uc u-tb-tas"></i><b class="t${Math.floor((g.last || 0) / 10) % 5}">${g.last ?? '?'}</b></div><div class="tb-son">${g.drawn
       .slice(-7, -1)
       .reverse()
       .map(n => `<span data-k="${n}" data-u="tb${n}" class="t${Math.floor(n / 10) % 5}">${n}</span>`)

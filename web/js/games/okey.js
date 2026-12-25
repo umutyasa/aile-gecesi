@@ -229,7 +229,6 @@ function bitirenTas(r, ok) {
 export const okey = tables({
   id: 'okey',
   name: 'Okey',
-  icon: '🀄',
   cat: 'kart',
   min: 2,
   size: 4,
@@ -389,7 +388,7 @@ export const okey = tables({
       const e = alinir ? 'button' : 'div';
       return `<${e} class="atik ${yer} ${alinir ? 'al' : ''} ${benim ? 'benim' : ''} ${benim && sira && t.drew ? 'hedef' : ''}" data-k="${p}" ${benim ? 'data-at' : ''} ${alinir ? A({ t: 'g', x: 'draw', from: 'side' }) : ''}><span class="atik-yer ${x.length > 1 ? 'cok' : ''}">${son ? tas(son, ok, { nereden: p }) : ''}</span><small>${benim ? 'Attığın' : esc(v.name(p))}</small></${e}>`;
     };
-    h += `<div class="okey-masa">${t.ps.map((_, i) => kose(t.ps[(k + i) % n], KOSE[i])).join('')}<${cek ? 'button' : 'div'} class="tdeste ${cek ? 'al' : ''}" ${cek ? A({ t: 'g', x: 'draw', from: 'mid' }) : ''}><span class="tas arka" data-yer="deste"></span><small>${cek ? 'Taş çek' : t.d.length + ' taş'}</small></${cek ? 'button' : 'div'}><div class="gosterge">${tas(t.ind, null, { u: 'g' + t.ind })}<small>Okey <b class="r${ok.c}">${ok.n}${SEKIL[ok.c]}</b></small></div></div>${olay(t.err[me] || t.msg)}</div>`;
+    h += `<div class="okey-masa">${t.ps.map((_, i) => kose(t.ps[(k + i) % n], KOSE[i])).join('')}<${cek ? 'button' : 'div'} class="tdeste ${cek ? 'al' : ''}" ${cek ? A({ t: 'g', x: 'draw', from: 'mid' }) : ''}><span class="uc u-ok-deste" data-yer="deste"></span><small>${cek ? 'Taş çek' : t.d.length + ' taş'}</small></${cek ? 'button' : 'div'}><div class="gosterge">${tas(t.ind, null, { u: 'g' + t.ind })}<small>Okey <b class="r${ok.c}">${ok.n}${SEKIL[ok.c]}</b></small></div></div>${olay(t.err[me] || t.msg)}</div>`;
     if (!my) return h;
     const bit = sira && t.drew ? bitirenTas(my, ok) : null;
     const goster =

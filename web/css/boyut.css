@@ -44,8 +44,22 @@
     gap: 5px;
   }
   .masa {
-    min-height: 128px;
-    padding-block: 8px;
+    min-height: 136px;
+    padding: 2px 4px;
+    border-width: 10px;
+  }
+  .yigin {
+    min-height: 100px;
+  }
+  .bomba-kap {
+    min-height: 200px;
+  }
+  .bomba {
+    width: min(62vw, 34dvh);
+    margin: -20px 0 -6px;
+  }
+  .bomba .jeton {
+    font-size: min(16.5vw, 9dvh);
   }
   .masa .kart,
   .masa .skart {
@@ -68,6 +82,28 @@
   }
   .alt > .btn.big {
     margin-top: 6px;
+  }
+  /* köy, haberin solunda küçük durur */
+  .vk-gece,
+  .vk-gun {
+    grid-template-columns: 112px 1fr;
+    align-items: center;
+    border-radius: 16px;
+  }
+  .vk-gece .uc,
+  .vk-gun .uc {
+    width: 112px;
+    margin: 0;
+  }
+  .vk-gece p,
+  .vk-gun p {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 10px;
+    font-size: 1.1rem;
   }
   .kardan {
     height: 24dvh;
@@ -308,7 +344,7 @@
     padding: 0 4px;
   }
   .tdeste small {
-    margin-top: 12px;
+    margin-top: 0;
   }
   .room:has(.istaka) .bilgi-satir,
   .room:has(.istaka) .olay:empty {
@@ -389,11 +425,14 @@
   .room:has(.tk.buyuk) .olay {
     grid-column: 1 / -1;
   }
+  .tb-torba {
+    display: none;
+  }
   .tb-top {
-    width: 78px;
+    width: 92px;
   }
   .tb-top b {
-    font-size: 2rem;
+    font-size: 1.8rem;
   }
   .tb-son {
     grid-template-columns: repeat(6, 34px);
@@ -436,11 +475,7 @@
     padding: 8px;
   }
   .refleks {
-    min-height: 0;
-    margin: 0 0 6px;
-  }
-  .refleks b {
-    font-size: 3.4rem;
+    --dg: calc(100dvh - 104px);
   }
   .bomba-kap {
     min-height: 0;
@@ -449,9 +484,14 @@
   .patladi {
     width: 40dvh;
   }
-  .bomba i,
-  .patladi span {
-    font-size: 18dvh;
+  .bomba .jeton {
+    font-size: 10.5dvh;
+  }
+  .patladi > i {
+    font-size: 32dvh;
+  }
+  .patladi > span {
+    font-size: 14dvh;
   }
   .kardan {
     height: 42dvh;
@@ -588,15 +628,12 @@
     font-size: 0.85rem;
   }
   .em-zar {
-    margin: 0;
+    align-self: auto;
   }
-  .em-zar .zar {
-    --z: 32px;
-  }
-  .em-zar .hiz {
-    left: 50%;
-    top: calc(100% + 10px);
-    translate: -50% 0;
+  .em-zar .zarlar {
+    --zar: 52px;
+    width: 150px;
+    height: 84px;
   }
   .em-sahne {
     flex: 0 1 230px;

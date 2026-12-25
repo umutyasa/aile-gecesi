@@ -16,7 +16,6 @@ const pval = c => (rank(c) === 'A' || rank(c) === 'J' ? 1 : 0) + (c === 'C2' ? 2
 export const pisti = tables({
   id: 'pisti',
   name: 'Pişti',
-  icon: '🂡',
   cat: 'kart',
   min: 2,
   size: 4,
@@ -183,7 +182,6 @@ function deal(t) {
 export const batak = tables({
   id: 'batak',
   name: 'Batak',
-  icon: '♠️',
   cat: 'kart',
   min: 3,
   size: 4,

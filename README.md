@@ -17,13 +17,16 @@ web/                 Uygulamanın tamamı (HTML/CSS/JS). Geliştirirken olduğu 
   js/temiz.js        Dışarıdan gelen ad, hamle ve oda durumunun temizlenmesi
   js/errlog.js       Cihazda duran hata kaydı ve "Sorun bildir"
   js/voice.js        Sesli sohbet (WebRTC)
+  js/zar3b.js        Zar: fizikle hesaplanan atış, WebGL çizim; sonuç hep üst yüzde
+  js/emoji.js        Yazıdaki emojileri üç boyutlu resimleriyle değiştirir (img/e)
   js/games/          Her oyun ayrı modül: init / act / tick / view (+ mount)
   js/games/gizle.js  Kim neyi görüyor: her oyunun kişiye özel görünümü
   js/data/           Kelime, soru ve kart bankaları
+  img/uc/            Üç boyutlu piyon, taş, tahta ve simgeler (araclar/uc-boyut'ta çizilir)
   lib/firebase.js    Firebase'in gereken parçaları (npm run lib ile üretilir)
   kurulum.html       Sunucu ayarlarını kurma ve denetleme sayfası
 app/                 Android kabuğu (WebView). Önce yayındaki sürümü, internet yoksa gömülü kopyayı açar
-araclar/             Yayın paketleyici, kural ve kitaplık üreticileri, imza anahtarı betiği
+araclar/             Yayın paketleyici, kural, kitaplık ve üç boyutlu parça üreticileri, imza anahtarı betiği
 test/                Kural, oyun, çok telefonlu tarayıcı testleri, kalite karnesi
 ```
 

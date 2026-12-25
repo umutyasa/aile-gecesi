@@ -105,6 +105,7 @@ for (const G of Object.values(GAMES).filter(G => !G.tool))
     name: p => p,
     av: () => '',
     col: () => '',
+    no: () => 0,
     now: Date.now(),
   });
   const a = JSON.parse(

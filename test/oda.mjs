@@ -307,7 +307,11 @@ for (const [ad, p] of [
 ]) {
   const r = await p.evaluate(() => ({
     calisti: !!window.__vuruldu,
-    resim: document.querySelectorAll('#app img, #fx img').length,
+    // uygulamanın kendi emoji resimleri dışında hiçbir resim olmamalı
+    resim: [...document.querySelectorAll('#app img, #fx img')].filter(
+      i =>
+        i.className !== 'e3' || !/^img\/e\/[0-9a-f-]+\.webp$/.test(i.getAttribute('src')) || i.attributes.length !== 5,
+    ).length,
   }));
   dogru(`${ad} ekranında kod çalışmadı, etiket eklenmedi`, !r.calisti && !r.resim, r);
 }

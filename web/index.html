@@ -18,7 +18,7 @@
     />
     <meta name="theme-color" content="#0f5132" />
     <link rel="manifest" href="manifest.json" />
-    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="icon-192.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -34,10 +34,12 @@
       }
     </script>
     <link rel="preload" href="fonts/nunito.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="img/uc/ana-sahne.webp" as="image" type="image/webp" fetchpriority="low" />
     <link rel="stylesheet" href="css/temel.css" />
     <link rel="stylesheet" href="css/sahne.css" />
     <link rel="stylesheet" href="css/kabuk.css" />
     <link rel="stylesheet" href="css/ek.css" />
+    <link rel="stylesheet" href="css/uc.css" />
     <link rel="stylesheet" href="css/masa.css" />
     <link rel="stylesheet" href="css/soz.css" />
     <link rel="stylesheet" href="css/emlak.css" />
@@ -49,7 +51,10 @@
   </head>
   <body>
     <div id="app">
-      <div class="center pad"><div class="spinner"></div></div>
+      <div class="acilis">
+        <i class="uc u-ana-sahne"></i>
+        <div class="spinner"></div>
+      </div>
     </div>
     <div id="fx"></div>
     <noscript>Bu uygulama JavaScript gerektirir.</noscript>

@@ -65,7 +65,6 @@ const nextI = (t, k = 1) => (t.ti + t.dir * k + t.ps.length * 4) % t.ps.length;
 export const sonkart = {
   id: 'sonkart',
   name: 'Son Kart',
-  icon: '🟥',
   cat: 'kart',
   min: 2,
   max: 8,
@@ -310,7 +309,6 @@ function dropPairs(hand) {
 export const papaz = {
   id: 'papaz',
   name: 'Papaz Kaçtı',
-  icon: '🤴',
   cat: 'kart',
   min: 2,
   max: 8,
@@ -427,7 +425,6 @@ const PAPAZ = { oyun: 0, bende: false };
 export const yalanci = {
   id: 'yalanci',
   name: 'Yalancı',
-  icon: '🤞',
   cat: 'kart',
   min: 3,
   max: 8,
@@ -582,7 +579,6 @@ export const val31 = hand => {
 export const otuzbir = {
   id: 'otuzbir',
   name: '31',
-  icon: '🃏',
   cat: 'kart',
   min: 1,
   max: 8,
@@ -644,7 +640,7 @@ export const otuzbir = {
       my = g.hands[me];
     const durum = p => (g.st[p] === 'bust' ? 'Yandı' : g.st[p] ? 'Durdu' : 'Düşünüyor');
     const el31 = (p, acik) =>
-      `<div class="o31 ${g.st[p] || ''}" data-k="o${p}"><span class="tav" style="--c:${v.col(p)}">${v.av(p)}</span><span class="tad">${p === me ? 'Sen' : esc(v.name(p))}<small>${acik ? (g.gain[p] > 0 ? `+${g.gain[p]} puan` : g.gain[p] < 0 ? 'Yandı, -1' : 'Kazanamadı') : durum(p)}</small></span><span class="o31-k">${g.hands[p].map((c, i) => (acik ? kart(c, { sinif: 'mini don', u: p + i }) : arka('', 'mini', p + i))).join('')}</span>${acik ? `<b>${val31(g.hands[p])}</b>` : ''}</div>`;
+      `<div class="o31 ${g.st[p] || ''}" data-k="o${p}"><span class="tav jeton" style="--c:${v.col(p)}">${v.av(p)}</span><span class="tad">${p === me ? 'Sen' : esc(v.name(p))}<small>${acik ? (g.gain[p] > 0 ? `+${g.gain[p]} puan` : g.gain[p] < 0 ? 'Yandı, -1' : 'Kazanamadı') : durum(p)}</small></span><span class="o31-k">${g.hands[p].map((c, i) => (acik ? kart(c, { sinif: 'mini don', u: p + i }) : arka('', 'mini', p + i))).join('')}</span>${acik ? `<b>${val31(g.hands[p])}</b>` : ''}</div>`;
     const h = title(otuzbir, `El ${g.round}/${g.rounds}`);
     if (g.phase !== 'play')
       return `${h}<div class="orta">${g.ps

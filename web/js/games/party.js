@@ -26,7 +26,6 @@ const sirali = (g, f) => g.ps.slice().sort((a, b) => f(a) - f(b));
 export const casus = {
   id: 'casus',
   name: 'Casus',
-  icon: '🕵️',
   cat: 'grup',
   min: 3,
   max: 8,
@@ -234,7 +233,6 @@ const locIco = l => LOC_ICO[l] || '📍';
 export const kim = {
   id: 'kim',
   name: 'Kim Yapar?',
-  icon: '👉',
   cat: 'parti',
   min: 3,
   max: 8,
@@ -288,7 +286,7 @@ export const kim = {
     return `${bas}<div class="orta">${kart}<div class="oylar">${r
       .map(
         ([p, c], i) =>
-          `<div class="oy-s ${g.win.includes(p) ? 'kazanan' : ''}" data-k="r${p}" style="--c:${v.col(p)};--w:${(c / g.ps.length) * 100}%;--i:${i}"><span class="tav">${v.av(p)}</span><b>${ad(v, p)}</b><span class="oy-kim">${yuzler(
+          `<div class="oy-s ${g.win.includes(p) ? 'kazanan' : ''}" data-k="r${p}" style="--c:${v.col(p)};--w:${(c / g.ps.length) * 100}%;--i:${i}"><span class="tav jeton">${v.av(p)}</span><b>${ad(v, p)}</b><span class="oy-kim">${yuzler(
             v,
             g.ps.filter(q => g.votes[q] === p),
           )}</span></div>`,
@@ -303,7 +301,6 @@ export const kim = {
 export const blof = {
   id: 'blof',
   name: 'Blöf',
-  icon: '🤥',
   cat: 'parti',
   min: 3,
   max: 8,
@@ -417,7 +414,6 @@ const BILGI_ARA = 5000;
 export const bilgi = {
   id: 'bilgi',
   name: 'Bilgi Yarışması',
-  icon: '🧠',
   cat: 'grup',
   min: 1,
   max: 8,
@@ -558,7 +554,6 @@ export const bilgi = {
 export const sayi = {
   id: 'sayi',
   name: 'Sayı Tahmini',
-  icon: '🔢',
   cat: 'grup',
   min: 2,
   max: 8,
@@ -654,7 +649,6 @@ export const close = (g, t) => {
 export const emoji = {
   id: 'emoji',
   name: 'Emoji Bilmece',
-  icon: '🤔',
   cat: 'grup',
   min: 1,
   max: 8,
@@ -728,7 +722,6 @@ export const emoji = {
 export const refleks = {
   id: 'refleks',
   name: 'Refleks',
-  icon: '⚡',
   cat: 'grup',
   min: 2,
   max: 8,
@@ -809,7 +802,7 @@ export const refleks = {
         tuzak: ['Az kaldı', ''],
         dur: ['Bekle', 'Yeşil olunca bas'],
       }[hal];
-      return `${bas}<div class="orta"><button class="refleks ${hal}" data-reflex="${g.round}" ${g.ps.includes(me) && mine === undefined ? '' : 'disabled'}><b>${yazi[0]}</b><small>${yazi[1]}</small></button></div>`;
+      return `${bas}<div class="orta"><button class="refleks ${hal}" data-reflex="${g.round}" ${g.ps.includes(me) && mine === undefined ? '' : 'disabled'}>${['kirmizi', 'sari', 'yesil', 'mavi', 'gri'].map(r => `<i class="uc u-dg-${r}"></i>`).join('')}<b>${yazi[0]}</b><small>${yazi[1]}</small></button></div>`;
     }
     return `${bas}<div class="orta">${satirlar(
       v,
@@ -857,7 +850,6 @@ const SP_CATS = [
 export const patates = {
   id: 'patates',
   name: 'Sıcak Patates',
-  icon: '💣',
   cat: 'parti',
   min: 3,
   max: 8,
@@ -913,10 +905,10 @@ export const patates = {
       ne = g.cat.replace(' say', ''),
       bende = g.holder === me;
     if (g.phase === 'boom')
-      return `${bas}<div class="orta"><div class="patladi"><i></i><span>${v.av(g.loser)}</span></div><p class="olay mac-son">${ad(v, g.loser)} ${g.loser === me ? 'yandın' : 'yandı'}!</p><p class="alt-olay">Diğer herkese 1 puan</p></div><div class="alt">${hostBtn(v, g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki tur', { t: 'g', x: 'next' }, 'big')}</div>`;
+      return `${bas}<div class="orta"><div class="patladi"><i>💥</i><span class="jeton" style="--c:${v.col(g.loser)}">${v.av(g.loser)}</span></div><p class="olay mac-son">${ad(v, g.loser)} ${g.loser === me ? 'yandın' : 'yandı'}!</p><p class="alt-olay">Diğer herkese 1 puan</p></div><div class="alt">${hostBtn(v, g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki tur', { t: 'g', x: 'next' }, 'big')}</div>`;
     // bomba zaman geçtikçe hızlı atar; ne zaman patlayacağı kimseye gitmez
     const hiz = Math.max(0.28, 1 - (v.now - g.at) / 45000).toFixed(2);
-    return `${bas}<div class="orta"><p class="soru">${esc(ne)} say!</p><div class="bomba-kap" style="--hiz:${hiz}s"><div class="bomba ${bende ? 'bende' : ''}" data-k="b${g.passes}" data-u="b${g.round}.${g.passes}" ${g.onceki ? `data-nereden="${g.onceki}"` : ''}><span class="fitil"></span><i>${v.av(g.holder)}</i></div></div><p class="olay ${bende ? 'kotu' : ''}">${bende ? `Bomba sende! Bir ${esc(ne.toLocaleLowerCase('tr-TR'))} söyle, pasla` : `Bomba ${esc(v.name(g.holder))} oyuncusunda`}</p></div>${
+    return `${bas}<div class="orta"><p class="soru">${esc(ne)} say!</p><div class="bomba-kap" style="--hiz:${hiz}s;--isi:${((1 - hiz) * 1.3).toFixed(2)}"><div class="bomba ${bende ? 'bende' : ''}" data-k="b${g.passes}" data-u="b${g.round}.${g.passes}" ${g.onceki ? `data-nereden="${g.onceki}"` : ''}><i class="uc u-bomba"></i><i class="uc u-bomba-sicak"></i><i class="kivilcim"></i><span class="jeton" style="--c:${v.col(g.holder)}">${v.av(g.holder)}</span></div></div><p class="olay ${bende ? 'kotu' : ''}">${bende ? `Bomba sende! Bir ${esc(ne.toLocaleLowerCase('tr-TR'))} söyle, pasla` : `Bomba ${esc(v.name(g.holder))} oyuncusunda`}</p></div>${
       bende
         ? `<div class="alt">${kisiSec(
             v,

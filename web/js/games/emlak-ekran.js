@@ -1,6 +1,6 @@
 // Emlak Kralı ekranı: tahta, ortadaki sahne, varlık penceresi ve hareketler.
 import { A, akan, timer, title } from './common.js';
-import { zar } from './zar.js';
+import { zarlar } from './zar.js';
 import { yenidenCiz, ses } from './secim.js';
 import { esc, sayi, range } from '../util.js';
 import { atla, adimla, paraUcur, azHareket } from '../hareket.js';
@@ -43,7 +43,8 @@ const icte = ([r, c], sat, sut, k = 0, n = 1) => {
   const kose = (r === 1 || r === sat) && (c === 1 || c === sut);
   return [r + dr, c + dc + (kose ? y : 0)];
 };
-const evler = h => (h === 5 ? '<i class="otel"></i>' : '<i class="ev"></i>'.repeat(h || 0));
+const evler = h => (h === 5 ? '<i class="uc u-otel"></i>' : '<i class="uc u-ev"></i>'.repeat(h || 0));
+const tas = (v, p) => `<i class="uc u-em${v.no(p)}"></i>`;
 const kimlik = (v, p) => `<b class="kim" style="--c:${v.col(p)}">${v.av(p)} ${p === v.me ? 'Sen' : esc(v.name(p))}</b>`;
 
 /* ───── TAPU SENEDİ ───── */
@@ -159,7 +160,7 @@ const kisiler = (g, v, secili, is, haric = v.me) =>
   `<div class="em-kisi">${others(g, haric)
     .map(
       p =>
-        `<button class="${secili === p ? 'on' : ''}" ${em({ em: is, p })} style="--c:${v.col(p)}"><span>${v.av(p)}</span><small>${esc(v.name(p))}</small></button>`,
+        `<button class="${secili === p ? 'on' : ''}" ${em({ em: is, p })} style="--c:${v.col(p)}"><span class="jeton">${v.av(p)}</span><small>${esc(v.name(p))}</small></button>`,
     )
     .join('')}</div>`;
 const tapuSec = (g, l, set, yon) =>
@@ -212,7 +213,7 @@ function pencere(g, v, benim) {
           )
             .map(
               p =>
-                `<button style="--c:${v.col(p)}" ${A({ t: 'g', x: 'part', i, to: p })}><span>${v.av(p)}</span><small>${esc(v.name(p))}</small></button>`,
+                `<button style="--c:${v.col(p)}" ${A({ t: 'g', x: 'part', i, to: p })}><span class="jeton">${v.av(p)}</span><small>${esc(v.name(p))}</small></button>`,
             )
             .join('')}</div>`;
       } else if (ortak === me && benim)
@@ -291,7 +292,7 @@ function pencere(g, v, benim) {
                   ? `<h5>Kime?</h5><div class="em-kisi">${others(g, me)
                       .map(
                         p =>
-                          `<button style="--c:${v.col(p)}" ${A({ t: 'g', x: 'sab', k, to: p })}><span>${v.av(p)}</span><small>${esc(v.name(p))}</small></button>`,
+                          `<button style="--c:${v.col(p)}" ${A({ t: 'g', x: 'sab', k, to: p })}><span class="jeton">${v.av(p)}</span><small>${esc(v.name(p))}</small></button>`,
                       )
                       .join('')}</div>`
                   : ''
@@ -317,7 +318,7 @@ export function gor(g, v) {
     return `${bas}<div class="orta"><h2 class="em-son-bas">${esc(v.name(g.ozet[0].p))} emlak kralı!</h2><div class="card em-ozet"><div class="oz-s oz-b"><span></span><small>Nakit</small><small>Tapu</small><small>Hisse</small><small>Toplam</small></div>${g.ozet
       .map(
         (o, i) =>
-          `<div class="oz-s ${o.p === me ? 'ben' : ''}" style="--i:${i}"><span><i class="tav" style="--c:${v.col(o.p)}">${v.av(o.p)}</i>${o.p === me ? 'Sen' : esc(v.name(o.p))}</span>${['nakit', 'tapu', 'hisse'].map(k => `<small>${g.pl[o.p].ghost ? '-' : sayi(Math.round(o[k] + (k === 'tapu' ? o.bina : 0)))}</small>`).join('')}<b>${g.pl[o.p].ghost ? 'İflas' : sayi(o.top)}</b></div>`,
+          `<div class="oz-s ${o.p === me ? 'ben' : ''}" style="--i:${i}"><span><i class="tav jeton" style="--c:${v.col(o.p)}">${v.av(o.p)}</i>${o.p === me ? 'Sen' : esc(v.name(o.p))}</span>${['nakit', 'tapu', 'hisse'].map(k => `<small>${g.pl[o.p].ghost ? '-' : sayi(Math.round(o[k] + (k === 'tapu' ? o.bina : 0)))}</small>`).join('')}<b>${g.pl[o.p].ghost ? 'İflas' : sayi(o.top)}</b></div>`,
       )
       .join(
         '',
@@ -331,7 +332,7 @@ export function gor(g, v) {
       [r2, c2] = yatik(i);
     return `<button class="em-k ${s.k} ${o !== undefined ? 'dolu' : ''} ${g.frozen[i] ? 'donuk' : ''} ${i === su && g.phase !== 'yuru' ? 'su' : ''}" data-k="k${i}" ${em({ em: 'kare', i })} style="--r:${r};--s:${c};--r2:${r2};--s2:${c2}${s.k === 'p' ? `;--g:${GC[s.gr]}` : ''}${o !== undefined ? `;--o:${v.col(o)}` : ''}">${
       s.k === 'p'
-        ? `<i class="bant">${evler(g.h[i])}</i><b>${s.kisa || s.n}</b><small>${o === undefined ? s.price : v.av(o) + (g.co[i] ? v.av(g.co[i]) : '')}</small>`
+        ? `<i class="bant">${evler(g.h[i])}</i><b>${s.kisa || s.n}</b><small>${o === undefined ? s.price : tas(v, o) + (g.co[i] ? tas(v, g.co[i]) : '')}</small>`
         : `<span>${s.e}</span><b>${s.n}</b>`
     }</button>`;
   }).join('');
@@ -343,16 +344,17 @@ export function gor(g, v) {
         k = l.indexOf(p),
         [r, c] = icte(dik(i), 11, 7, k, l.length),
         [r2, c2] = icte(yatik(i), 7, 11, k, l.length);
-      return `<span class="em-p ${p === cur ? 'sira' : ''}" data-k="p${p}" data-u="emp${p}" data-p="${p}" style="--c:${v.col(p)};--r:${r};--s:${c};--r2:${r2};--s2:${c2}">${v.av(p)}</span>`;
+      return `<span class="em-p ${p === cur ? 'sira' : ''}" data-k="p${p}" data-u="emp${p}" data-p="${p}" style="--c:${v.col(p)};--r:${r};--s:${c};--r2:${r2};--s2:${c2}">${tas(v, p)}</span>`;
     })
     .join('');
-  const D = g.dice || [6, 6, null];
+  const [d1, d2, hiz] = g.dice || [6, 6, null],
+    D = [d1, d2, ...(hiz === null || hiz === undefined ? [] : [hiz > 0 ? 10 + hiz : hiz])];
   const etki = [
     g.ev.kriz && `📉 Kriz ${g.ev.kriz}`,
     g.ev.turizm && `🏖️ Turizm ${g.ev.turizm}`,
     g.law && `🗳️ ${g.law.n} ${g.law.left}`,
   ].filter(Boolean);
-  const orta = `<div class="em-orta"><div class="em-ust"><span class="em-kasa" data-yer="kasa">🎰 <b data-say="${g.pot}">${sayi(g.pot)}</b></span><span>${timer(g.endAt)}</span></div><div class="em-zar ${g.dice ? '' : 'ilk'}" data-yer="banka">${zar(D[0], g.rollAt || 0)}${zar(D[1], g.rollAt || 0)}${D[2] ? `<span class="hiz" data-k="h${g.rollAt}">${D[2] === 'b' ? '🚌' : '+' + D[2]}</span>` : ''}</div><div class="em-sahne">${sahneKart(g, v) || `<div class="sahne sade" data-k="bek${g.ti}${g.phase}"><span class="sahne-e">${v.av(cur)}</span><b>${cur === me ? (g.cift ? 'Çift attın, bir daha!' : 'Zar senin') : esc(v.name(cur))}</b></div>`}</div>${etki.length ? `<div class="em-etki">${etki.map(e => `<span>${esc(e)}</span>`).join('')}</div>` : ''}</div>`;
+  const orta = `<div class="em-orta"><div class="em-ust"><span class="em-kasa" data-yer="kasa">🎰 <b data-say="${g.pot}">${sayi(g.pot)}</b></span><span>${timer(g.endAt)}</span></div><div class="em-zar" data-yer="banka">${zarlar('em', D, g.rollAt || 0)}</div><div class="em-sahne">${sahneKart(g, v) || `<div class="sahne sade" data-k="bek${g.ti}${g.phase}">${tas(v, cur)}<b>${cur === me ? (g.cift ? 'Çift attın, bir daha!' : 'Zar senin') : esc(v.name(cur))}</b></div><i class="uc u-deste-sans"></i><i class="uc u-deste-kader"></i>`}</div>${etki.length ? `<div class="em-etki">${etki.map(e => `<span>${esc(e)}</span>`).join('')}</div>` : ''}</div>`;
 
   /* alttaki düğmeler */
   let alt = '';
@@ -520,8 +522,8 @@ function yurut(root, y, once) {
     return [r.left + r.width * (0.5 + b - p[1]), r.top + r.height * (0.5 + a - p[0])];
   };
   // duracağı yer: aynı karede başkası varsa yan yana dizildikleri nokta
-  const r = e.getBoundingClientRect(),
-    hedef = [r.left + r.width / 2, r.top + r.height / 2];
+  const T = root.querySelector('.em-tahta').getBoundingClientRect(),
+    hedef = [T.left + e.offsetLeft, T.top + e.offsetTop];
   const nokta = range(n + 1).map(k => {
     if (k === n) return [0, 0];
     if (!k && once) return [once[0] - e.offsetLeft, once[1] - e.offsetTop];

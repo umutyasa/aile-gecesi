@@ -1,10 +1,10 @@
 import { A } from './common.js';
 import { tables } from './tables.js';
-import { zar } from './zar.js';
+import { zarlar } from './zar.js';
 import { olay } from './kart.js';
 import { ses } from './secim.js';
 import { azHareket, atla, adimla } from '../hareket.js';
-import { esc } from '../util.js';
+import { esc, BOYA } from '../util.js';
 
 const PATH = [
   [4, 0],
@@ -74,50 +74,34 @@ const HOME = [
     [6, 5],
   ],
 ];
-const BASE = [
-  [
-    [0, 0],
-    [0, 1],
-    [1, 0],
-    [1, 1],
-  ],
-  [
-    [0, 9],
-    [0, 10],
-    [1, 9],
-    [1, 10],
-  ],
-  [
-    [9, 9],
-    [9, 10],
-    [10, 9],
-    [10, 10],
-  ],
-  [
-    [9, 0],
-    [9, 1],
-    [10, 0],
-    [10, 1],
-  ],
-];
+// köşe yuvaları: tahtadaki dört çukurun ortası
+const [Y1, Y2] = [0.43, 2.07],
+  yuva = (r, k) => [
+    [r + Y1, k + Y1],
+    [r + Y1, k + Y2],
+    [r + Y2, k + Y1],
+    [r + Y2, k + Y2],
+  ];
+const BASE = [yuva(0, 0), yuva(0, 7.5), yuva(7.5, 7.5), yuva(7.5, 0)];
 const abs = (seat, r) => (seat * 10 + r) % 40;
 /** Taşın tahtadaki yeri: [satır, sütun]. r: -1 başlangıçta, 0-39 yolda, 40-43 evde */
 const yer = (s, k, r) => (r < 0 ? BASE[s][k] : r >= 40 ? HOME[s][r - 40] : PATH[abs(s, r)]);
-/** Duran tahta. c: köşelerin renkleri (oturanın rengi, boşsa gri) */
+/** Tahtanın boyası: ahşap tahta resmin kendisidir, oyuncuların renkleri üstüne çarpılarak basılır.
+ *  c: köşelerin renkleri (oturanın rengi, boşsa gri) */
 function tahta(c) {
-  const daire = ([r, k], dolgu, cizgi = '#00000040', y = 4.1) =>
-    `<circle cx="${k * 10 + 5}" cy="${r * 10 + 5}" r="${y}" fill="${dolgu}" stroke="${cizgi}" stroke-width=".7"/>`;
+  const daire = ([r, k], dolgu) => `<circle cx="${k * 10 + 5}" cy="${r * 10 + 5}" r="4.15" fill="${dolgu}"/>`;
   const kose = [
-    [1, 1],
-    [1, 91],
-    [91, 91],
-    [91, 1],
+    [0, 0],
+    [0, 75],
+    [75, 75],
+    [75, 0],
   ].map(([y, x], s) => {
-    const X = x > 50 ? 80 : 0,
-      Y = y > 50 ? 80 : 0;
-    return `<rect x="${X + 1 + (X ? 8 : 0)}" y="${Y + 1 + (Y ? 8 : 0)}" width="20" height="20" rx="5" fill="${c[s]}"/><rect x="${X + 1 + (X ? 8 : 0)}" y="${Y + 1 + (Y ? 8 : 0)}" width="20" height="20" rx="5" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".7"/>`;
+    const delik = BASE[s]
+      .map(([r, k]) => `M${k * 10 - 1.2} ${r * 10 + 5}a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0Z`)
+      .join('');
+    return `<path fill-rule="evenodd" d="M${x + 5} ${y}h25a5 5 0 0 1 5 5v25a5 5 0 0 1 -5 5h-25a5 5 0 0 1 -5 -5v-25a5 5 0 0 1 5 -5Z${delik}" fill="${c[s]}"/>`;
   });
-  return `<svg class="kz-zemin" viewBox="0 0 110 110" aria-hidden="true">${kose.join('')}${BASE.flatMap((b, s) => b.map(x => daire(x, '#00000038', '#ffffff59', 3.9))).join('')}<path d="M${PATH.map(([r, k]) => `${k * 10 + 5} ${r * 10 + 5}`).join('L')}Z" fill="none" stroke="#5a4326" stroke-opacity=".5" stroke-width="1.6"/>${PATH.map((x, i) => daire(x, i % 10 ? '#fffdf4' : c[i / 10], i % 10 ? '#5a4326' : '#fff')).join('')}${[0, 1, 2, 3].map(s => `<path d="${['M2.6 0 5.8 2 2.6 4Z', 'M0 2.6 2 5.8 4 2.6Z', 'M3.4 0 .2 2 3.4 4Z', 'M0 3.4 2 .2 4 3.4Z'][s]}" transform="translate(${PATH[s * 10][1] * 10 + 3} ${PATH[s * 10][0] * 10 + 3})" fill="#fff"/>`).join('')}${HOME.flatMap((h, s) => h.map(x => daire(x, c[s], '#fff'))).join('')}<circle cx="55" cy="55" r="4.6" fill="#5a4326"/><path d="M55 51.6l1 2.3 2.5.2-1.9 1.6.6 2.5-2.2-1.4-2.2 1.4.6-2.5-1.9-1.6 2.5-.2z" fill="#ffd985"/></svg>`;
+  return `<div class="kz-zemin"></div><svg class="kz-boya" viewBox="0 0 110 110" aria-hidden="true">${kose.join('')}${[0, 1, 2, 3].map(s => daire(PATH[s * 10], c[s])).join('')}${HOME.flatMap((h, s) => h.map(x => daire(x, c[s]))).join('')}</svg><svg class="kz-ok" viewBox="0 0 110 110" aria-hidden="true">${[0, 1, 2, 3].map(s => `<path d="${['M2.6 0 5.8 2 2.6 4Z', 'M0 2.6 2 5.8 4 2.6Z', 'M3.4 0 .2 2 3.4 4Z', 'M0 3.4 2 .2 4 3.4Z'][s]}" transform="translate(${PATH[s * 10][1] * 10 + 3} ${PATH[s * 10][0] * 10 + 3})"/>`).join('')}</svg>`;
 }
 
 export function legalK(t, seat, d) {
@@ -140,7 +124,6 @@ export const kizma = tables({
   id: 'kizma',
   ongor: (g, a) => a.x === 'mv',
   name: 'Kızma Birader',
-  icon: '🎲',
   cat: 'masa',
   min: 2,
   size: 4,
@@ -176,8 +159,7 @@ export const kizma = tables({
       t.die = d;
       t.rollAt = Date.now();
       t.log = '';
-      ctx.fx('sound', 'dice');
-      ctx.mola(700);
+      ctx.mola(1200);
       const lg = legalK(t, seat, d);
       if (!lg.length) {
         const allBase = t.pc[seat].every(r => r < 0 || r >= 40);
@@ -257,7 +239,7 @@ export const kizma = tables({
       ben = s => (s + don) % 4;
     const renk = [0, 1, 2, 3].map(s => {
       const q = t.ps.find(q => ben(t.seat[q]) === s);
-      return q ? v.col(q) : '#8b97a3';
+      return q ? BOYA[v.no(q)] : '#a9a294';
     });
     const kon = ([r, k]) => `--x:${k};--y:${r}`;
     const tas = t.ps
@@ -275,11 +257,11 @@ export const kizma = tables({
     }${tas
       .map(({ q, k, r, s }) => {
         const can = oyna && q === me && t.lg.some(x => x[0] === k);
-        return `<${can ? 'button' : 'span'} class="piyon ${can ? 'can' : ''}" data-k="${q}-${k}" data-u="kz${s}${k}" style="${kon(yer(ben(s), k, r))};--c:${v.col(q)}" ${can ? A({ t: 'g', x: 'mv', k }) : ''}>${v.av(q)}</${can ? 'button' : 'span'}>`;
+        return `<${can ? 'button' : 'span'} class="piyon ${can ? 'can' : ''}" data-k="${q}-${k}" data-u="kz${s}${k}" style="${kon(yer(ben(s), k, r))};--c:${v.col(q)}" ${can ? A({ t: 'g', x: 'mv', k }) : ''}><i class="uc u-kz${v.no(q)}"></i></${can ? 'button' : 'span'}>`;
       })
       .join('')}</div>${olay(t.winner ? `${v.name(t.winner)} dört taşını da eve soktu!` : t.log)}</div>`;
     if (t.done) return h;
-    return `${h}<div class="alt kz-alt">${zar(t.die || 6, t.rollAt || 0)}${
+    return `${h}<div class="alt kz-alt">${zarlar('kz' + ti, [t.die || 6], t.rollAt || 0)}${
       mine && t.phase === 'roll'
         ? `<button class="btn big" ${A({ t: 'g', x: 'roll' })}>Zar at</button>`
         : `<p class="kz-yazi">${oyna ? 'Oynayacağın taşa dokun' : `${v.av(cur)} ${esc(v.name(cur))} oynuyor`}</p>`
@@ -314,7 +296,7 @@ function yurut(b, h, don) {
     n = yol.length - 1,
     ms = h.a < 0 ? 350 : ADIM,
     // zar yuvarlanırken gelen tek seçenekli hamle, zar durunca başlar
-    bekle = Date.now() - h.zar < 900 ? 620 : 0;
+    bekle = Date.now() - h.zar < 1300 ? 1100 : 0;
   adimla(e, yol.map(fark), { ms, bekle, zipla: kare * 0.5 });
   if (!h.kir) return;
   const [s2, j, r] = h.kir,

@@ -7,7 +7,6 @@ const R = VK_ROLES;
 export const vampir = {
   id: 'vampir',
   name: 'Vampir Köylü',
-  icon: '🧛',
   cat: 'grup',
   min: 4,
   max: 8,
@@ -162,7 +161,7 @@ export const vampir = {
       bas = title(vampir, g.day ? `${g.day}. gün` : 'Roller dağıtıldı');
     const rolKart = !r
       ? ''
-      : `<div class="flip rol" data-flip><div class="front"><span>🂠</span><b>Rolün</b><small>Kimse görmeden dokun, bir daha dokununca kapanır</small></div><div class="back"><span>${R[r].em}</span><b>${R[r].n}</b><small>${R[r].d}</small>${
+      : `<div class="flip rol" data-flip><div class="front"><i class="uc u-s-vampir"></i><b>Rolün</b><small>Kimse görmeden dokun, bir daha dokununca kapanır</small></div><div class="back"><span>${R[r].em}</span><b>${R[r].n}</b><small>${R[r].d}</small>${
           r === 'vampir' && g.ps.filter(p => g.role[p] === 'vampir').length > 1
             ? `<p>Vampirler: ${g.ps
                 .filter(p => g.role[p] === 'vampir')
@@ -195,14 +194,14 @@ export const vampir = {
         secim = SOR[r] ? g.night[me] : g.sezi?.[me],
         es = g.ps.filter(p => p !== me && g.role[p] === 'vampir' && g.alive[p]);
       const kim = canli.filter(p => (r === 'vampir' ? g.role[p] !== 'vampir' : r === 'doktor' || p !== me));
-      return `${bas}<div class="orta"><div class="vk-gece"><i></i><p>Gece oldu, köy uyuyor</p></div>${rolKart}${olaylar}${oldu}</div>${
+      return `${bas}<div class="orta"><div class="vk-gece"><i class="uc u-koy-gece"></i><p>Gece oldu, köy uyuyor</p></div>${rolKart}${olaylar}${oldu}</div>${
         sag
           ? `<div class="alt"><p class="soru">${soru}</p>${kisiSec(v, kim, p => (r === 'kahin' && secim ? null : { t: 'g', x: 'night', p }), secim)}${r === 'vampir' && es.length ? `<p class="ipucu ortala">${es.map(p => `${ad(p)}: ${g.night[p] ? ad(g.night[p]) : 'seçiyor'}`).join(', ')}</p>` : ''}</div>`
           : ''
       }`;
     }
     if (g.phase === 'day')
-      return `${bas}<div class="orta"><div class="vk-gun"><i></i><p>${g.killed ? `${v.av(g.killed)} ${ad(g.killed)} ölü bulundu` : 'Bu gece kimse ölmedi'}</p></div>${rolKart}${olaylar}${oldu || '<p class="olay">Konuşun, tartışın, oy verin</p>'}</div>${
+      return `${bas}<div class="orta"><div class="vk-gun"><i class="uc u-koy-gunduz"></i><p>${g.killed ? `${v.av(g.killed)} ${ad(g.killed)} ölü bulundu` : 'Bu gece kimse ölmedi'}</p></div>${rolKart}${olaylar}${oldu || '<p class="olay">Konuşun, tartışın, oy verin</p>'}</div>${
         sag
           ? `<div class="alt">${kisiSec(
               v,
@@ -217,7 +216,7 @@ export const vampir = {
     return `${bas}<div class="orta"><div class="vk-karar"><span>${g.res === 'vamp' ? '🧛' : '🧑‍🌾'}</span><b>${g.res === 'vamp' ? 'Vampirler kazandı' : 'Köylüler kazandı'}</b></div><div class="card tablo">${g.ps
       .map(
         p =>
-          `<div class="tsat ${p === me ? 'ben' : ''}"><span></span><span class="tav" style="--c:${v.col(p)}">${v.av(p)}</span><span class="tad">${ad(p)}${g.alive[p] ? '' : ' (elendi)'}</span><span>${R[g.role[p]].em} ${R[g.role[p]].n}</span></div>`,
+          `<div class="tsat ${p === me ? 'ben' : ''}"><span></span><span class="tav jeton" style="--c:${v.col(p)}">${v.av(p)}</span><span class="tad">${ad(p)}${g.alive[p] ? '' : ' (elendi)'}</span><span>${R[g.role[p]].em} ${R[g.role[p]].n}</span></div>`,
       )
       .join('')}</div></div><div class="alt">${hostBtn(v, 'Sonuçlar', { t: 'g', x: 'fin' }, 'big')}</div>`;
   },

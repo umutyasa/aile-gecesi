@@ -19,10 +19,8 @@ const sayfaBas = ad =>
 
 /* ───────── ana sayfa ───────── */
 const TAS_C = ['var(--red)', 'var(--blue)', 'var(--black)', 'var(--tas-sari)'];
-const taslar = (w, o) =>
-  `<div class="tiles" aria-hidden="true">${[...w].map((c, i) => `<b style="--c:${TAS_C[(i + o) % 4]};--i:${i + o}">${c}</b>`).join('')}</div>`;
 const logo = (ek = '') =>
-  `<div class="logo" ${ek} role="banner"><h1 class="sr">Aile Gecesi</h1>${taslar('AİLE', 0)}${taslar('GECESİ', 4)}</div>`;
+  `<div class="logo" ${ek} role="banner"><h1 class="sr">Aile Gecesi</h1><i class="uc u-ana-sahne"></i></div>`;
 const seviye = st => {
   const xp = st.games * 10 + st.wins * 25,
     lv = Math.floor(Math.sqrt(xp / 15)) + 1,
@@ -89,7 +87,7 @@ export function nasil() {
   ${CATS.map(([cat, ad]) => {
     const gs = Object.values(GAMES).filter(G => G.cat === cat);
     return gs.length
-      ? `<h3 class="cat">${ad}</h3>${gs.map(G => `<details class="card rule" data-k="r${G.id}" style="--gc:${renk(G.id)}"><summary><span class="gi">${gicon(G.id, G.icon)}</span><span><b>${G.name}</b><small>${kisiSay(G)}${META[G.id]?.m ? `, ${META[G.id].m} dk` : ''}</small></span></summary><ul>${(META[G.id]?.r || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>`).join('')}`
+      ? `<h3 class="cat">${ad}</h3>${gs.map(G => `<details class="card rule" data-k="r${G.id}" style="--gc:${renk(G.id)}"><summary><span class="gi">${gicon(G.id)}</span><span><b>${G.name}</b><small>${kisiSay(G)}${META[G.id]?.m ? `, ${META[G.id].m} dk` : ''}</small></span></summary><ul>${(META[G.id]?.r || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>`).join('')}`
       : '';
   }).join('')}`;
 }
@@ -98,7 +96,7 @@ export function ayarlar() {
   return `${sayfaBas('Ayarlar')}
   <div class="mgrup">${ayarSatirlari()}<button class="msatir" data-ui="azhareket" aria-pressed="${azHareket()}">${ui('yenile')}<span>Hareketi azalt</span>${anahtar(azHareket())}</button></div>
   <div class="mgrup"><button class="msatir" data-ui="editprof">${ui('kisi')}<span>Adım ve avatarım</span></button><button class="msatir" data-ui="sorun">${ui('help')}<span>Sorun bildir</span>${hataSayisi() ? `<small>${hataSayisi()} kayıt</small>` : ''}</button>${app.dev ? `<button class="msatir" data-ui="devtools">${ui('gear')}<span>Geliştirici araçları</span></button>` : ''}</div>
-  <p class="center small muted">Sürüm ${APP_VERSION}${ORTAM === 'canli' ? '' : ' önizleme'}${window.AndroidApp ? ', uygulama ' + (window.AndroidApp.version?.() || '') : ''}</p>`;
+  <p class="center small muted">Sürüm ${APP_VERSION}${ORTAM === 'canli' ? '' : ' önizleme'}${window.AndroidApp ? ', uygulama ' + (window.AndroidApp.version?.() || '') : ''}<br>Emoji resimleri: Microsoft Fluent Emoji (MIT)</p>`;
 }
 
 /** Sorun bildir: rapor önce kullanıcıya gösterilir, yalnız kendisi paylaşırsa gider */
@@ -167,7 +165,7 @@ export function lobi(S) {
     .map(id => {
       const G = GAMES[id],
         az = n < G.min && !G.bots;
-      return `<button class="gcard ${az ? 'dis' : ''}" data-k="g${id}" data-game="${id}" style="--gc:${renk(id)}"><span class="gi">${gicon(id, G.icon)}</span><b>${G.name}</b><small>${az ? `en az ${G.min} kişi` : `${G.min}-${G.max} kişi`}</small></button>`;
+      return `<button class="gcard ${az ? 'dis' : ''}" data-k="g${id}" data-game="${id}" style="--gc:${renk(id)}"><span class="gi">${gicon(id)}</span><b>${G.name}</b><small>${az ? `en az ${G.min} kişi` : `${G.min}-${G.max} kişi`}</small></button>`;
     })
     .join('')}</div>`;
   if (app.isHost)
@@ -189,7 +187,7 @@ export function oyunPenceresi(S) {
   const botla = app.isHost && eksik > 0 && G.bots;
   return alttan(
     'sel',
-    `<div class="sheet-oyun" style="--gc:${renk(G.id)}"><span class="gi">${gicon(G.id, G.icon)}</span><div><h3>${G.name}</h3><small>${kisiSay(G)}${META[G.id]?.m ? `, yaklaşık ${META[G.id].m} dakika` : ''}</small></div><button class="ib" data-ui="closesel" aria-label="Kapat">${ui('kapat')}</button></div>
+    `<div class="sheet-oyun" style="--gc:${renk(G.id)}"><span class="gi">${gicon(G.id)}</span><div><h3>${G.name}</h3><small>${kisiSay(G)}${META[G.id]?.m ? `, yaklaşık ${META[G.id].m} dakika` : ''}</small></div><button class="ib" data-ui="closesel" aria-label="Kapat">${ui('kapat')}</button></div>
     <ul class="rules">${(META[G.id]?.r || [G.desc]).map(r => `<li>${esc(r)}</li>`).join('')}</ul>
     ${(app.isHost ? G.options || [] : []).map(op => `<div class="opt"><h5>${op.l}</h5><div class="haplar">${op.multi ? op.multi.map(x => `<button class="pill ${(o[op.k] || op.d).includes(x) ? 'on' : ''}" data-optm="${op.k}" data-v="${esc(x)}">${esc(x)}</button>`).join('') : op.v.map(x => `<button class="pill ${(o[op.k] ?? op.d) === x ? 'on' : ''}" data-opt="${op.k}" data-v="${esc(JSON.stringify(x))}">${esc(op.f ? op.f(x) : String(x))}</button>`).join('')}</div></div>`).join('')}
     <div class="sheet-alt">${
@@ -216,7 +214,7 @@ function puanTablosu(S, tot, ad) {
   return `<section class="card tablo"><h4>${ad}</h4>${r
     .map(
       ([p, s, sira]) =>
-        `<div class="tsat ${p === me.pid ? 'ben' : ''}" data-k="${p}"><b class="tsira s${sira}">${sira + 1}</b><span class="tav" style="--c:${S.players[p].color}">${S.players[p].av}</span><span class="tad">${esc(S.players[p].name)}</span><b class="tpuan" data-say="${s}">${sayi(s)}</b></div>`,
+        `<div class="tsat ${p === me.pid ? 'ben' : ''}" data-k="${p}"><b class="tsira s${sira}">${sira + 1}</b><span class="tav jeton" style="--c:${S.players[p].color}">${S.players[p].av}</span><span class="tad">${esc(S.players[p].name)}</span><b class="tpuan" data-say="${s}">${sayi(s)}</b></div>`,
     )
     .join('')}</section>`;
 }
@@ -235,7 +233,7 @@ export function cark(S) {
     ri = w ? pool.indexOf(w.result) : -1,
     rot = w ? 360 * 6 - (ri * 360) / n - 180 / n : 0;
   let h = `<div class="cark-ekran"><h2>Oyun Gecesi<small>${w ? '' : `Kalan oyun: ${S.night.count - oynanan}`}</small></h2>
-    <div class="wheel-wrap"><div class="pointer" aria-hidden="true"></div><div class="wheel ${w ? 'spin' : ''}" style="--rot:${rot}deg;--n:${n}">${pool.map((id, i) => `<div class="seg" style="--i:${i}"><span>${gicon(id, GAMES[id].icon)}</span></div>`).join('')}</div></div>`;
+    <div class="wheel-wrap"><div class="pointer" aria-hidden="true"></div><i class="uc u-cark-cerceve cark-cerceve"></i><i class="uc u-cark-gobek cark-gobek"></i><div class="wheel ${w ? 'spin' : ''}" style="--rot:${rot}deg;--n:${n}">${pool.map((id, i) => `<div class="seg" style="--i:${i}"><span>${gicon(id)}</span></div>`).join('')}</div></div>`;
   if (w) h += `<div class="cark-sonuc"><span class="gi">${gicon(w.result)}</span><b>${GAMES[w.result].name}</b></div>`;
   else
     h += app.isHost
@@ -254,11 +252,11 @@ export function sonuc(S) {
     ben = r.find(([p]) => p === me.pid),
     kazandim = L.winners.includes(me.pid);
   const duz = [uc[1], uc[0], uc[2]];
-  let h = `<div class="sonuc"><h2 class="sonuc-bas">${kazandim ? 'Kazandın!' : ben ? esc(L.title) || 'Oyun bitti' : esc(L.title) || 'Oyun bitti'}${L.note ? `<small>${esc(L.note)}</small>` : ''}</h2>
+  let h = `<div class="sonuc"><h2 class="sonuc-bas ${kazandim ? 'kupali' : ''}">${kazandim ? '<i class="uc u-s-kupa"></i>Kazandın!' : ben ? esc(L.title) || 'Oyun bitti' : esc(L.title) || 'Oyun bitti'}${L.note ? `<small>${esc(L.note)}</small>` : ''}</h2>
     <div class="podium">${duz
       .map(x =>
         x
-          ? `<div class="pd p${x[2]}" data-k="pd${x[0]}"><span class="pd-av" style="--c:${S.players[x[0]].color}">${S.players[x[0]].av}${x[2] === 0 ? `<u>${ui('crown')}</u>` : ''}</span><b>${esc(S.players[x[0]].name)}</b><i>${x[2] + 1}</i></div>`
+          ? `<div class="pd p${x[2]}" data-k="pd${x[0]}"><span class="pd-av jeton" style="--c:${S.players[x[0]].color}">${S.players[x[0]].av}${x[2] === 0 ? `<u>👑</u>` : ''}</span><b>${esc(S.players[x[0]].name)}</b><i><u class="uc u-md-${x[2] + 1}" role="img" aria-label="${x[2] + 1}. sıra"></u></i></div>`
           : '<div class="pd bos"></div>',
       )
       .join('')}</div>`;
@@ -269,7 +267,7 @@ export function sonuc(S) {
   h += `<section class="card tablo"><div class="tsat tbas"><span></span><span></span><span>Oyuncu</span><small>Oyun</small><small>Kazanç</small><small>${S.night ? 'Gece' : 'Toplam'}</small></div>${r
     .map(
       ([p, s, sira]) =>
-        `<div class="tsat dokum ${p === me.pid ? 'ben' : ''}" data-k="${p}"><b class="tsira s${sira}">${sira + 1}</b><span class="tav" style="--c:${S.players[p].color}">${S.players[p].av}</span><span class="tad">${esc(S.players[p].name)}</span><span>${sayi(s)}</span><b class="tart">+${L.pts[p] ?? 0}</b><b class="tpuan" data-say="${tot[p] || 0}" data-once="${(tot[p] || 0) - (L.pts[p] ?? 0)}">${sayi(tot[p] || 0)}</b></div>`,
+        `<div class="tsat dokum ${p === me.pid ? 'ben' : ''}" data-k="${p}"><b class="tsira s${sira}">${sira + 1}</b><span class="tav jeton" style="--c:${S.players[p].color}">${S.players[p].av}</span><span class="tad">${esc(S.players[p].name)}</span><span>${sayi(s)}</span><b class="tart">+${L.pts[p] ?? 0}</b><b class="tpuan" data-say="${tot[p] || 0}" data-once="${(tot[p] || 0) - (L.pts[p] ?? 0)}">${sayi(tot[p] || 0)}</b></div>`,
     )
     .join('')}</section>`;
   if (app.role === 'player') {
@@ -297,7 +295,7 @@ export function geceSonu(S) {
     x
       ? `<button class="acilir ${tur}" data-flip><span class="on">${simge}<small>${ad}</small><b>${esc(S.players[x.pid]?.name || '')}</b><em>Dokun, aç</em></span><span class="arka">${esc(x.card)}</span></button>`
       : '';
-  return `<div class="sonuc"><h2 class="sonuc-bas">Gecenin şampiyonu</h2><div class="sampiyon"><span class="pd-av" style="--c:${S.players[sam]?.color || '#e0a100'}">${S.players[sam]?.av || '🏆'}<u>${ui('crown')}</u></span><b>${esc(S.players[sam]?.name || '')}</b></div>
+  return `<div class="sonuc"><h2 class="sonuc-bas">Gecenin şampiyonu</h2><div class="sampiyon"><span class="pd-av jeton" style="--c:${S.players[sam]?.color || '#e0a100'}">${S.players[sam]?.av || '🏆'}<u>👑</u></span><b>${esc(S.players[sam]?.name || '')}</b></div>
     <div class="acilirlar">${kart('odul', '🎁', 'Ödül kartı', E.odul)}${kart('ceza', '😈', 'Ceza kartı', E.ceza)}</div>
     ${puanTablosu(S, S.night.tot, 'Gece sıralaması')}
     ${app.isHost ? `<div class="alt"><button class="btn big" ${A_({ t: 'lobby' })}>Lobiye dön</button></div>` : ''}</div>`;

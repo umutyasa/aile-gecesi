@@ -18,7 +18,6 @@ export const xox = duel({
   ongor: (g, a) => a.x === 'mv',
   bot: (m, me, lvl) => BOT.xox(m, me, lvl),
   name: 'XOX',
-  icon: '❌',
   badge: 'XOX Ustası',
   desc: 'Klasik üçlü. 3+ kişide turnuva olur, şampiyon çıkar.',
   init2: () => ({ b: Array(9).fill(0), t: 0 }),
@@ -43,10 +42,10 @@ export const xox = duel({
       return `<line class="x-kazan" pathLength="1" x1="${a[0] - ux}" y1="${a[1] - uy}" x2="${b[0] + ux}" y2="${b[1] + uy}"/>`;
     };
     return {
-      tahta: `<div class="xox ${mine ? 'acik' : ''}"><svg viewBox="0 0 300 300" aria-hidden="true"><path class="x-tahta" d="M100 14V286M200 14V286M14 100H286M14 200H286"/>${m.line ? cizgi() : ''}</svg>${m.b
+      tahta: `<div class="xox ${mine ? 'acik' : ''}"><svg viewBox="0 0 300 300" aria-hidden="true">${m.line ? cizgi() : ''}</svg>${m.b
         .map(
           (c, i) =>
-            `<button data-k="h${i}" aria-label="${['boş', 'X', 'O'][c]}" ${mine && !c ? A({ t: 'g', x: 'mv', i }) : ''}>${c === 1 ? '<svg class="x-x" viewBox="0 0 100 100"><path pathLength="1" d="M26 26 74 74"/><path pathLength="1" d="M74 26 26 74"/></svg>' : c === 2 ? '<svg class="x-o" viewBox="0 0 100 100"><circle pathLength="1" cx="50" cy="50" r="27"/></svg>' : ''}</button>`,
+            `<button data-k="h${i}" aria-label="${['boş', 'X', 'O'][c]}" ${mine && !c ? A({ t: 'g', x: 'mv', i }) : ''}>${c ? `<i class="uc u-xo-${c === 1 ? 'x' : 'o'} ${m.line?.includes(i) ? 'uclu' : ''}"></i>` : ''}</button>`,
         )
         .join('')}</div>`,
     };
@@ -59,7 +58,6 @@ export const dort = duel({
   ongor: (g, a) => a.x === 'mv',
   bot: (m, me, lvl) => BOT.dort(m, me, lvl),
   name: 'Dört Taş',
-  icon: '🔴',
   badge: 'Dört Taş Ustası',
   desc: 'Taşı bırak, aynı renkten 4 tanesini yan yana getir.',
   init2: () => ({ b: Array(42).fill(0), t: 0, lastI: -1 }),
@@ -116,7 +114,7 @@ export const dort = duel({
                 const i = r * 7 + c,
                   x = m.b[i];
                 return x
-                  ? `<i class="pul ${x === 1 ? 'r' : 'y'} ${m.line?.includes(i) ? 'wl' : ''}" data-k="${i}" style="--r:${r}"></i>`
+                  ? `<i class="uc u-dt-${x} pul ${m.line?.includes(i) ? 'wl' : ''}" data-k="${i}" style="--r:${r}"></i>`
                   : '';
               })
               .join('')}</button>`,
@@ -133,7 +131,6 @@ export const tkm = duel({
   id: 'tkm',
   bot: (m, me, lvl) => BOT.tkm(m, me, lvl),
   name: 'Taş Kâğıt Makas',
-  icon: '✊',
   badge: 'Makas Eli',
   desc: 'İki galibiyete ilk ulaşan maçı alır. Herkes turnuvada!',
   init2: () => ({ ch: {}, w: [0, 0], hist: [] }),
@@ -196,7 +193,6 @@ export const hafiza = duel({
   id: 'hafiza',
   bot: (m, me, lvl) => BOT.hafiza(m, me, lvl),
   name: 'Hafıza',
-  icon: '🃏',
   badge: 'Fil Hafızası',
   desc: 'Kartları çevir, eşleri bul. Bulursan tekrar oynarsın.',
   init2: () => {
@@ -290,7 +286,6 @@ export const amiral = duel({
   id: 'amiral',
   bot: (m, me, lvl) => BOT.amiral(m, me, lvl),
   name: 'Amiral Battı',
-  icon: '🚢',
   badge: 'Amiral',
   desc: 'Gemilerini yerleştir, rakibin filosunu batır.',
   init2: () => ({ occ: [placeShips(), placeShips()], shots: [{}, {}], ready: [0, 0], t: 0, last: null }),
@@ -322,28 +317,26 @@ export const amiral = duel({
   },
   view2(m, v) {
     const me = m.p.indexOf(v.me);
-    // gemi parçası: komşusu aynı gemiyse o yana bağlanır, uçları yuvarlak kalır
-    const govde = (o, i, ayni) =>
-      [
-        i % N && ayni(o[i - 1]) ? 'sl' : '',
-        i % N < N - 1 && ayni(o[i + 1]) ? 'sg' : '',
-        i >= N && ayni(o[i - N]) ? 'su' : '',
-        i < N * (N - 1) && ayni(o[i + N]) ? 'sa' : '',
-      ].join(' ');
     const deniz = (y, acik, ates) => {
       const o = m.occ[y],
-        s = m.shots[y];
-      return `<div class="bs ${ates ? 'acik' : ''}">${range(N * N)
+        s = m.shots[y],
+        batik = i => s[i] && o[i] >= 0 && batti(o, s, i),
+        gorunur = i => o[i] >= 0 && (acik || batik(i));
+      // gemiler birbirine değmez: bitişik görünen kareler tek gemidir
+      const gemiler = range(N * N)
+        .filter(i => gorunur(i) && !(i % N && gorunur(i - 1)) && !(i >= N && gorunur(i - N)))
         .map(i => {
-          const gemi = o[i] >= 0,
-            vur = s[i],
-            batik = vur && gemi && batti(o, s, i);
-          const g =
-            gemi && (acik || batik)
-              ? `<i class="gemi ${batik ? 'batik' : ''} ${govde(o, i, x => (o[i] === 99 ? x === 99 : x === o[i]))}"></i>`
-              : '';
-          const iz = vur ? `<u class="${gemi ? 'isabet' : 'karavana'}"></u>` : '';
-          return `<${ates && !vur ? 'button' : 'span'} class="${m.last && m.last.i === i && m.last.by === 1 - y ? 'son' : ''}" data-k="${i}" ${ates && !vur ? A({ t: 'g', x: 'fire', i }) : ''}>${g}${iz}</${ates && !vur ? 'button' : 'span'}>`;
+          const dik = i < N * (N - 1) && gorunur(i + N),
+            ad = dik ? N : 1;
+          let n = 1;
+          while (n < 4 && (dik || (i % N) + n < N) && i + n * ad < N * N && gorunur(i + n * ad)) n++;
+          return `<i class="uc u-gm${n}${dik ? 'd' : 'y'} gemi ${dik ? 'dik' : ''} ${batik(i) ? 'batik' : ''}" data-k="g${i}" style="--r:${Math.floor(i / N)};--c:${i % N};--n:${n}"></i>`;
+        });
+      return `<div class="bs ${ates ? 'acik' : ''}">${gemiler.join('')}${range(N * N)
+        .map(i => {
+          const vur = s[i],
+            iz = !vur ? '' : o[i] >= 0 ? '<u class="isabet">🔥</u>' : '<u class="karavana"></u>';
+          return `<${ates && !vur ? 'button' : 'span'} class="${m.last && m.last.i === i && m.last.by === 1 - y ? 'son' : ''}" data-k="${i}" ${ates && !vur ? A({ t: 'g', x: 'fire', i }) : ''}>${iz}</${ates && !vur ? 'button' : 'span'}>`;
         })
         .join('')}</div>`;
     };
@@ -372,7 +365,7 @@ export const amiral = duel({
       return `<div class="filo" aria-label="Kalan gemiler">${SHIPS.map(b => {
         const k = batan.indexOf(b);
         if (k >= 0) batan.splice(k, 1);
-        return `<i class="${k >= 0 ? 'yok' : ''}" style="--b:${b}"></i>`;
+        return `<i class="uc u-gm${b}y ${k >= 0 ? 'yok' : ''}" style="--b:${b}"></i>`;
       }).join('')}</div>`;
     };
     if (!(m.ready[0] && m.ready[1])) {
@@ -499,7 +492,6 @@ export const dama = duel({
   ongor: (g, a) => a.x === 'mv',
   bot: (m, me, lvl) => BOT.dama(m, me, lvl),
   name: 'Dama',
-  icon: '⚫',
   badge: 'Dama Ustası',
   desc: 'Türk daması: düz ve yana gidilir, alma zorunlu, en çok alan hamle seçilir.',
   init2: () => {
@@ -569,7 +561,7 @@ export const dama = duel({
         .map(i => {
           const x = m.b[i],
             hedef = sec !== null && mv.some(h => h.f === sec && h.to === i);
-          return `<button data-i="${i}" data-k="k${i}" class="${(Math.floor(i / 8) + i) % 2 ? 'dk' : 'lt'} ${m.last?.includes(i) ? 'last' : ''} ${from.includes(i) ? 'can' : ''} ${i === sec ? 'sec' : ''} ${hedef ? 'dest' : ''}" ${hedef ? A({ t: 'g', x: 'mv', f: sec, to: i }) : from.includes(i) ? 'data-tas' : ''}>${x ? `<i class="pc ${side(x) ? 'b' : 'w'} ${king(x) ? 'k' : ''}" data-masa data-k="p${m.id[i]}" data-u="p${m.id[i]}"></i>` : ''}</button>`;
+          return `<button data-i="${i}" data-k="k${i}" class="${(Math.floor(i / 8) + i) % 2 ? 'dk' : 'lt'} ${m.last?.includes(i) ? 'last' : ''} ${from.includes(i) ? 'can' : ''} ${i === sec ? 'sec' : ''} ${hedef ? 'dest' : ''}" ${hedef ? A({ t: 'g', x: 'mv', f: sec, to: i }) : from.includes(i) ? 'data-tas' : ''}>${x ? `<i class="uc pc u-dm-${side(x) ? 'k' : 'a'}${king(x) ? 's' : ''}" data-masa data-k="p${m.id[i]}" data-u="p${m.id[i]}"></i>` : ''}</button>`;
         })
         .join('')}</div><i hidden data-k="${alinan}" data-topla="${m.last ? m.p[side(m.b[m.last[1]])] : ''}"></i>`,
       olay: alma ? (m.chain !== null ? 'Almaya devam et' : 'Taş almak zorunlu') : '',

@@ -1,6 +1,7 @@
 // Uygulamanın ortak durumu ve cihazda saklanan bilgiler.
 import { ORTAM, SEKME, EKRAN } from './config.js';
-import { AVATARS, pick } from './util.js';
+import { AVATARS, pick, esc } from './util.js';
+import { resimli } from './emoji.js';
 import { ad, avatar } from './temiz.js';
 
 const ham = k => {
@@ -64,7 +65,7 @@ export const toast = (t, ms = 2500) => {
   const d = document.createElement('div');
   d.className = 'toast';
   d.setAttribute('role', 'status');
-  d.textContent = t;
+  d.innerHTML = resimli(esc(t));
   document.body.appendChild(d);
   setTimeout(() => d.remove(), ms);
 };

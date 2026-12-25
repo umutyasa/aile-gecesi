@@ -10,7 +10,7 @@ import { baslik } from './games/common.js';
 import { rozet, ESZAMANLI } from './games/rozet.js';
 import { gicon, ui } from './icons.js';
 import { voiceState } from './voice.js';
-import { esc, sayi } from './util.js';
+import { esc, sayi, tasNo } from './util.js';
 import { soundOn, musicOn, titresim, SOUNDS } from './sfx.js';
 
 export const A_ = o => `data-a="${esc(JSON.stringify(o))}"`;
@@ -23,7 +23,7 @@ export function ust(S) {
   const G = (S.phase === 'game' || S.phase === 'result') && GAMES[S.gameId];
   const v = voiceState();
   const orta = G
-    ? `<button class="ust-ad" data-ui="grules" data-g="${G.id}" title="Nasıl oynanır" style="--gc:${META[G.id]?.c || '#555'}"><span class="gi">${gicon(G.id, G.icon)}</span><span><b>${G.name}</b><small>${S.phase === 'result' ? 'Oyun bitti' : baslik.alt || 'Nasıl oynanır'}</small></span></button>`
+    ? `<button class="ust-ad" data-ui="grules" data-g="${G.id}" title="Nasıl oynanır" style="--gc:${META[G.id]?.c || '#555'}"><span class="gi">${gicon(G.id)}</span><span><b>${G.name}</b><small>${S.phase === 'result' ? 'Oyun bitti' : baslik.alt || 'Nasıl oynanır'}</small></span></button>`
     : `<button class="ust-kod" data-ui="share" title="Oda bağlantısını paylaş"><small>${ORTAM === 'canli' ? 'ODA' : 'ÖN İZLEME'}</small><b>${app.code}</b>${ui('share')}</button>`;
   return `<header class="ust">${ib('menu', 'menu', 'Menü')}${orta}${
     app.role === 'player'
@@ -50,6 +50,8 @@ export function ust(S) {
 }
 
 /* ───────── oyuncu şeridi ───────── */
+/** Tahtada taşı yürüyen oyunlar: taş, oyuncunun yanında da durur ki kimin hangisi olduğu görünsün */
+const TASLI = { emlak: 'em', kizma: 'kz' };
 function koltuk(S, p) {
   const x = S.players[p],
     oyun = S.phase === 'game',
@@ -78,7 +80,7 @@ function koltuk(S, p) {
     : x.spec
       ? '<i class="rz rz-yok">izliyor</i>'
       : '';
-  return `<button class="skt ${sirada ? 'sira' : ''} ${durum ? 'uzak' : ''} ${p === me.pid ? 'ben' : ''}" data-k="${p}" data-kisi="${p}" data-yer="${p}" style="--c:${x.color}"><span class="skt-av">${halka}<em>${x.av}</em>${p === S.host ? `<u class="skt-tac">${ui('crown')}</u>` : ''}${durum ? `<u class="skt-d">${ui(durum)}</u>` : cevapladi || oy ? `<u class="skt-d ok">${ui('tik')}</u>` : ses ? `<u class="skt-d ${ses.m ? '' : 'ok'}">${ui(ses.m ? 'micoff' : 'mic')}</u>` : ''}</span><b>${esc(p === me.pid ? 'Sen' : x.name)}</b>${alt}</button>`;
+  return `<button class="skt ${sirada ? 'sira' : ''} ${durum ? 'uzak' : ''} ${p === me.pid ? 'ben' : ''}" data-k="${p}" data-kisi="${p}" data-yer="${p}" style="--c:${x.color}"><span class="skt-av jeton">${halka}<em>${x.av}</em>${oyun && TASLI[S.gameId] ? `<i class="uc u-${TASLI[S.gameId]}${tasNo(x.color)} skt-tas"></i>` : ''}${p === S.host ? `<u class="skt-tac">👑</u>` : ''}${durum ? `<u class="skt-d">${ui(durum)}</u>` : cevapladi || oy ? `<u class="skt-d ok">${ui('tik')}</u>` : ses ? `<u class="skt-d ${ses.m ? '' : 'ok'}">${ui(ses.m ? 'micoff' : 'mic')}</u>` : ''}</span><b>${esc(p === me.pid ? 'Sen' : x.name)}</b>${alt}</button>`;
 }
 /** Oyun iki masaya bölündüyse kendi masamdakiler; masam bittiyse ya da izliyorsam herkes */
 function masam(S) {
@@ -226,7 +228,7 @@ export function kisiKarti(S, p) {
                 : 'Oyunda';
   return alttan(
     'kisi',
-    `<div class="kisi" style="--c:${x.color}"><span class="kisi-av">${x.av}</span><h3>${esc(x.name)}</h3><p>${durum}</p><p class="kisi-puan">${S.tot?.[p] || 0} puan</p></div>
+    `<div class="kisi" style="--c:${x.color}"><span class="kisi-av jeton">${x.av}</span><h3>${esc(x.name)}</h3><p>${durum}</p><p class="kisi-puan">${S.tot?.[p] || 0} puan</p></div>
     ${
       app.isHost && p !== me.pid
         ? `<div class="mgrup">${x.bot ? satir('bot', 'Zorluğu değiştir', `data-botlvl="${p}"`, `<small>${['', 'Kolay', 'Orta', 'Zor'][x.lvl || 2]}</small>`) + (S.phase === 'game' ? '' : satir('kapat', 'Bilgisayarı çıkar', `data-rmbot="${p}"`, '', 'kirmizi')) : satir('kapi', 'Odadan çıkar', `data-kick="${p}"`, '', 'kirmizi')}</div>`

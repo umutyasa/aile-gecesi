@@ -1,7 +1,7 @@
 const q = new URLSearchParams(location.search);
 const yerelMakine = ['localhost', '127.0.0.1'].includes(location.hostname);
 
-export const APP_VERSION = '2.1.0';
+export const APP_VERSION = '2.2.0';
 /** Önizleme adresi kendi odalarını kullanır; canlı oyunlara karışmaz. */
 export const ORTAM = location.pathname.includes('/onizleme/') || (yerelMakine && q.has('deneme')) ? 'deneme' : 'canli';
 

@@ -18,7 +18,6 @@ import { esc, sayi as bicim, clamp } from '../util.js';
 const yazboz = {
   id: 'yazboz',
   name: 'Yazboz',
-  icon: '📋',
   cat: 'arac',
   min: 1,
   max: 8,
@@ -44,7 +43,7 @@ const yazboz = {
     const tot = g.cols.map((c, i) => g.rows.reduce((s, r) => s + r[i], 0)),
       en = Math.max(...tot),
       n = g.cols.length;
-    return `${title(yazboz, `${g.rows.length} el yazıldı`)}<div class="orta basa"><div class="yz" style="--n:${n}"><div class="yz-b">${g.cols.map((c, i) => `<span class="${g.rows.length && tot[i] === en ? 'onde' : ''}"><i class="tav" style="--c:${v.col(c)}">${v.av(c)}</i><small>${c === v.me ? 'Sen' : esc(v.name(c))}</small><b data-say="${tot[i]}">${bicim(tot[i])}</b></span>`).join('')}</div>${g.rows
+    return `${title(yazboz, `${g.rows.length} el yazıldı`)}<div class="orta basa"><div class="yz" style="--n:${n}"><div class="yz-b">${g.cols.map((c, i) => `<span class="${g.rows.length && tot[i] === en ? 'onde' : ''}"><i class="tav jeton" style="--c:${v.col(c)}">${v.av(c)}</i><small>${c === v.me ? 'Sen' : esc(v.name(c))}</small><b data-say="${tot[i]}">${bicim(tot[i])}</b></span>`).join('')}</div>${g.rows
       .map(
         (r, i) =>
           `<div class="yz-r" data-k="r${i}">${r.map(x => `<span>${bicim(x)}</span>`).join('')}<button aria-label="${i + 1}. eli sil" ${A({ t: 'g', x: 'del', i })}>✕</button></div>`,

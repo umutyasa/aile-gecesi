@@ -13,7 +13,7 @@ export const kisiSec = (v, ps, is, secili, alt = () => '') =>
   `<div class="kisiler n${Math.min(8, ps.length)}">${ps
     .map(p => {
       const a = is(p);
-      return `<button class="kisi-k ${secili === p ? 'on' : ''}" data-k="${p}" style="--c:${v.col(p)}" ${a ? A(a) : 'disabled'}><span>${v.av(p)}</span><b>${p === v.me ? 'Sen' : esc(v.name(p))}</b>${alt(p)}</button>`;
+      return `<button class="kisi-k ${secili === p ? 'on' : ''}" data-k="${p}" style="--c:${v.col(p)}" ${a ? A(a) : 'disabled'}><span class="jeton">${v.av(p)}</span><b>${p === v.me ? 'Sen' : esc(v.name(p))}</b>${alt(p)}</button>`;
     })
     .join('')}</div>`;
 /** Tur sonu satırları: [oyuncu, ortadaki yazı, kazandığı, ek sınıf] */
@@ -21,7 +21,7 @@ export const satirlar = (v, l) =>
   `<div class="card tablo">${l
     .map(
       ([p, orta, art, sinif = ''], i) =>
-        `<div class="tsat ${p === v.me ? 'ben' : ''} ${sinif}" data-k="s${p}" style="--i:${i}"><span class="tsira s${i}">${i + 1}</span><span class="tav" style="--c:${v.col(p)}">${v.av(p)}</span><span class="tad">${p === v.me ? 'Sen' : esc(v.name(p))}</span><span class="tpuan"><small>${orta}</small>${art === null ? '' : `<i class="tart ${art < 0 ? 'eksi' : art ? '' : 'bos'}">${art > 0 ? '+' : ''}${sayi(art)}</i>`}</span></div>`,
+        `<div class="tsat ${p === v.me ? 'ben' : ''} ${sinif}" data-k="s${p}" style="--i:${i}"><span class="tsira s${i}">${i + 1}</span><span class="tav jeton" style="--c:${v.col(p)}">${v.av(p)}</span><span class="tad">${p === v.me ? 'Sen' : esc(v.name(p))}</span><span class="tpuan"><small>${orta}</small>${art === null ? '' : `<i class="tart ${art < 0 ? 'eksi' : art ? '' : 'bos'}">${art > 0 ? '+' : ''}${sayi(art)}</i>`}</span></div>`,
     )
     .join('')}</div>`;
 /** Cevabını verenin gördüğü sakin bekleme satırı */

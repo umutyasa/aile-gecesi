@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { bitir, dogru, grup } from './yardimci/dene.mjs';
+import { LISTE } from '../web/js/emoji-liste.js';
 
 const KOK = path.resolve(import.meta.dirname, '../web');
 // yerleşim dosyaları (televizyon, ekran boyu) var olan sınıfları bilerek yeniden ayarlar
@@ -52,4 +53,33 @@ const olu = [...new Set(kurallar.flatMap(({ q }) => [...q.matchAll(/\.([a-zA-Z][
   c => !gecer(c),
 );
 dogru('kullanılmayan stil sınıfı yok', !olu.length, olu);
+
+grup('Resimler');
+// koddaki her emojinin üç boyutlu resmi olmalı; yeni emoji eklenince araclar/emoji.py yeniden çalıştırılır
+const emojiler = new Set(
+  kod.match(
+    /\p{RI}\p{RI}|(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:\p{EMod}|\uFE0F)?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu,
+  ),
+);
+const listede = new Set(LISTE.split(' ')),
+  dosyaAdi = e =>
+    [...e]
+      .filter(c => c !== '\uFE0F')
+      .map(c => c.codePointAt(0).toString(16).padStart(4, '0'))
+      .join('-');
+const resimsiz = [...emojiler].filter(
+  e => !listede.has(e) || !fs.existsSync(path.join(KOK, `img/e/${dosyaAdi(e)}.webp`)),
+);
+dogru(`koddaki ${emojiler.size} emojinin resmi var`, !resimsiz.length, resimsiz);
+const css = fs
+  .readdirSync(path.join(KOK, 'css'))
+  .map(f => fs.readFileSync(path.join(KOK, 'css', f), 'utf8'))
+  .join('\n');
+const eksik = [...new Set([...css.matchAll(/url\(\.\.\/([\w/.-]+)\)/g)].map(m => m[1]))].filter(
+  f => !fs.existsSync(path.join(KOK, f)),
+);
+dogru('stildeki bütün resim ve yazı dosyaları yerinde', !eksik.length, eksik);
+const sinif = new Set([...css.matchAll(/\.(u-[\w-]+)/g)].map(m => m[1])),
+  adlar = [...new Set([...kod.matchAll(/uc (u-[\w-]+)(?=[" ])/g)].map(m => m[1]))].filter(c => !sinif.has(c));
+dogru('koddaki her parçanın resmi var', !adlar.length, adlar);
 bitir('stil denetimi');

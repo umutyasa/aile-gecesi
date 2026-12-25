@@ -78,9 +78,15 @@
     color-mix(in srgb, var(--o) 62%, #fffdf6)
   );
 }
+/* sahibinin taşı tapunun üstünde durur */
 .em-k.dolu small {
-  font-size: clamp(12px, 3.5vw, 16px);
-  line-height: 1.1;
+  display: flex;
+  justify-content: center;
+}
+.em-k.dolu small .uc {
+  width: clamp(20px, 6.4vw, 27px);
+  aspect-ratio: 1;
+  margin: -3px -3px 0;
 }
 .em-k.su {
   box-shadow: 0 0 0 3px var(--altin);
@@ -111,49 +117,46 @@
 .em-k.tax {
   background: linear-gradient(180deg, #ede3fb, #cfbdee);
 }
-.ev,
-.otel {
-  width: 8px;
-  height: 8px;
-  background: #fff;
-  clip-path: polygon(50% 0, 100% 46%, 88% 46%, 88% 100%, 12% 100%, 12% 46%, 0 46%);
+.bant .uc {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0 -1.6px;
 }
-.otel {
-  width: 15px;
-  height: 10px;
-  background: #ffe08a;
-  clip-path: polygon(0 100%, 0 30%, 34% 30%, 34% 0, 100% 0, 100% 100%);
+.bant .u-otel {
+  width: 19px;
+  height: 19px;
 }
 
-/* piyonlar */
+/* oyuncu taşları: tabanı karede durur, gövdesi yukarı taşar */
 .em-p {
   position: absolute;
   left: calc(5px + (100% - 10px) * (var(--s) - 0.5) / 7);
   top: calc(5px + (100% - 10px) * (var(--r) - 0.5) / 11);
   z-index: 3;
-  display: grid;
-  place-items: center;
-  width: clamp(20px, 6.4vw, 28px);
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  border-radius: 50%;
-  font-size: clamp(12px, 3.8vw, 17px);
-  line-height: 1;
+  width: clamp(34px, 10.6vw, 46px);
+  translate: -50% -68%;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 42%, #ffffff73 0 40%, transparent 42%), var(--c);
-  box-shadow:
-    inset 0 1.5px 1px #ffffff8c,
-    0 0 0 1.5px color-mix(in srgb, var(--c) 45%, #000),
-    0 3px 0 color-mix(in srgb, var(--c) 45%, #000),
-    0 5px 7px #0008;
+}
+.em-p .uc {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
 }
 .em-p.sira {
   z-index: 4;
-  scale: 1.18;
+  scale: 1.2;
+}
+.em-p.sira::before {
+  content: '';
+  position: absolute;
+  inset: 58% 14% 6%;
+  border-radius: 50%;
+  background: #fff;
   box-shadow:
-    0 0 0 2.5px #fff,
-    0 3px 0 2px color-mix(in srgb, var(--c) 45%, #000),
-    0 6px 9px #000a;
+    0 0 0 2px #fff,
+    0 0 10px 5px color-mix(in srgb, var(--c) 70%, #fff);
+  animation: siranefes 1.4s ease-in-out infinite;
 }
 
 /* orta alan */
@@ -181,33 +184,29 @@
   color: var(--altin-ust);
 }
 .em-zar {
-  position: relative;
-  display: flex;
-  gap: 20px;
-  margin: 8px 0 6px;
+  align-self: stretch;
 }
-.em-zar .zar {
-  --z: clamp(34px, 6dvh, 50px);
+.em-zar .zarlar {
+  --zar: clamp(58px, 9.6dvh, 78px);
+  height: clamp(74px, 13.5dvh, 118px);
 }
-.em-zar .zar + .zar .zar-k.at {
-  animation-duration: 0.74s;
-}
-.em-zar.ilk {
-  opacity: 0.55;
-}
-.em-zar .hiz {
+/* şans ve kader desteleri: ortada olay yokken görünür */
+.em-sahne > .uc {
   position: absolute;
-  left: calc(100% + 12px);
-  top: 50%;
-  padding: 3px 8px;
-  border-radius: 9px;
-  font: 800 1.15rem/1.2 var(--disp);
-  color: #fff;
-  background: #1e6fd9;
-  translate: 0 -50%;
-  animation: sicra 0.3s 0.55s both;
+  bottom: 0;
+  width: min(44%, 96px);
+  aspect-ratio: 260 / 210;
+}
+.em-sahne > .u-deste-sans {
+  left: 0;
+  rotate: -7deg;
+}
+.em-sahne > .u-deste-kader {
+  right: 0;
+  rotate: 6deg;
 }
 .em-sahne {
+  position: relative;
   flex: 1;
   min-height: 0;
   width: 100%;
@@ -225,6 +224,11 @@
 }
 .sahne > b {
   font: 800 1.3rem/1.15 var(--disp);
+}
+.sahne.sade > .uc {
+  width: clamp(70px, 13dvh, 112px);
+  aspect-ratio: 1;
+  margin-bottom: -8px;
 }
 .sahne p {
   margin: 0;
@@ -402,14 +406,13 @@
   justify-content: center !important;
   gap: 4px;
 }
-.bina-yeni i {
-  width: 20px;
-  height: 20px;
-  background: var(--red);
+.bina-yeni .uc {
+  width: 34px;
+  height: 34px;
 }
-.bina-yeni .otel {
-  width: 38px;
-  height: 24px;
+.bina-yeni .u-otel {
+  width: 52px;
+  height: 52px;
 }
 /* açık artırma ve seçim */
 .sahne.ihalede {
@@ -489,9 +492,10 @@
 .em-alt > .btn {
   min-height: 58px;
 }
-.em-alt > .btn.big {
+.alt.em-alt > .btn.big {
   flex: 1.5;
   width: auto;
+  margin: 0 0 4px;
   font-size: 1.2rem;
 }
 .em-alt > .btn:not(.big) {
@@ -647,12 +651,14 @@
   display: flex;
   gap: 2px;
 }
-.binalar i {
-  width: 14px;
-  height: 14px;
+.binalar .uc {
+  width: 22px;
+  height: 22px;
+  margin: -3px -2px;
 }
-.binalar .otel {
-  width: 26px;
+.binalar .u-otel {
+  width: 28px;
+  height: 28px;
 }
 .em-kisi {
   display: flex;
@@ -674,10 +680,7 @@
   place-items: center;
   width: 42px;
   height: 42px;
-  border-radius: 50%;
-  font-size: 24px;
-  background: color-mix(in srgb, var(--c) 34%, #0004);
-  box-shadow: 0 0 0 2.5px var(--c);
+  font-size: 27px;
 }
 .em-kisi small {
   max-width: 100%;
@@ -921,8 +924,13 @@
     gap: 2px;
     padding: 5px 6px 6px;
   }
-  .em-zar {
-    margin: 3px 0 2px;
+  .em-zar .zarlar {
+    --zar: 56px;
+    height: 72px;
+  }
+  .em-k.dolu small .uc {
+    width: 19px;
+    margin-top: -2px;
   }
   .senet.kisa p {
     font-size: 0.92rem;
@@ -953,8 +961,8 @@
 .tv .em-k small {
   font-size: 0.94rem;
 }
-.tv .em-k.dolu small {
-  font-size: 1.3rem;
+.tv .em-k.dolu small .uc {
+  width: 2rem;
 }
 .tv .em-k span {
   font-size: 1.7rem;

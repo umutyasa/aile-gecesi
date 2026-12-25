@@ -11,7 +11,6 @@ const firstOk = (s, L) => {
 export const ish = {
   id: 'ish',
   name: 'İsim Şehir Hayvan',
-  icon: '📝',
   cat: 'grup',
   min: 2,
   max: 8,
@@ -103,7 +102,7 @@ export const ish = {
     if (g.phase === 'write' || g.phase === 'grace') {
       const dur = g.phase === 'grace';
       if (!icinde)
-        return `${bas}<div class="orta">${harf}<div class="card tablo">${g.ps.map(p => `<div class="tsat" data-k="${p}"><span></span><span class="tav" style="--c:${v.col(p)}">${v.av(p)}</span><span class="tad">${esc(v.name(p))}</span><span class="tpuan">${Object.values(g.ans[p] || {}).filter(Boolean).length}/${g.cats.length}</span></div>`).join('')}</div></div>`;
+        return `${bas}<div class="orta">${harf}<div class="card tablo">${g.ps.map(p => `<div class="tsat" data-k="${p}"><span></span><span class="tav jeton" style="--c:${v.col(p)}">${v.av(p)}</span><span class="tad">${esc(v.name(p))}</span><span class="tpuan">${Object.values(g.ans[p] || {}).filter(Boolean).length}/${g.cats.length}</span></div>`).join('')}</div></div>`;
       return `${bas}<div class="orta basa ish-yaz"><div class="ish-bas">${harf}<p class="${dur ? 'dur' : ''}">${dur ? (g.stopBy ? `${g.stopBy === me ? 'Sen' : esc(v.name(g.stopBy))} dur dedi!` : 'Süre doldu!') : `<b>${L}</b> ile başlayan kelimeler yaz`}</p></div><div class="ish-form">${g.cats.map(c => `<label><span>${esc(c)}</span><input data-live="${esc(JSON.stringify({ t: 'g', x: 'ans', k: c }))}" data-keep="ish-${g.startAt}-${g.round}-${esc(c)}" value="${esc(mine[c] || '')}" autocomplete="off" autocapitalize="characters" enterkeyhint="next" placeholder="${L}" ${dur ? 'readonly' : ''}></label>`).join('')}</div></div>${dur ? '' : `<div class="alt"><button class="btn big danger" ${A({ t: 'g', x: 'stop' })} data-needfill=".ish-form input">Dur! Hepsini doldurdum</button></div>`}`;
     }
     const oylama = g.phase === 'vote';
@@ -118,7 +117,7 @@ export const ish = {
                 gecersiz = !firstOk(val, L),
                 puan = oylama ? null : (g.rs[p]?.[c] ?? 0),
                 dokun = oylama && icinde && p !== me && val && !gecersiz;
-              return `<${dokun ? 'button' : 'div'} class="ishr ${!val ? 'bos' : gecersiz || puan === 0 ? 'bad' : ''} ${oylama && g.votes[k]?.[me] ? 'myvote' : ''}" ${dokun ? A({ t: 'g', x: 'vote', p, k: c }) : ''}><span class="tav" style="--c:${v.col(p)}">${v.av(p)}</span><b>${esc(val) || 'Boş'}</b>${vs && oylama ? `<i class="itiraz" aria-label="${vs} itiraz">✕ ${vs}</i>` : ''}${puan === null ? '' : `<i class="tart ${puan ? '' : 'bos'}">${puan ? '+' : ''}${puan}</i>`}</${dokun ? 'button' : 'div'}>`;
+              return `<${dokun ? 'button' : 'div'} class="ishr ${!val ? 'bos' : gecersiz || puan === 0 ? 'bad' : ''} ${oylama && g.votes[k]?.[me] ? 'myvote' : ''}" ${dokun ? A({ t: 'g', x: 'vote', p, k: c }) : ''}><span class="tav jeton" style="--c:${v.col(p)}">${v.av(p)}</span><b>${esc(val) || 'Boş'}</b>${vs && oylama ? `<i class="itiraz" aria-label="${vs} itiraz">✕ ${vs}</i>` : ''}${puan === null ? '' : `<i class="tart ${puan ? '' : 'bos'}">${puan ? '+' : ''}${puan}</i>`}</${dokun ? 'button' : 'div'}>`;
             })
             .join('')}</section>`,
       )

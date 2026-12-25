@@ -83,9 +83,8 @@
   border-radius: 14px;
 }
 .ust-ad .gi {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
+  width: 42px;
+  height: 42px;
 }
 .ust-ad > span:last-child {
   min-width: 0;
@@ -147,11 +146,8 @@
   height: 42px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  font-size: 24px;
+  font-size: 27px;
   line-height: 1;
-  background: color-mix(in srgb, var(--c) 34%, #0000004d);
-  box-shadow: 0 0 0 2.5px var(--c);
 }
 .skt-av em {
   font-style: normal;
@@ -160,7 +156,7 @@
 .koltuklar.n8 .skt-av {
   width: 36px;
   height: 36px;
-  font-size: 20px;
+  font-size: 23px;
 }
 .skt b {
   max-width: 100%;
@@ -178,7 +174,8 @@
 .skt.sira .skt-av {
   box-shadow:
     0 0 0 2.5px var(--altin),
-    0 0 18px 2px #f6b93b99;
+    0 3px 0 2.5px var(--altin-alt),
+    0 0 18px 4px #f6b93b99;
   animation: siranefes 1.6s ease-in-out infinite;
 }
 @keyframes siranefes {
@@ -240,7 +237,18 @@
 .skt-d.ok {
   background: #17834c;
 }
-.skt-tac .uic,
+.skt-tac {
+  top: -13px;
+  font-size: 17px;
+}
+/* oyuncunun tahtadaki taşı */
+.skt-tas {
+  position: absolute;
+  left: -11px;
+  bottom: -6px;
+  width: 27px;
+  height: 27px;
+}
 .skt-d .uic {
   width: 14px;
   height: 14px;
@@ -452,9 +460,16 @@ body.myturn::after {
   font-size: 1.45rem;
 }
 .sheet-oyun .gi {
-  width: 60px;
-  height: 60px;
-  border-radius: 17px;
+  width: 82px;
+  height: 82px;
+  margin: -4px -2px -4px -2px;
+  animation: simgegel 0.42s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+@keyframes simgegel {
+  from {
+    transform: translateY(18px) scale(0.7);
+    opacity: 0;
+  }
 }
 .sheet-oyun > div {
   flex: 1;
@@ -573,11 +588,8 @@ body.myturn::after {
   place-items: center;
   width: 84px;
   height: 84px;
-  margin: 0 auto 8px;
-  border-radius: 50%;
-  font-size: 48px;
-  background: color-mix(in srgb, var(--c) 34%, #0004);
-  box-shadow: 0 0 0 4px var(--c);
+  margin: 0 auto 12px;
+  font-size: 56px;
 }
 .kisi h3 {
   margin: 0;
@@ -875,17 +887,20 @@ body.myturn::after {
 }
 .gcard {
   --d-alt: color-mix(in srgb, var(--z3) 80%, #000);
-  min-height: 116px;
+  min-height: 128px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 10px 4px 8px;
-  border-radius: 18px;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 6px 4px 9px;
+  border-radius: 20px;
   text-align: center;
-  background: radial-gradient(120% 100% at 50% 0, var(--z1), var(--z2) 78%);
+  /* simgenin arkasında sahne ışığı */
+  background:
+    radial-gradient(44% 34% at 50% 32%, #ffffff3d, transparent),
+    linear-gradient(180deg, var(--z1), var(--z2) 58%, color-mix(in srgb, var(--z2) 82%, #000));
   box-shadow:
     inset 0 0 0 1px #ffffff2b,
     inset 0 1.5px 0 #ffffff33,
@@ -909,9 +924,12 @@ body.myturn::after {
     0 1px 0 var(--d-alt);
 }
 .gcard .gi {
-  width: 48px;
-  height: 48px;
-  margin-bottom: 3px;
+  width: 74px;
+  height: 74px;
+  transition: transform 0.16s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.gcard:active .gi {
+  transform: scale(1.1) translateY(-3px);
 }
 .gcard b {
   font: 700 1rem/1.1 var(--disp);
@@ -1030,10 +1048,7 @@ body.myturn::after {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 50%;
-  font-size: 19px;
-  background: color-mix(in srgb, var(--c) 34%, #0004);
-  box-shadow: 0 0 0 2px var(--c);
+  font-size: 21px;
 }
 .tad {
   font-weight: 700;
@@ -1060,7 +1075,20 @@ body.myturn::after {
   font-size: 1.9rem;
   animation: sicra 0.4s both;
 }
+.sonuc-bas.kupali {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 6px;
+}
+.sonuc-bas .uc {
+  width: 74px;
+  height: 74px;
+  margin: -10px 0;
+}
 .sonuc-bas small {
+  flex-basis: 100%;
   display: block;
   font: 600 1rem/1.3 var(--font);
   color: var(--mu);
@@ -1089,26 +1117,47 @@ body.myturn::after {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* kürsü: üst yüzü görünen blok, önünde madalya */
 .pd i {
+  position: relative;
   width: 100%;
   display: grid;
   place-items: start center;
-  padding-top: 6px;
-  border-radius: 12px 12px 0 0;
-  font: 800 1.8rem/1 var(--disp);
-  color: #2a1900;
+  margin-top: 12px;
+  padding-top: 5px;
+  background: linear-gradient(180deg, var(--k1), var(--k2));
+  box-shadow: inset 0 1.5px 0 #ffffff80;
+}
+.pd i::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  height: 13px;
+  background: var(--k0);
+  clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
+}
+.pd i .uc {
+  width: 50px;
+  height: 50px;
+  filter: drop-shadow(0 3px 3px #0007);
 }
 .pd.p0 i {
+  --k0: #fff0bf;
+  --k1: #f7c550;
+  --k2: #c47f12;
   height: 88px;
-  background: linear-gradient(180deg, #ffe08a, #d9951a);
 }
 .pd.p1 i {
-  height: 62px;
-  background: linear-gradient(180deg, #eef2f5, #9aa6ae);
+  --k0: #ffffff;
+  --k1: #dbe2e8;
+  --k2: #8794a0;
+  height: 66px;
 }
 .pd.p2 i {
-  height: 44px;
-  background: linear-gradient(180deg, #edb283, #a25f2b);
+  --k0: #ffd9b8;
+  --k1: #dd9a63;
+  --k2: #935323;
+  height: 54px;
 }
 .pd:nth-child(3) {
   animation-delay: 0.1s;
@@ -1134,10 +1183,7 @@ body.myturn::after {
   place-items: center;
   width: 58px;
   height: 58px;
-  border-radius: 50%;
-  font-size: 34px;
-  background: color-mix(in srgb, var(--c) 34%, #0005);
-  box-shadow: 0 0 0 3.5px var(--c);
+  font-size: 38px;
 }
 .pd.p0 .pd-av,
 .sampiyon .pd-av {
@@ -1147,14 +1193,11 @@ body.myturn::after {
 }
 .pd-av u {
   position: absolute;
-  top: -24px;
-  color: var(--altin);
-  filter: drop-shadow(0 2px 2px #0009);
+  top: -30px;
+  font-size: 36px;
+  text-decoration: none;
+  filter: drop-shadow(0 3px 2px #0008);
   animation: tacin 0.5s 1s cubic-bezier(0.3, 1.6, 0.5, 1) both;
-}
-.pd-av u .uic {
-  width: 34px;
-  height: 34px;
 }
 @keyframes tacin {
   from {
@@ -1259,25 +1302,58 @@ body.myturn::after {
 }
 .wheel-wrap {
   position: relative;
-  width: min(80vw, 330px);
-  margin: 10px auto 18px;
+  width: min(88vw, 380px);
+  aspect-ratio: 1;
+  margin: 14px auto 18px;
 }
 .wheel {
-  position: relative;
-  aspect-ratio: 1;
+  position: absolute;
+  inset: 10.4%;
   border-radius: 50%;
   overflow: hidden;
-  border: 9px solid #7a4a26;
-  box-shadow:
-    0 0 0 3px #3a1f0d,
-    0 18px 34px #000a,
-    inset 0 0 26px #0007;
-  background: repeating-conic-gradient(
-    #d62828 0 calc(360deg / var(--n)),
-    #f8f2e2 0 calc(720deg / var(--n)),
-    #1e6fd9 0 calc(1080deg / var(--n)),
-    #f6b93b 0 calc(1440deg / var(--n))
-  );
+  /* dilimler ve aralarındaki altın çizgiler */
+  background:
+    repeating-conic-gradient(
+      #ffd985 0 0.7deg,
+      transparent 0 calc(360deg / var(--n) - 0.7deg),
+      #ffd985 0 calc(360deg / var(--n))
+    ),
+    repeating-conic-gradient(
+      #c4203a 0 calc(360deg / var(--n)),
+      #f7eedb 0 calc(720deg / var(--n)),
+      #1c66c9 0 calc(1080deg / var(--n)),
+      #f3b02c 0 calc(1440deg / var(--n))
+    );
+}
+/* çarkın üstüne vuran ışık dönmez */
+.wheel-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 10.4%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 22%, #ffffff5c, transparent 46%);
+  box-shadow: inset 0 0 22px 4px #0009;
+}
+.cark-cerceve {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  filter: drop-shadow(0 14px 14px #0008);
+  /* ampuller bir yanar bir söner: yan yana ampuller farklı parlaklıkta, çerçeve bir ampul kayar */
+  animation: ampul 0.9s steps(2, jump-none) infinite alternate;
+}
+.wheel-wrap:has(.spin) .cark-cerceve {
+  animation-duration: 0.22s;
+}
+@keyframes ampul {
+  to {
+    transform: rotate(15deg);
+  }
+}
+.cark-gobek {
+  position: absolute;
+  inset: 38.5%;
+  z-index: 1;
 }
 .wheel.spin {
   animation: carkdon 4.2s cubic-bezier(0.12, 0.75, 0.1, 1) both;
@@ -1294,31 +1370,25 @@ body.myturn::after {
 }
 .seg span {
   position: absolute;
-  top: 7%;
+  top: 3%;
   left: 50%;
-  width: 40px;
-  height: 40px;
-  margin-left: -20px;
-  padding: 4px;
-  border-radius: 11px;
-  background: var(--ivory);
-  box-shadow: 0 2px 0 var(--ivory-sh);
+  width: min(23%, calc(205% / var(--n)));
+  aspect-ratio: 1;
+  translate: -50% 0;
 }
-.seg svg {
+.seg .uc {
   width: 100%;
   height: 100%;
 }
 .pointer {
   position: absolute;
   z-index: 2;
-  top: -14px;
+  top: -3%;
   left: 50%;
-  margin-left: -15px;
-  width: 30px;
-  height: 36px;
-  background: var(--altin);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  filter: drop-shadow(0 3px 2px #0009);
+  width: 13%;
+  aspect-ratio: 1.7 / 2.1;
+  translate: -50% 0;
+  background: url(../img/uc/cark-ok.webp) center / contain no-repeat;
 }
 .cark-sonuc {
   display: flex;
@@ -1398,51 +1468,23 @@ body.myturn::after {
   font: 800 1.4rem/1 var(--disp);
   color: var(--altin-ust);
 }
+/* ana sayfanın sahnesi: harf taşlarıyla ad, piyonlar, zarlar */
 .logo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
   margin: auto 0;
-  padding: 14px 0;
+  padding: 6px 0;
 }
-.tiles {
-  display: flex;
-  gap: 5px;
+.logo .uc {
+  width: min(100%, 520px, 62dvh);
+  margin: 0 auto;
+  aspect-ratio: 1080 / 690;
+  animation: sahnegel 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
 }
-.tiles b {
-  display: grid;
-  place-items: center;
-  position: relative;
-  width: clamp(46px, 14.4vw, 62px);
-  aspect-ratio: 0.76;
-  border-radius: 11px;
-  font: 800 clamp(30px, 9.4vw, 42px)/1 var(--disp);
-  color: var(--c);
-  background: linear-gradient(170deg, #fffef9, var(--ivory) 70%, #ece1c4);
-  box-shadow:
-    0 5px 0 var(--ivory-sh),
-    0 14px 20px -6px #0009;
-  animation: tasdiz 0.5s calc(var(--i) * 45ms) cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+.onb .logo .uc {
+  width: min(86%, 380px, 42dvh);
 }
-.tiles b:nth-child(odd) {
-  rotate: -3deg;
-}
-.tiles b:nth-child(even) {
-  rotate: 2.5deg;
-}
-.tiles b::after {
-  content: '';
-  position: absolute;
-  bottom: 13%;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--c);
-}
-@keyframes tasdiz {
+@keyframes sahnegel {
   from {
-    transform: translateY(-70px) rotate(-14deg);
+    transform: translateY(26px) scale(0.92);
     opacity: 0;
   }
 }
@@ -1660,11 +1702,9 @@ body.myturn::after {
   }
 }
 .gs .gi {
-  width: 96px;
-  height: 96px;
-  border-radius: 28px;
-  font-size: 3.4rem;
-  animation: sicra 0.4s both;
+  width: 168px;
+  height: 168px;
+  animation: simgegel 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
 .gs h2 {
   margin: 8px 0 0;
@@ -1760,8 +1800,8 @@ body.myturn::after {
     max-height: 96dvh;
   }
   .gs .gi {
-    width: 56px;
-    height: 56px;
+    width: 84px;
+    height: 84px;
   }
   .gs-say {
     height: 90px;
