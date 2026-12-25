@@ -932,3 +932,57 @@
     display: none;
   }
 }
+/* yatay tahta: televizyon ve yan tutulan telefon */
+.tv .em-tahta {
+  grid-template: repeat(7, minmax(0, 1fr)) / repeat(11, minmax(0, 1fr));
+}
+.tv .em-k {
+  grid-area: var(--r2) / var(--s2);
+}
+.tv .em-orta {
+  grid-area: 2 / 2 / 7 / 11;
+}
+.tv .em-p {
+  left: calc(5px + (100% - 10px) * (var(--s2) - 0.5) / 11);
+  top: calc(5px + (100% - 10px) * (var(--r2) - 0.5) / 7);
+}
+.tv .em-tahta {
+  align-self: stretch;
+  height: calc(100dvh - 7.4rem);
+}
+.tv .em-k b,
+.tv .em-k small {
+  font-size: 1.02rem;
+}
+.tv .em-k.dolu small {
+  font-size: 1.3rem;
+}
+.tv .em-k span {
+  font-size: 1.7rem;
+}
+.tv .em-p {
+  width: 2.3rem;
+  font-size: 1.35rem;
+}
+.tv .em-orta {
+  gap: 0.6rem;
+}
+.tv .em-ust {
+  font-size: 1.3rem;
+}
+.tv .sahne > b {
+  font-size: 2rem;
+}
+.tv .sahne strong {
+  font-size: 3.6rem;
+}
+.tv .sahne-e {
+  font-size: 4.4rem;
+}
+.tv .sahne-senet,
+.tv .sahne.cekilen {
+  width: 22rem;
+}
+.tv .em-alt {
+  display: none;
+}

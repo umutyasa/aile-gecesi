@@ -51,7 +51,7 @@ const yazboz = {
       )
       .join(
         '',
-      )}</div>${g.rows.length ? '' : '<p class="bos-durum">Her elin puanını aşağıya yazın, toplamı uygulama tutar.</p>'}</div><div class="alt"><form class="yzf" style="--n:${n}" ${F({ t: 'g', x: 'add' })}>${g.cols.map(c => `<input name="${c}" type="number" inputmode="numeric" aria-label="${esc(v.name(c))}" placeholder="${v.av(c)}" data-clear>`).join('')}<button class="btn ana">Eli yaz</button></form>${v.isHost && g.rows.length ? `<button class="btn ghost genis" ${A({ t: 'g', x: 'fin' })}>Bitir ve puanları yaz</button>` : ''}</div>`;
+      )}</div>${g.rows.length ? '' : '<p class="bos-durum">Her elin puanını aşağıya yazın, toplamı uygulama tutar.</p>'}</div>${v.isScreen ? '' : `<div class="alt"><form class="yzf" style="--n:${n}" ${F({ t: 'g', x: 'add' })}>${g.cols.map(c => `<input name="${c}" type="number" inputmode="numeric" aria-label="${esc(v.name(c))}" placeholder="${v.av(c)}" data-clear>`).join('')}<button class="btn ana">Eli yaz</button></form>${v.isHost && g.rows.length ? `<button class="btn ghost genis" ${A({ t: 'g', x: 'fin' })}>Bitir ve puanları yaz</button>` : ''}</div>`}`;
   },
 };
 

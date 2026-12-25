@@ -1,0 +1,456 @@
+/* Yan tutulan telefon: üstte ince çubuk, oyuncular solda, sahne ortada, el altta ya da düğmeler sağda */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root {
+    --en: calc(100vw - 74px - 10px - 2 * var(--kenar));
+    --tahta: calc(100dvh - 124px);
+  }
+  .oda.ph-game .ust {
+    margin-bottom: 0;
+  }
+  .oda.ph-game .sira-satir {
+    min-height: 28px;
+  }
+  .room.ph-game {
+    padding-bottom: 6px;
+  }
+  .room.ph-game > .alt {
+    padding-bottom: 6px;
+  }
+  .orta {
+    gap: 6px;
+  }
+  .olay {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  /* eli olmayan oyunda düğmeler sahnenin sağına geçer */
+  .room.ph-game:has(> .alt):not(:has(.el, .istaka, .tk)) {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+  .room.ph-game:has(> .alt):not(:has(.el, .istaka, .tk)) > .orta {
+    flex: 1.2;
+    width: auto;
+  }
+  .room.ph-game:has(> .alt):not(:has(.el, .istaka, .tk)) > .alt {
+    position: static;
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+  /* kart oyunları: el tek sırada */
+  .room:has(.el) .orta {
+    flex: 1;
+    min-height: 0;
+  }
+  .masa {
+    min-height: 0;
+    padding: 6px 10px;
+    border-radius: 40px;
+  }
+  .masa .kart,
+  .masa .skart,
+  .son-masa .skart {
+    --w: min(72px, 17dvh);
+  }
+  .deste .kart {
+    --w: min(60px, 14dvh);
+  }
+  .deste small {
+    margin-top: 6px;
+  }
+  .yigin {
+    min-height: 0;
+    height: 25dvh;
+  }
+  .yigin small {
+    bottom: -4px;
+  }
+  .el {
+    --n: var(--hep) !important;
+    --w: min(66px, 16.5dvh);
+    --bin: 0px;
+    margin-top: 4px;
+  }
+  .alt:has(> .el) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding-top: 2px;
+  }
+  .ihale {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px;
+  }
+  .ihale h4 {
+    margin: 0;
+  }
+  .ihale-s {
+    grid-template-columns: repeat(10, minmax(38px, 1fr));
+    margin: 0;
+  }
+  .ihale .ipucu {
+    display: none;
+  }
+  .ihale .btn,
+  .koz-s .btn {
+    margin: 0;
+  }
+  .renk-s button {
+    min-height: 48px;
+    grid-auto-flow: column;
+    align-items: center;
+    padding: 6px 12px;
+  }
+  .yelpaze {
+    --w: 46px;
+    padding-block: 2px;
+  }
+  .es-cift {
+    display: none;
+  }
+  .o31 {
+    padding-block: 3px;
+  }
+  .room:has(.o31) .orta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+  }
+  /* okey */
+  .okey-masa {
+    grid-template: 'sol uk deste gos us sa' auto / auto auto auto auto auto auto;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 16px;
+    --t: 34px;
+  }
+  .okey-masa .atik,
+  .okey-masa .tdeste,
+  .okey-masa .gosterge {
+    gap: 4px;
+    padding: 0 4px;
+  }
+  .tdeste small {
+    margin-top: 12px;
+  }
+  .room:has(.istaka) .bilgi-satir,
+  .room:has(.istaka) .olay:empty {
+    display: none;
+  }
+  .okey-alt {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0 12px;
+  }
+  .okey-dugme {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .okey-dugme .spacer {
+    display: none;
+  }
+  .okey-alt > .btn.big {
+    grid-column: 1 / -1;
+    min-height: 44px;
+    margin-bottom: 4px;
+  }
+  .istaka {
+    --t: min(46px, 11.4dvh);
+    margin: 0;
+    padding: 4px 6px 7px;
+  }
+  .yuva {
+    height: calc(var(--t) * 1.36 + 6px);
+    padding-bottom: 3px;
+  }
+  /* tahtalar */
+  .denizler {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-items: center;
+    gap: 22px;
+  }
+  .bs {
+    --d: calc(100dvh - 128px);
+  }
+  .benim-deniz {
+    grid-template: 'ad' auto 'deniz' auto 'olay' auto / auto;
+    justify-items: center;
+  }
+  .benim-deniz .bs {
+    --d: calc(100dvh - 210px);
+  }
+  .iki-deniz {
+    grid-template-columns: 1fr 1fr;
+  }
+  .kz-alt {
+    flex-direction: column;
+    justify-content: center;
+  }
+  .kz-alt .btn.big {
+    width: 100%;
+    flex: none;
+  }
+  .tkm-el {
+    width: 24dvh;
+  }
+  .tkm-el i {
+    font-size: 16dvh;
+  }
+  .hk-on {
+    font-size: 11dvh;
+  }
+  /* tombala */
+  .room:has(.tk.buyuk) .orta {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    align-content: center;
+    gap: 4px 18px;
+  }
+  .room:has(.tk.buyuk) .olay {
+    grid-column: 1 / -1;
+  }
+  .tb-top {
+    width: 78px;
+  }
+  .tb-top b {
+    font-size: 2rem;
+  }
+  .tb-son {
+    grid-template-columns: repeat(6, 34px);
+  }
+  .tb-son span {
+    height: 34px;
+    font-size: 0.95rem;
+  }
+  .tb-odul span {
+    padding: 3px;
+  }
+  .tb-alt {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .tk.buyuk .tk-s > * {
+    aspect-ratio: auto;
+    height: 12dvh;
+    font-size: 1.2rem;
+  }
+  /* söz oyunları */
+  .soru-kart {
+    padding: 14px 16px;
+  }
+  .soru-kart p {
+    font-size: 1.2rem;
+  }
+  .sec {
+    min-height: 76px;
+    padding: 8px 12px;
+  }
+  .sec b {
+    font-size: 1rem;
+  }
+  .emoji-kart p {
+    font-size: 3.2rem;
+    margin: 0;
+  }
+  .emoji-kart {
+    padding: 8px;
+  }
+  .refleks {
+    min-height: 0;
+    margin: 0 0 6px;
+  }
+  .refleks b {
+    font-size: 3.4rem;
+  }
+  .bomba-kap {
+    min-height: 0;
+  }
+  .bomba,
+  .patladi {
+    width: 40dvh;
+  }
+  .bomba i,
+  .patladi span {
+    font-size: 18dvh;
+  }
+  .kardan {
+    height: 42dvh;
+  }
+  .kisi-k {
+    min-height: 74px;
+  }
+  .room:has(.lgrid.acik) .orta {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    align-content: center;
+    gap: 4px 20px;
+  }
+  .lgrid.acik {
+    width: calc(100dvh - 100px);
+    grid-row: 1 / span 4;
+  }
+  .lc i {
+    font-size: 8dvh;
+  }
+  .kelimeler {
+    max-height: 90px;
+  }
+  .tuval {
+    width: calc(100dvh - 134px);
+    margin: 10px auto;
+  }
+  .anlatici {
+    padding: 0;
+  }
+  .anlatici > span {
+    width: 70px;
+    height: 70px;
+    font-size: 40px;
+  }
+  .soz-kart > b {
+    padding: 8px;
+    font-size: 1.4rem;
+  }
+  .soz-kart ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 4px 0;
+  }
+  .soz-kart li {
+    padding: 2px 0;
+    font-size: 1.05rem;
+  }
+  .takimlar b {
+    font-size: 1.5rem;
+  }
+  .takimlar > div {
+    padding: 4px 12px;
+  }
+  .rol {
+    min-height: 0;
+    padding: 8px 12px;
+  }
+  .rol span {
+    font-size: 1.9rem;
+  }
+  .vk-karar span {
+    font-size: 3rem;
+  }
+  .cs-file {
+    min-height: 0;
+    padding: 8px 14px;
+  }
+  .cs-file .front,
+  .cs-file .back {
+    min-height: 66px;
+  }
+  .ish-form {
+    grid-template-columns: 1fr 1fr;
+  }
+  /* Emlak Kralı: yatay tahta, düğmeler sağda */
+  body[data-game='emlak'] .oda .sira-satir {
+    display: none;
+  }
+  body[data-game='emlak'] .oda .room.ph-game:has(> .alt) {
+    align-items: stretch;
+    gap: 10px;
+  }
+  body[data-game='emlak'] .oda .room.ph-game:has(> .alt) > .orta.em {
+    flex: 1;
+  }
+  body[data-game='emlak'] .oda .room.ph-game:has(> .alt) > .em-alt {
+    flex: 0 0 150px;
+    flex-direction: column-reverse;
+    justify-content: center;
+  }
+  body[data-game='emlak'] .oda .em-alt > * {
+    width: 100%;
+    flex: none;
+  }
+  .room:has(.o31) .orta > .deste {
+    display: none;
+  }
+  .em-artir {
+    grid-template-columns: 1fr;
+  }
+  .em-tahta {
+    grid-template: repeat(7, minmax(0, 1fr)) / repeat(11, minmax(0, 1fr));
+    align-self: stretch;
+    height: calc(100dvh - 66px);
+    min-height: 0;
+    padding: 4px;
+  }
+  .em-k {
+    grid-area: var(--r2) / var(--s2);
+  }
+  .em-k b,
+  .em-k small {
+    font-size: 10.5px;
+  }
+  .em-k span {
+    font-size: 15px;
+  }
+  .em-orta {
+    grid-area: 2 / 2 / 7 / 11;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    gap: 2px 16px;
+    padding: 4px 10px;
+  }
+  .em-ust {
+    width: 100%;
+    font-size: 0.85rem;
+  }
+  .em-zar {
+    margin: 0;
+  }
+  .em-zar .zar {
+    --z: 32px;
+  }
+  .em-zar .hiz {
+    left: 50%;
+    top: calc(100% + 10px);
+    translate: -50% 0;
+  }
+  .em-sahne {
+    flex: 0 1 230px;
+  }
+  .em-orta:has(.secim) .em-zar {
+    display: none;
+  }
+  .sahne-e {
+    font-size: 1.8rem;
+  }
+  .sahne > b {
+    font-size: 1.05rem;
+  }
+  .sahne strong {
+    font-size: 1.7rem;
+  }
+  .sahne.secim .btn {
+    min-height: 40px;
+  }
+  .senet.kisa .grup {
+    display: none;
+  }
+  .em-p {
+    left: calc(4px + (100% - 8px) * (var(--s2) - 0.5) / 11);
+    top: calc(4px + (100% - 8px) * (var(--r2) - 0.5) / 7);
+    width: 22px;
+    font-size: 13px;
+  }
+  .em-sheet:not(.dar) {
+    height: 96dvh;
+  }
+}

@@ -22,7 +22,7 @@ export const deste = (n, ek = '', yazi = '') =>
 
 /** Alttaki el. n büyüyünce iki ya da üç sıraya bölünür; kartların köşesi hep görünür. */
 export const el = (icerik, n, ust = '', alt = '') =>
-  `<div class="alt">${ust}<div class="el" style="--n:${n <= 7 ? Math.max(n, 1) : Math.ceil(n / (n > 15 ? 3 : 2))}">${icerik}</div>${alt}</div>`;
+  `<div class="alt">${ust}<div class="el" style="--hep:${Math.max(n, 1)};--n:${n <= 7 ? Math.max(n, 1) : Math.ceil(n / (n > 15 ? 3 : 2))}">${icerik}</div>${alt}</div>`;
 /** Oyunun son olayı: hep aynı yerde tek satır */
 export const olay = m => `<p class="olay" role="status">${m ? esc(m) : ''}</p>`;
 

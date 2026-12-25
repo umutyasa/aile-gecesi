@@ -1,5 +1,5 @@
-import { A, chip, title } from './common.js';
-import { esc, shuffle, range } from '../util.js';
+import { board, title } from './common.js';
+import { shuffle, range } from '../util.js';
 
 // 4 kişilik masa oyunları için: 5-8 kişide oyuncular 2 masaya bölünür, masalar aynı anda oynar.
 export function tables(def) {
@@ -61,24 +61,16 @@ export function tables(def) {
     },
     view(g, v) {
       const ti = this.tab(g, v.me);
-      const head = title(M, g.tabs.length > 1 ? `${g.tabs.length} masa` : '');
+      const bas = title(M, g.tabs.length > 1 ? (ti < 0 ? `${g.tabs.length} masa` : `${ti + 1}. masa`) : '');
       if (ti >= 0) {
         const t = g.tabs[ti];
-        return (
-          head +
-          (g.tabs.length > 1
-            ? `<div class="center small">Masa ${ti + 1} · ${t.ps.map(p => v.av(p)).join(' ')}</div>`
-            : '') +
-          (t.done ? `<div class="card center">✅ Masan bitti. Diğer masa bekleniyor…</div>` : '') +
-          def.viewT(t, v, ti)
-        );
+        // kendi masası biten, öteki masa bitene kadar sonucunu görür
+        return t.done && g.tabs.some(x => !x.done)
+          ? `${bas}<div class="orta"><p class="olay">Masanız bitti, diğer masa sürüyor</p>${board(v, t.done)}</div>`
+          : bas + def.viewT(t, v, ti);
       }
-      return (
-        head +
-        g.tabs
-          .map((t, i) => `<div class="card"><b>Masa ${i + 1}</b> ${t.done ? '✅' : ''}${def.viewT(t, v, i)}</div>`)
-          .join('')
-      );
+      if (g.tabs.length === 1) return bas + def.viewT(g.tabs[0], v, 0);
+      return `${bas}<div class="masalar">${g.tabs.map((t, i) => `<section><h4>${i + 1}. masa${t.done ? ', bitti' : ''}</h4>${def.viewT(t, v, i)}</section>`).join('')}</div>`;
     },
   };
   return M;

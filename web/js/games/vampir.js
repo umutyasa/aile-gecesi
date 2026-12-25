@@ -184,7 +184,7 @@ export const vampir = {
       : '';
     const oldu = r && !sag ? '<p class="ipucu ortala">Oyundan elendin, sessizce izle.</p>' : '';
     if (g.phase === 'roles')
-      return `${bas}<div class="orta">${rolKart}</div>${r ? `<div class="alt">${g.ready[me] ? bekle('Diğerleri rolüne bakıyor') : `<button class="btn big" ${A({ t: 'g', x: 'ready' })}>Rolümü gördüm</button>`}</div>` : ''}`;
+      return `${bas}<div class="orta">${rolKart || '<p class="olay">Herkes telefonundan rolüne bakıyor</p>'}</div>${r ? `<div class="alt">${g.ready[me] ? bekle('Diğerleri rolüne bakıyor') : `<button class="btn big" ${A({ t: 'g', x: 'ready' })}>Rolümü gördüm</button>`}</div>` : ''}`;
     if (g.phase === 'night') {
       const SOR = {
         vampir: 'Kimi avlayacaksın?',

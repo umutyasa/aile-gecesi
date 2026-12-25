@@ -178,7 +178,7 @@ export const casus = {
       spy
         ? `<details class="card cs-guess"><summary>Yeri biliyorum, tahmin et</summary>${yerler(g.opts, x => ({ t: 'g', x: 'guess', loc: x }))}</details>`
         : ''
-    }<details class="card cs-note"><summary>Not defteri <small>elediğin yere dokun</small></summary>${yerler(CASUS_YER)}</details></div>${
+    }${!inG ? '' : `<details class="card cs-note"><summary>Not defteri <small>elediğin yere dokun</small></summary>${yerler(CASUS_YER)}</details>`}</div>${
       inG
         ? `<div class="alt"><button class="btn ${g.hazir[me] ? 'ana' : ''} genis" ${A({ t: 'g', x: 'vote-start' })}>${g.hazir[me] ? 'Oylama istedin' : 'Oylamaya geçelim'}${n ? ` (${n}/${gerek})` : ''}</button></div>`
         : ''

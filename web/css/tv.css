@@ -1,5 +1,13 @@
 /* Ortak ekran: televizyon ve tablet yerleşimi */
 
+html:has(body.tvmode) {
+  font-size: clamp(14px, min(1.72vw, 3.05dvh), 60px); /* uzaktan okunur: her şey ekranla büyür */
+}
+body.tvmode {
+  font-size: 1rem;
+  --en: min(68vw, 100rem);
+  --tahta: calc(100dvh - 8.6rem);
+}
 body.tvmode #app {
   max-width: none;
   padding: 0;
@@ -10,7 +18,6 @@ body.tvmode #app {
   flex-direction: column;
   padding: clamp(10px, 1.6vw, 24px);
   gap: clamp(8px, 1.2vw, 18px);
-  font-size: clamp(15px, 1.25vw, 22px);
 }
 .tv-top {
   display: flex;
@@ -24,7 +31,7 @@ body.tvmode #app {
   font:
     800 1.3em 'Baloo 2',
     sans-serif;
-  color: var(--ivory);
+  color: var(--tx);
 }
 .tv-brand svg {
   width: 1.2em;
@@ -39,7 +46,7 @@ body.tvmode #app {
     800 1.3em 'Baloo 2',
     sans-serif;
   letter-spacing: 0.12em;
-  color: var(--ivory);
+  color: var(--tx);
   margin-left: 6px;
 }
 .tv-grid {
@@ -201,7 +208,7 @@ body.tvmode #app {
 }
 .tv-foot b {
   letter-spacing: 0.12em;
-  color: var(--ivory);
+  color: var(--tx);
 }
 .tv-lobby {
   display: flex;
@@ -327,18 +334,282 @@ body.tvmode #app {
     animation: none;
   }
 }
-@media (min-width: 1200px) {
-  .tv .big-screen {
-    zoom: 1.25;
-  }
+.tv-sira {
+  flex: 1;
 }
-@media (min-width: 1600px) {
-  .tv .big-screen {
-    zoom: 1.45;
-  }
+.tv-sira .sira-satir {
+  margin: 0;
+  font-size: 1.25rem;
 }
-@media (min-width: 2200px) {
-  .tv .big-screen {
-    zoom: 1.9;
-  }
+.tv-sira .sira-satir b {
+  font-size: 1.7rem;
+}
+.tv-pts.rz {
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1.5;
+  background: #23302a;
+}
+.tv .ib {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+/* oyunlar büyük ekranda */
+.tv .room {
+  padding: 0;
+}
+.tv .room.ph-game {
+  min-height: calc(100dvh - 7rem);
+}
+.tv .alt {
+  position: static;
+  margin: 0;
+  background: none;
+}
+.tv .orta {
+  gap: 1rem;
+}
+.tv .duello > *,
+.tv .ludo,
+.tv .lgrid.acik {
+  max-width: none;
+}
+.tv .masa {
+  min-height: 19rem;
+}
+.tv .masa .kart,
+.tv .masa .skart {
+  --w: 7.6rem;
+}
+.tv .deste .kart {
+  --w: 6.4rem;
+}
+.tv .el-masa .kart {
+  --w: 8rem;
+}
+.tv .mk small {
+  max-width: 9rem;
+  font-size: 1.1rem;
+}
+.tv .yigin {
+  width: 11rem;
+  min-height: 12rem;
+}
+.tv .kart.mini {
+  --w: 3.6rem;
+}
+.tv .okey-masa {
+  --t: 4.4rem;
+}
+.tv .okey-masa small {
+  max-width: 11rem;
+  font-size: 1.15rem;
+}
+.tv .acik-el .tas {
+  --t: 3.4rem;
+}
+.tv .soru-kart {
+  padding: 1.8rem 2rem;
+}
+.tv .soru-kart p {
+  font-size: 2.3rem;
+}
+.tv .emoji-kart p {
+  font-size: 7rem;
+}
+.tv .olay,
+.tv .soru {
+  font-size: 1.6rem;
+}
+.tv .sec {
+  min-height: 5.6rem;
+}
+.tv .sec b {
+  font-size: 1.8rem;
+}
+.tv .kutular i {
+  width: 2.6rem;
+  font-size: 1.9rem;
+}
+.tv .kardan {
+  height: 46dvh;
+}
+.tv .lgrid.acik {
+  width: calc(100dvh - 12rem);
+}
+.tv .lc i {
+  font-size: 3.4rem;
+}
+.tv .tuval {
+  width: calc(100dvh - 13rem);
+  max-width: none;
+}
+.tv .denizler,
+.tv .iki-deniz {
+  grid-template-columns: 1fr 1fr;
+}
+.tv .iki-deniz .bs {
+  --d: min(33vw, calc(100dvh - 13rem));
+}
+.tv .deniz-ad {
+  font-size: 1.4rem;
+}
+.tv .orta:has(.tb-pano) {
+  display: grid;
+  grid-template: 'top pano' auto 'odul pano' auto 'olay pano' auto 'kart kart' auto / 24rem minmax(0, 1fr);
+  align-content: center;
+  gap: 0.9rem 1.6rem;
+}
+.tv .tb-ust {
+  grid-area: top;
+}
+.tv .tb-odul {
+  grid-area: odul;
+}
+.tv .orta:has(.tb-pano) .olay {
+  grid-area: olay;
+}
+.tv .tb-pano {
+  grid-area: pano;
+  width: auto;
+  align-self: center;
+}
+.tv .tb-kartlar {
+  grid-area: kart;
+}
+.tv .tb-top {
+  width: 9.5rem;
+}
+.tv .tb-top b {
+  font-size: 4.2rem;
+}
+.tv .tb-son {
+  grid-template-columns: repeat(3, 3.1rem);
+}
+.tv .tb-son span {
+  height: 3.1rem;
+  font-size: 1.3rem;
+}
+.tv .tb-pano {
+  grid-template-columns: repeat(10, 1fr);
+}
+.tv .tb-pano i {
+  aspect-ratio: 1.5;
+}
+.tv .tb-pano i {
+  font-size: 1.05rem;
+}
+.tv .tb-kartlar {
+  grid-template-columns: repeat(4, 1fr);
+}
+.tv .bomba,
+.tv .patladi {
+  width: 14rem;
+}
+.tv .bomba i {
+  font-size: 6.4rem;
+}
+.tv .bomba-kap {
+  padding-top: 2.6rem;
+}
+.tv .son-renk {
+  width: 7rem;
+  font-size: 1.4rem;
+}
+.tv .son-renk b {
+  width: 4rem;
+  height: 4rem;
+  font-size: 2.2rem;
+}
+.tv .orta > .deste {
+  display: none;
+}
+.tv .refleks {
+  min-height: 60dvh;
+}
+.tv .hk-on {
+  font-size: 5rem;
+}
+.tv .tkm-el {
+  width: 15rem;
+}
+.tv .tkm-el i {
+  font-size: 8.6rem;
+}
+.tv .kz-alt {
+  min-height: 0;
+  padding: 0;
+}
+.tv .kz {
+  flex: none;
+}
+.tv .room:has(> .kz) {
+  flex-direction: row;
+  align-items: center;
+  gap: 1.5rem;
+}
+.tv .room:has(> .kz) > .orta {
+  width: auto;
+}
+.tv .kz-alt {
+  flex: 1;
+  flex-direction: column;
+}
+.tv .zar {
+  --z: 5rem;
+}
+.tv .piyon {
+  font-size: calc(var(--tahta) / 21);
+}
+.tv .oylar {
+  gap: 0.6rem;
+}
+.tv .oy-s {
+  min-height: 3.4rem;
+}
+.tv .zincir .son {
+  font-size: 4.4rem;
+}
+.tv .anlatici > span {
+  width: 13rem;
+  height: 13rem;
+  font-size: 7.6rem;
+}
+.tv .anlatici b {
+  font-size: 2.4rem;
+}
+.masalar {
+  display: grid;
+  gap: 12px;
+}
+.masalar section {
+  padding: 8px 12px;
+  border-radius: 20px;
+  background: #00000033;
+}
+.masalar h4 {
+  margin: 0 0 4px;
+}
+.masalar .alt {
+  position: static;
+  margin: 0;
+  background: none;
+}
+.tv .masalar {
+  grid-template-columns: 1fr 1fr;
+}
+.tv .masalar .masa {
+  gap: 1rem;
+}
+.tv .masalar .masa .kart {
+  --w: 4.6rem;
+}
+.tv .masalar .okey-masa {
+  --t: 3rem;
+}
+.tv .masalar .ludo {
+  width: min(32vw, calc(100dvh - 14rem));
+}
+.tv .masalar .piyon {
+  font-size: 1.2rem;
 }
