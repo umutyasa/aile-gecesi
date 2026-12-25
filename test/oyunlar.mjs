@@ -70,6 +70,8 @@ function hamleler(S, me) {
     !/disabled/.test(h.match(/<button class="reflex[^>]*>/)?.[0] || '')
   )
     L.push({ t: 'g', x: 'tap', ms: 150 + rnd(400), early: S.g.phase === 'wait' });
+  // önce taş, sonra gideceği yer seçilir; seçim telefonda kaldığı için hamle kuraldan alınır
+  if (S.gameId === 'dama' && /data-tas/.test(h)) L.push({ t: 'g', ...GAMES.dama.auto(S.g, me, null, 1) });
   if (S.gameId === 'okey' && /data-taslat/.test(h))
     L.push({ t: 'g', x: 'disc', c: sec(S.g.tabs.find(t => t.ps.includes(me)).racks[me]) });
   if (S.gameId === 'emlak' && S.g.ps[S.g.ti] === me && ['roll', 'act'].includes(S.g.phase) && !rnd(6)) {
@@ -357,7 +359,7 @@ for (const G of oyunlar) {
         continue;
       }
       const herkes = [...S.order, null];
-      const enCok = G.id === 'yazboz' ? 60 : G.id === 'dama' ? 9000 : 80000;
+      const enCok = G.id === 'yazboz' ? 60 : 80000;
       let k = 0;
       for (; S.phase === 'game' && k < enCok; k++) {
         adimT++;
@@ -383,8 +385,16 @@ for (const G of oyunlar) {
         if (S.phase === 'game' && (k < 40 || k % (k < 1500 ? 7 : 211) === 0))
           denetle(S, G, k < 10 ? herkes : [sec(herkes), null]);
       }
-      // Damada iki dama taşı kalınca berabere kuralı henüz yok (Aşama 5); rastgele hamlede sonsuza gidebilir
-      if (!['yazboz', 'dama'].includes(G.id) && S.phase !== 'result')
+      // sonuç ekranında ve lobiye dönünce de herkesin görünümü çıkmalı (bekleyen, sıra gibi artıklar kalmamalı)
+      for (const son of ['sonuç', 'lobi'])
+        try {
+          herkes.forEach(p => gorunum(S, p));
+          if (son === 'sonuç' && S.phase === 'result') apply(S, 'p0', { t: 'lobby' });
+          if (G.sureli?.(S.g)) hata(G, 'süre artığı', son);
+        } catch (e) {
+          hata(G, son + ' görünümü', e.stack.split('\n').slice(0, 2).join(' | '));
+        }
+      if (G.id !== 'yazboz' && S.phase !== 'lobby')
         hata(G, 'oyun bitmedi', `${n} kişi, ${k} adım, aşama ${S.g?.phase}`);
     }
 }

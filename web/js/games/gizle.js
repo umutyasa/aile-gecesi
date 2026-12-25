@@ -212,7 +212,7 @@ export function gorunum(S, me) {
   const { _fx, _league, _album, _log, devAck, devNack, devShow, codesUsed, sched, mods, turn, hn, g, ...o } = S;
   o.g = g ? (GIZLE[S.gameId]?.(g, me) ?? g) : null;
   if (me && hn?.[me]) o.hn = hn[me];
-  if (turn) {
+  if (turn && g) {
     // kimin beklendiği rol ele verebilir: vampir gecesinde herkes yalnız kendini görür, yalancıda şüphelenen belli olmaz
     let ps = turn.ps || [];
     if (S.gameId === 'vampir' && g?.phase === 'night') ps = ps.filter(p => p === me);
