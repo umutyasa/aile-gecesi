@@ -208,13 +208,16 @@ function takim(g, me) {
 
 /** Odanın tamamından bir kişinin görünümü */
 export function gorunum(S, me) {
-  const { _fx, _league, _album, _log, devAck, devNack, devShow, codesUsed, sched, mods, turn, g, ...o } = S;
+  const { _fx, _league, _album, _log, devAck, devNack, devShow, codesUsed, sched, mods, turn, hn, g, ...o } = S;
   o.g = g ? (GIZLE[S.gameId]?.(g, me) ?? g) : null;
-  // kimin beklendiği rol ele verebilir: herkes yalnız kendi sırasını bilir, ortak ekran gecede bilmez
+  if (me && hn?.[me]) o.hn = hn[me];
   if (turn) {
-    const ps = turn.ps || [];
-    const acik = !me && !(S.gameId === 'vampir' && g?.phase === 'night');
-    o.turn = { since: turn.since, ps: acik ? ps : ps.filter(p => p === me) };
+    // kimin beklendiği rol ele verebilir: vampir gecesinde herkes yalnız kendini görür, yalancıda şüphelenen belli olmaz
+    let ps = turn.ps || [];
+    if (S.gameId === 'vampir' && g?.phase === 'night') ps = ps.filter(p => p === me);
+    if (S.gameId === 'yalanci') ps = ps.filter(p => p === g.ps[g.ti]);
+    if (S.gameId === 'emlak' && !g.vote) ps = ps.filter(p => p === g.ps[g.ti] || p === me);
+    o.turn = { ps, t: Object.fromEntries(ps.map(p => [p, turn.t?.[p]])) };
   }
   return o;
 }

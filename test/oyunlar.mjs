@@ -9,7 +9,10 @@ import { gorunum, GIZLE } from '../web/js/games/gizle.js';
 import { hamle, durum } from '../web/js/temiz.js';
 
 let kayma = 0;
-const saat = Date.now;
+const saat = (
+  t => () =>
+    t
+)(Date.now()); // saat yalnız biz ilerletince ilerler
 Date.now = () => saat() + kayma;
 const [, , SECIM, TEKRAR = '2'] = process.argv;
 const rnd = n => Math.floor(Math.random() * n);
@@ -319,7 +322,13 @@ function denetle(S, G, izleyenler) {
     }
     for (const [ne, sizdi] of SIZINTI[G.id]?.(S.g, K.g, me) || [])
       if (sizdi) hata(G, 'SIZINTI: ' + ne, `${S.g.phase ?? ''} izleyen ${me}`);
-    if (K.turn?.key || (me && K.turn?.ps.some(p => p !== me))) hata(G, 'SIZINTI: sıradaki oyuncular');
+    // kimin beklendiği herkese açık; rolü, şüpheyi ya da gizli teklifi ele verdiği yerlerde değil
+    const gizliSira = {
+      vampir: p => S.g.phase === 'night' && p !== me,
+      yalanci: p => p !== S.g.ps[S.g.ti],
+      emlak: p => !S.g.vote && p !== me && p !== S.g.ps[S.g.ti],
+    }[G.id];
+    if (gizliSira && K.turn?.ps.some(gizliSira)) hata(G, 'SIZINTI: sıradaki oyuncular');
     if (!durum(js)) hata(G, 'görünüm okunamadı');
   }
 }

@@ -624,7 +624,7 @@ export const sayi = {
           )
           .join('')}</div>` +
         board(v, g.score) +
-        hostBtn(v, 'Sonraki ▶', { t: 'g', x: 'next' }, 'big');
+        hostBtn(v, 'Sonraki', { t: 'g', x: 'next' }, 'big');
     }
     return h;
   },
@@ -734,7 +734,7 @@ export const emoji = {
       h +=
         `<div class="center big">${esc(ans)}</div>` +
         board(v, g.score) +
-        hostBtn(v, 'Sonraki ▶', { t: 'g', x: 'next' }, 'big');
+        hostBtn(v, 'Sonraki', { t: 'g', x: 'next' }, 'big');
     return h;
   },
 };
@@ -825,7 +825,7 @@ export const refleks = {
           )
           .join('')}</div>` +
         board(v, g.score) +
-        hostBtn(v, 'Sonraki ▶', { t: 'g', x: 'next' }, 'big');
+        hostBtn(v, 'Sonraki', { t: 'g', x: 'next' }, 'big');
     return h;
   },
   mount(root, v, send) {
@@ -928,7 +928,7 @@ export const patates = {
       h +=
         `<div class="center big pop">💥 BOOM! ${chip(v, g.loser)} yandı!</div>` +
         board(v, g.score) +
-        hostBtn(v, 'Sonraki ▶', { t: 'g', x: 'next' }, 'big');
+        hostBtn(v, 'Sonraki', { t: 'g', x: 'next' }, 'big');
     return h;
   },
 };

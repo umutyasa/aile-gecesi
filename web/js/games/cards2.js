@@ -1,4 +1,4 @@
-import { A, chip, board, waiting, title } from './common.js';
+import { A, chip, board, waiting, title, hostBtn } from './common.js';
 import { cardHtml } from './cards.js';
 import { esc, pick, shuffle, range } from '../util.js';
 
@@ -256,9 +256,7 @@ export const sonkart = {
       return (
         h +
         board(v, g.score, 'Puanlar') +
-        (v.isHost
-          ? `<button class="btn big" ${A({ t: 'g', x: 'next' })}>${g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki el ▶'}</button>`
-          : '')
+        hostBtn(v, g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki el', { t: 'g', x: 'next' }, 'big')
       );
     if (myTurn && g.phase === 'f4')
       h += `<div class="card center"><h4>${esc(v.name(g.f4.by))} sana +4 attı</h4><p class="small muted">Elinde önceki renkten kart varken attığını düşünüyorsan itiraz et. Haklıysan 4 kartı o çeker, haksızsan sen 6 çekersin.</p><div class="grid2"><button class="btn" ${A({ t: 'g', x: 'accept' })}>Kabul (+4)</button><button class="btn danger" ${A({ t: 'g', x: 'challenge' })}>İtiraz et</button></div></div>`;
@@ -627,10 +625,7 @@ export const otuzbir = {
         )
         .join('');
       h +=
-        board(v, g.score) +
-        (v.isHost
-          ? `<button class="btn big" ${A({ t: 'g', x: 'next' })}>${g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki el ▶'}</button>`
-          : '');
+        board(v, g.score) + hostBtn(v, g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki el', { t: 'g', x: 'next' }, 'big');
     }
     return h;
   },

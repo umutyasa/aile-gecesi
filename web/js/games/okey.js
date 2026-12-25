@@ -1,4 +1,4 @@
-import { A, chip, board } from './common.js';
+import { A, chip, board, hostBtn } from './common.js';
 import { tables } from './tables.js';
 import { shuffle, esc, pick } from '../util.js';
 
@@ -246,7 +246,7 @@ export const okey = tables({
   scoreT(t) {
     return { ...t.score };
   },
-  viewT(t, v) {
+  viewT(t, v, ti = 0) {
     const me = v.me,
       cur = t.ps[t.ti],
       my = t.racks[me],
@@ -277,9 +277,14 @@ export const okey = tables({
     if (t.phase === 'over')
       h +=
         board(v, t.score, 'Puanlar') +
-        (t.ps.includes(me) || v.isHost
-          ? `<button class="btn big" ${A({ t: 'g', x: 'nexthand' })}>${t.hand >= t.hands_n ? 'Bitir' : 'Sonraki el ▶'}</button>`
-          : '');
+        hostBtn(
+          v,
+          t.hand >= t.hands_n ? 'Bitir' : 'Sonraki el',
+          { t: 'g', x: 'nexthand' },
+          'big',
+          t.ps.includes(me) || v.isHost,
+          ti,
+        );
     return h;
   },
   mount(root, v, send) {

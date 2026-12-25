@@ -20,8 +20,14 @@ export const waiting = (v, ps, done) =>
       .map(p => v.av(p) + ' ' + esc(v.name(p)))
       .join(', ') || '—'
   }</div>`;
-export const hostBtn = (v, label, a, cls = '') =>
-  v.isHost ? `<button class="btn ${cls}" ${A(a)}>${label}</button>` : '';
+/** Ara ekranı ilerleten düğme. Kendiliğinden ilerleyecekse kalan süre düğmenin içinde akar. */
+export function hostBtn(v, label, a, cls = '', yetkili = v.isHost, masa = 0) {
+  const s = v.S?.ileri?.['m' + masa];
+  const sure = s && s.x === a.x ? `--sure:${s.ms}ms;--gec:${Math.min(0, s.at - v.now)}ms` : '';
+  if (yetkili)
+    return `<button class="btn ${cls} ${sure ? 'akan' : ''}" style="${sure}" ${A(a)}><span>${label}</span></button>`;
+  return sure ? `<div class="akan-bilgi" style="${sure}"><span>Birazdan devam ediyor</span></div>` : '';
+}
 export const title = (G, sub = '') =>
   `<div class="gbar" style="--gc:${META[G.id]?.c || '#555'}"><span class="gico">${gicon(G.id, G.icon)}</span><div class="gname"><b>${G.name}</b>${sub ? `<small>${sub}</small>` : ''}</div><button class="gq" data-ui="grules" data-g="${G.id}" aria-label="Nasıl oynanır">?</button></div>`;
 export const isPlayer = (g, v) => g.ps?.includes(v.me);

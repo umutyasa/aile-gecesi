@@ -136,7 +136,7 @@ export const ish = {
       if (g.phase === 'score')
         h +=
           board(v, g.score, 'Toplam') +
-          hostBtn(v, g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki tur ▶', { t: 'g', x: 'next' }, 'big');
+          hostBtn(v, g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki tur', { t: 'g', x: 'next' }, 'big');
     }
     return h;
   },

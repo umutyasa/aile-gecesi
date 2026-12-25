@@ -416,6 +416,31 @@ export const AUTO = {
   },
   patates: { waiting: g => (g.phase === 'play' ? [g.holder] : []), auto: () => ({ x: 'pass' }) },
 };
+/** Sonuç gösterilen ara ekranlar: [aşama, hamle, süre sn]. Ev sahibi başında olmasa da oyun kendiliğinden ilerler. */
+const ILERI = {
+  ish: [
+    ['vote', 'score', 45],
+    ['score', 'next', 12],
+  ],
+  avi: [['vote', 'score', 30]],
+  casus: [['done', 'next', 12]],
+  kim: [['reveal', 'next', 9]],
+  blof: [['reveal', 'next', 10]],
+  emoji: [['rev', 'next', 7]],
+  sayi: [['rev', 'next', 9]],
+  refleks: [['rev', 'next', 6]],
+  patates: [['boom', 'next', 7]],
+  adam: [['res', 'next', 8]],
+  tabu: [['over', 'next', 12]],
+  sinema: [['over', 'next', 12]],
+  vampir: [
+    ['dusk', 'tonight', 9],
+    ['over', 'fin', 12],
+  ],
+  sonkart: [['over', 'next', 12]],
+  otuzbir: [['rev', 'next', 10]],
+  okey: [['over', 'nexthand', 12]],
+};
 function narr(g) {
   const t = g.k % 2;
   return g.teams[t][g.ni[t] % g.teams[t].length];
@@ -423,6 +448,12 @@ function narr(g) {
 
 // Oyun tanımlarına otomatik hamle yeteneklerini ekler.
 export function attachAuto(GAMES) {
+  for (const [id, L] of Object.entries(ILERI))
+    GAMES[id].ileri = g =>
+      (g.tabs || [g]).flatMap((t, i) => {
+        const [, x, sn] = L.find(l => l[0] === t.phase) || [];
+        return x && !t.done ? [{ k: 'm' + i, x, sn, p: g.tabs ? t.ps[0] : null }] : [];
+      });
   for (const [id, A] of Object.entries(AUTO)) {
     const G = GAMES[id];
     if (!G) continue;

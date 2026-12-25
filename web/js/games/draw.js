@@ -134,7 +134,7 @@ export const ciz = {
           : `<div>${v.av(f.p)} ${esc(f.t)}</div>`,
       )
       .join('')}</div>`;
-    if (g.phase === 'rev') h += board(v, g.score) + hostBtn(v, 'Sonraki ▶', { t: 'g', x: 'next' });
+    if (g.phase === 'rev') h += board(v, g.score) + hostBtn(v, 'Sonraki', { t: 'g', x: 'next' });
     return h;
   },
   /** kanal: çizgiler oyun durumuna girmez, çizenin telefonundan doğrudan herkese akar (bkz. oda.js cizim) */

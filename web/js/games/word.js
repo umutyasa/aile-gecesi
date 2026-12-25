@@ -120,7 +120,7 @@ export const adam = {
       h +=
         `<div class="center big">${g.res === 'win' ? '🎉 Bulundu!' : '☠️ Adam asıldı!'}</div>` +
         board(v, g.score) +
-        hostBtn(v, 'Sonraki ▶', { t: 'g', x: 'next' }, 'big');
+        hostBtn(v, 'Sonraki', { t: 'g', x: 'next' }, 'big');
     return h;
   },
 };
@@ -554,7 +554,7 @@ function teamGame(cfg) {
           h += `<button class="btn big danger" ${A({ t: 'g', x: 'bad' })}>🚨 TABU! Yasaklı kelime söyledi</button>`;
       } else {
         h += `<div class="card"><b>Süre bitti!</b><br>${g.log.map(([k, w]) => `${k === 'ok' ? '✅' : k === 'bad' ? '❌' : '⏭'} ${esc(w)}`).join(' · ') || '—'}</div>`;
-        h += me === n || v.isHost ? `<button class="btn big" ${A({ t: 'g', x: 'next' })}>Sonraki takım ▶</button>` : '';
+        h += hostBtn(v, 'Sonraki takım', { t: 'g', x: 'next' }, 'big', me === n || v.isHost);
       }
       return h;
     },
