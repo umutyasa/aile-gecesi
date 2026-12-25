@@ -12,17 +12,49 @@
     <title>Aile Gecesi · Sunucu kurulumu</title>
     <meta name="description" content="Aile Gecesi sunucu ayarlarının kurulum ve denetim sayfası." />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="css/temel.css" />
+    <link rel="stylesheet" href="css/kabuk.css" />
     <style>
-      ol.kur{list-style:none;padding:0;margin:0;display:grid;gap:12px}
-      ol.kur .card{margin:0}
-      ol.kur h2{margin:0 0 6px;font-size:1.15rem}
-      ol.kur p{margin:0 0 10px}
-      .kur-dg{display:flex;flex-wrap:wrap;gap:8px}
-      .kur-dg .btn{text-decoration:none}
-      .kur-ds{display:grid;gap:8px;margin-top:12px}
-      .kur-ds div{display:flex;gap:10px;align-items:baseline}
-      .kur-ds b{flex:none;width:1.4em;text-align:center}
+      ol.kur {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 12px;
+      }
+      ol.kur .card {
+        margin: 0;
+      }
+      ol.kur h2 {
+        margin: 0 0 6px;
+        font-size: 1.15rem;
+      }
+      ol.kur p {
+        margin: 0 0 10px;
+      }
+      .kur-dg {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .kur-dg .btn {
+        text-decoration: none;
+      }
+      .kur-ds {
+        display: grid;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .kur-ds div {
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+      }
+      .kur-ds b {
+        flex: none;
+        width: 1.4em;
+        text-align: center;
+      }
     </style>
   </head>
   <body>
@@ -31,13 +63,35 @@
       <ol class="kur">
         <li class="card">
           <h2>1. Anonim girişi aç</h2>
-          <p class="muted">Açılan sayfada <b>Anonymous</b> (Anonim) satırına dokun, <b>Enable</b> (Etkinleştir) düğmesini aç, <b>Save</b> (Kaydet) de. Sayfada <b>Get started</b> (Başlayın) yazıyorsa önce ona bas.</p>
-          <div class="kur-dg"><a class="btn" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/aile-gecesi/authentication/providers">Giriş ayarlarını aç</a></div>
+          <p class="muted">
+            Açılan sayfada <b>Anonymous</b> (Anonim) satırına dokun, <b>Enable</b> (Etkinleştir) düğmesini aç,
+            <b>Save</b> (Kaydet) de. Sayfada <b>Get started</b> (Başlayın) yazıyorsa önce ona bas.
+          </p>
+          <div class="kur-dg">
+            <a
+              class="btn"
+              target="_blank"
+              rel="noopener"
+              href="https://console.firebase.google.com/project/aile-gecesi/authentication/providers"
+              >Giriş ayarlarını aç</a
+            >
+          </div>
         </li>
         <li class="card">
           <h2>2. Kuralları yapıştır</h2>
-          <p class="muted">Kopyala, sonra kurallar sayfasındaki yazının tamamını silip yapıştır ve <b>Publish</b> (Yayınla) de.</p>
-          <div class="kur-dg"><button class="btn" id="kopyala">Kuralları kopyala</button><a class="btn ghost" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/aile-gecesi/database/aile-gecesi-default-rtdb/rules">Kurallar sayfasını aç</a></div>
+          <p class="muted">
+            Kopyala, sonra kurallar sayfasındaki yazının tamamını silip yapıştır ve <b>Publish</b> (Yayınla) de.
+          </p>
+          <div class="kur-dg">
+            <button class="btn" id="kopyala">Kuralları kopyala</button
+            ><a
+              class="btn ghost"
+              target="_blank"
+              rel="noopener"
+              href="https://console.firebase.google.com/project/aile-gecesi/database/aile-gecesi-default-rtdb/rules"
+              >Kurallar sayfasını aç</a
+            >
+          </div>
         </li>
         <li class="card">
           <h2>3. Denetle</h2>

@@ -1,0 +1,76 @@
+/* Hareketin ortak dili. Uçuş ve kayma hareket.js'te; burada yalnız belirme, basma ve parti efektleri var. */
+#ucus {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+#ucus > * {
+  animation: none;
+  pointer-events: none;
+}
+.ucuyor {
+  visibility: hidden !important;
+}
+/* dokunulan kart ya da taş, cevap gelene kadar kalkık bekler */
+.kart.gidiyor,
+.pc-card.gidiyor,
+.uno.gidiyor,
+.tile.gidiyor {
+  transform: translateY(-16px) scale(1.06);
+  filter: brightness(1.05);
+}
+.cell.gidiyor,
+.pill.gidiyor {
+  filter: brightness(1.35);
+}
+.fx-conf {
+  position: absolute;
+  top: -20px;
+  width: 9px;
+  height: 15px;
+  border-radius: 2px;
+  animation: dusus linear both;
+}
+.fx-emoji {
+  position: absolute;
+  top: -40px;
+  font-size: 30px;
+  font-style: normal;
+  animation: dusus linear both;
+}
+@keyframes dusus {
+  to {
+    transform: translate(var(--sx, 30px), 110vh) rotate(720deg);
+  }
+}
+.fx-react {
+  position: absolute;
+  bottom: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 54px;
+  line-height: 1;
+  animation: tepki 2.8s ease-out both;
+}
+.fx-react small {
+  font-size: 22px;
+}
+@keyframes tepki {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  12% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(1);
+  }
+  100% {
+    transform: translate(14px, -52vh) rotate(10deg);
+    opacity: 0;
+  }
+}

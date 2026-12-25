@@ -356,6 +356,10 @@ export function setMood(m) {
 }
 
 const vibOk = () => localStorage.getItem('vib') !== 'false';
+export const titresim = vibOk;
+export const titresimAyar = v => localStorage.setItem('vib', !!v);
+/** Düğmeye basınca hissedilen çok kısa tık */
+export const tik = () => vibOk() && navigator.vibrate?.(8);
 export function haptic(p) {
   if (vibOk()) navigator.vibrate?.(p);
 }

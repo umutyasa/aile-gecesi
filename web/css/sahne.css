@@ -1,0 +1,150 @@
+/* Her oyunun kendi ışığı: --z1 üstteki ışık, --z2 zemin, --z3 kenar karanlığı. */
+[data-game='vampir'] {
+  --z1: #46276b;
+  --z2: #180d30;
+  --z3: #08040f;
+}
+[data-game='casus'] {
+  --z1: #6b5842;
+  --z2: #262120;
+  --z3: #110f0e;
+}
+[data-game='bilgi'] {
+  --z1: #3f6cf5;
+  --z2: #14296e;
+  --z3: #080f35;
+}
+[data-game='tombala'] {
+  --z1: #a8283f;
+  --z2: #5c0f1c;
+  --z3: #2b0610;
+}
+[data-game='ciz'] {
+  --z1: #8a6550;
+  --z2: #3f312b;
+  --z3: #1d1613;
+}
+[data-game='emlak'] {
+  --z1: #1f8068;
+  --z2: #0e4a3d;
+  --z3: #06231d;
+}
+[data-game='kizma'] {
+  --z1: #4c80cf;
+  --z2: #234a86;
+  --z3: #10264a;
+}
+[data-game='dama'] {
+  --z1: #8f5f38;
+  --z2: #4d2c15;
+  --z3: #221106;
+}
+[data-game='xox'] {
+  --z1: #3271ad;
+  --z2: #183c61;
+  --z3: #0a1c30;
+}
+[data-game='dort'] {
+  --z1: #3566e0;
+  --z2: #14327f;
+  --z3: #08173f;
+}
+[data-game='amiral'] {
+  --z1: #2c89c9;
+  --z2: #0e486b;
+  --z3: #052033;
+}
+[data-game='refleks'] {
+  --z1: #44444e;
+  --z2: #1b1b20;
+  --z3: #08080a;
+}
+[data-game='patates'] {
+  --z1: #cf5417;
+  --z2: #5c2105;
+  --z3: #240b00;
+}
+[data-game='blof'] {
+  --z1: #9b38c7;
+  --z2: #451460;
+  --z3: #1e0730;
+}
+[data-game='kim'] {
+  --z1: #c9741f;
+  --z2: #66330f;
+  --z3: #2b1405;
+}
+[data-game='emoji'] {
+  --z1: #b98a14;
+  --z2: #5c4007;
+  --z3: #261a00;
+}
+[data-game='tabu'],
+[data-game='sinema'] {
+  --z1: #873ab2;
+  --z2: #35154a;
+  --z3: #150720;
+}
+[data-game='zincir'],
+[data-game='adam'],
+[data-game='avi'] {
+  --z1: #43896a;
+  --z2: #1d4736;
+  --z3: #0b2018;
+}
+[data-game='tkm'],
+[data-game='hafiza'] {
+  --z1: #7647d1;
+  --z2: #351f63;
+  --z3: #160a2e;
+}
+[data-game='sayi'] {
+  --z1: #249a80;
+  --z2: #0f5548;
+  --z3: #062a23;
+}
+/* gökyüzü, ay */
+body[data-game='vampir']::before {
+  background:
+    radial-gradient(circle at 84% 9%, #f7f3cf 0 24px, #f7f3cf26 25px, transparent 84px),
+    radial-gradient(130% 80% at 50% 0, var(--z1), var(--z2) 55%, var(--z3) 100%);
+}
+/* deniz */
+body[data-game='amiral']::before {
+  background:
+    repeating-linear-gradient(172deg, #ffffff0a 0 5px, transparent 5px 28px),
+    radial-gradient(130% 75% at 50% 0, var(--z1), var(--z2) 58%, var(--z3) 100%);
+}
+/* kareli defter */
+body[data-game='xox']::before {
+  background:
+    linear-gradient(#ffffff0d 1px, transparent 1px) 0 0/28px 28px,
+    linear-gradient(90deg, #ffffff0d 1px, transparent 1px) 0 0/28px 28px,
+    radial-gradient(130% 75% at 50% 0, var(--z1), var(--z2) 58%, var(--z3) 100%);
+}
+/* İsim Şehir Hayvan: çizgili okul defteri, açık tema */
+body[data-game='ish'] {
+  --z1: #fffdf6;
+  --z2: #f6f0df;
+  --z3: #ebe2ca;
+  --tx: #22365f;
+  --mu: #5d5744;
+  --yuz: #ffffffb0;
+  --yuz-2: #22365f14;
+  --cizgi: #22365f26;
+  --ok: #14713f;
+  --bad: #b3261e;
+}
+body[data-game='ish']::before {
+  background:
+    linear-gradient(90deg, transparent 34px, #e58f8f 34px 35.5px, transparent 35.5px),
+    repeating-linear-gradient(transparent 0 33px, #b9cdec 33px 34px), var(--z2);
+}
+body[data-game='ish'] .btn.ghost {
+  box-shadow:
+    inset 0 0 0 1.5px #22365f40,
+    0 4px 0 #22365f1f;
+}
+body[data-game='ish'] .warn {
+  color: #8a4b00;
+}

@@ -5,7 +5,7 @@
 // yalnız ev sahibince okunur; sahip koparsa sıradaki oyuncu oradan devralır.
 import { db } from './db.js';
 import { APP_VERSION, ORTAM, SEKME } from './config.js';
-import { newRoom, apply, tick, DEFAULT_CARDS } from './engine.js';
+import { newRoom, apply, tick, ayrildi, bagli, activeIds, DEFAULT_CARDS } from './engine.js';
 import { GAMES } from './games/index.js';
 import { gorunum } from './games/gizle.js';
 import { app, me, meKaydet, LS, SV, toast, render } from './durum.js';
@@ -199,6 +199,7 @@ function ac(code, role) {
     fxSon: [],
     fxGor: null,
     tepki: null,
+    ongoru: [],
     istekler: {},
     basla: Date.now(),
   };
@@ -269,7 +270,11 @@ function metaGeldi(m) {
 }
 /** Bende eski sürüm varsa sayfa yenilenir; sahibinde eskiyse ona haber verilir. */
 function surumBak(v) {
-  if (verLess(APP_VERSION, v)) return yenile(v);
+  if (verLess(APP_VERSION, v)) {
+    // oyunun ortasında sayfa yenilenmez; oyun bitince geçilir (ana sürüm farklıysa beklenmez)
+    if (O.uyeyim && app.S?.phase === 'game' && parseInt(v) === parseInt(APP_VERSION)) return void (O.sonraYenile = v);
+    return yenile(v);
+  }
   if (O.uyeyim && !app.isHost && verLess(v, APP_VERSION) && !O.haber) {
     O.haber = 1;
     db.set(yol('yukselt'), APP_VERSION).catch(() => {});
@@ -331,6 +336,15 @@ async function cevapYok() {
   render();
 }
 export const beklemeYazi = () => O?.beklemeYazi;
+/** Üstteki bağlantı şeridi: sorun yoksa boş */
+export const baglantiYazi = () =>
+  !O
+    ? ''
+    : !app.online
+      ? 'Bağlantı koptu, yeniden bağlanılıyor'
+      : !app.isHost && O.kopuk && Date.now() - O.kopuk > 2500
+        ? 'Oda sahibi bağlı değil, yönetim devrediliyor'
+        : '';
 
 /* ───────── herkesin dinlediği kanallar ───────── */
 function ortakDinle() {
@@ -362,7 +376,8 @@ function tamGeldi(raw) {
   else render();
 }
 function durumKoy(S) {
-  app.S = S;
+  if (O.sonraYenile && S.phase !== 'game') yenile(O.sonraYenile);
+  app.S = ongor(S);
   if (S.sf !== undefined) app.skew = db.fark() - S.sf;
   for (const [p, x] of Object.entries(S.players)) O.adlar[p] = { name: x.name, av: x.av };
   cizgiBak(S);
@@ -387,7 +402,7 @@ function varGeldi(v) {
 }
 /** Bağlı olmayan oyuncular işaretlenir; yerlerine kısa süre sonra otomatik oynanır */
 function kopukIsaretle() {
-  for (const [p, x] of Object.entries(app.T.players)) if (!x.bot) x.off = p !== me.pid && !app.presence[p];
+  for (const p of Object.keys(app.T.players)) bagli(app.T, p, p === me.pid || !!app.presence[p]);
 }
 function ekranGeldi(v) {
   const once = O.ekranlar;
@@ -530,7 +545,10 @@ function yokla() {
   if (!O?.uyeyim || !S || !ev || app.isHost || O.role !== 'player' || !app.online || O.devraliyor) return;
   const sessiz = sunucuSaati() - O.meta.son > SESSIZ;
   if (O.varlar[ev.u] && !sessiz) return (O.kopuk = 0);
-  O.kopuk ||= Date.now();
+  if (!O.kopuk) {
+    O.kopuk = Date.now();
+    setTimeout(render, 2600);
+  }
   if (!sessiz && Date.now() - O.kopuk < KOPUK) return;
   const eski = pidOf(ev.u);
   const aday = S.order.find(p => p !== eski && app.presence[p] && !S.players[p].bot);
@@ -544,7 +562,7 @@ async function devral() {
     await db.set(yol('meta/ev'), { u: me.uid, n });
     if (O !== o) return true;
     await evSahibiOl(null, n);
-    toast('Ev sahibi ayrıldı, yönetim sende 👑', 3500);
+    toast('Oda sahibi ayrıldı, yönetim sende 👑', 3500);
     return true;
   } catch (e) {
     if (!izinYok(e)) kaydet(e, 'devralma');
@@ -611,7 +629,7 @@ async function evSahibiOl(S0, n) {
 }
 const extra = () => ({ cards: DEFAULT_CARDS });
 
-/** Kendisi ayrılan oyuncu: lobideyse listeden düşer, oyundaysa yerine otomatik oynanır */
+/** Kendisi ayrılan oyuncu: lobideyse listeden düşer, oyundaysa yerine bilgisayar geçer */
 function uyelerGeldi(v) {
   if (!app.isHost) return;
   v ||= {};
@@ -619,14 +637,8 @@ function uyelerGeldi(v) {
     if (v[u] || O.ek['uye/' + u]) continue;
     delete O.uye[u];
     delete O.son[u];
-    const p = pidOf(u),
-      T = app.T;
-    if (x.r !== 'o' || !T.players[p] || u === me.uid) continue;
-    T.players[p].off = true;
-    if (T.phase === 'lobby' || T.phase === 'result') {
-      delete T.players[p];
-      T.order = T.order.filter(q => q !== p);
-    }
+    if (x.r !== 'o' || u === me.uid) continue;
+    ayrildi(app.T, pidOf(u));
     yayinla();
   }
 }
@@ -649,12 +661,13 @@ function istekGeldi(h) {
     yayinla();
   }
 }
+const OYUNCU_ISLERI = ['g', 'join', 'spec', 'cik', 'don', 'oy'];
 function gelenGeldi(k, m) {
   if (!app.isHost) return;
   db.remove(yol('gelen/' + k)).catch(() => {});
   if (O.uye[m?.u]?.r !== 'o') return;
   const a = hamle(m.a);
-  if (a && ['g', 'join', 'spec'].includes(a.t)) uygula(pidOf(m.u), a);
+  if (a && OYUNCU_ISLERI.includes(a.t)) uygula(pidOf(m.u), a);
 }
 function devGeldi(k, m) {
   if (!app.isHost) return;
@@ -708,7 +721,7 @@ function gonder(o) {
   if (Math.abs(fark - (T.sf ?? 1e9)) > 80) T.sf = fark;
   // oyundan çıkarılan oyuncunun erişimi de kapanır
   for (const [u, x] of Object.entries(o.uye))
-    if (x.r === 'o' && !T.players[pidOf(u)]) {
+    if (x.r === 'o' && (!T.players[pidOf(u)] || T.players[pidOf(u)].gitti)) {
       delete o.uye[u];
       delete o.son[u];
       Object.assign(ek, {
@@ -787,10 +800,50 @@ export function send(a) {
   if (!O) return;
   if (app.isHost) return uygula(me.pid, a);
   if (O.role !== 'player' || !O.uyeyim) return;
+  if (a.t === 'g') {
+    a = { ...a, n: ++hamleNo };
+    if (GAMES[app.S?.gameId]?.ongor?.(app.S.g, a)) {
+      O.ongoru.push({ a, at: Date.now() });
+      app.S = ongor(app.S);
+      render();
+    }
+  }
+  const o = O;
   db.push(yol('gelen'), { u: me.uid, a: JSON.stringify(a), t: db.TS }).catch(e => {
+    o.ongoru = o.ongoru.filter(x => x.a !== a);
     kaydet(e, 'gönderme');
     toast('Hamlen gönderilemedi, tekrar dene');
   });
+}
+let hamleNo = Math.floor(Date.now() / 1000) % 1e6; // sayfa yenilense de artar
+/** Sonucu belli olan hamle, ev sahibinin cevabı beklenmeden bu ekranda uygulanır; cevap gelince gerçeği geçer */
+function ongor(S) {
+  if (!O || app.isHost || !O.ongoru.length) return S;
+  const simdi = Date.now();
+  O.ongoru = O.ongoru.filter(x => x.a.n > (S.hn || 0) && simdi - x.at < 3000);
+  const G = GAMES[S.gameId];
+  for (const { a } of O.ongoru) {
+    if (S.phase !== 'game' || !G?.ongor?.(S.g, a) || a.n <= (S.ongN || 0)) continue;
+    const K = structuredClone(S);
+    try {
+      const bos = () => {};
+      G.act(K.g, me.pid, a, {
+        S: K,
+        now: simdi,
+        name: p => K.players[p]?.name || '?',
+        ids: () => activeIds(K, G),
+        fx: bos,
+        say: bos,
+        end: bos,
+        mola: bos,
+      });
+      K.ongN = a.n;
+      S = K;
+    } catch (e) {
+      kaydet(e, 'öngörü ' + S.gameId);
+    }
+  }
+  return S;
 }
 /** Geliştirici girişi oda açıkken yapıldıysa oyunun tamamı da dinlenir (kural yalnız ona izin verir) */
 export function devDinle() {
@@ -878,10 +931,8 @@ export function ayril({ kal = false, odaYok = false, uyeDegil = false } = {}) {
       const T = app.T;
       const sira = T.order.find(p => p !== me.pid && app.presence[p] && !T.players[p].bot && uidOf(p));
       if (sira) {
-        if (!kal && T.phase !== 'game') {
-          delete T.players[me.pid];
-          T.order = T.order.filter(p => p !== me.pid);
-        } else T.players[me.pid].off = true;
+        if (kal) bagli(T, me.pid, false);
+        else ayrildi(T, me.pid);
         devret(sira, ek);
       } else if (!kal) sessiz(db.remove(odaYolu(o.code)));
       else sessiz(db.update(odaYolu(o.code), { ...o.ek, 'meta/son': db.TS, ...ek }));

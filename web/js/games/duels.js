@@ -17,6 +17,7 @@ const L3 = [
 ];
 export const xox = duel({
   id: 'xox',
+  ongor: (g, a) => a.x === 'mv',
   bot: (m, me, lvl) => BOT.xox(m, me, lvl),
   name: 'XOX',
   icon: '❌',
@@ -45,6 +46,7 @@ export const xox = duel({
 /* ───────── DÖRT TAŞ ───────── */
 export const dort = duel({
   id: 'dort',
+  ongor: (g, a) => a.x === 'mv',
   bot: (m, me, lvl) => BOT.dort(m, me, lvl),
   name: 'Dört Taş',
   icon: '🔴',
@@ -418,6 +420,7 @@ function legal(b, s, only = null) {
 }
 export const dama = duel({
   id: 'dama',
+  ongor: (g, a) => a.x === 'mv',
   bot: (m, me, lvl) => BOT.dama(m, me, lvl),
   name: 'Dama',
   icon: '⚫',

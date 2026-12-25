@@ -28,8 +28,12 @@ export function hostBtn(v, label, a, cls = '', yetkili = v.isHost, masa = 0) {
     return `<button class="btn ${cls} ${sure ? 'akan' : ''}" style="${sure}" ${A(a)}><span>${label}</span></button>`;
   return sure ? `<div class="akan-bilgi" style="${sure}"><span>Birazdan devam ediyor</span></div>` : '';
 }
-export const title = (G, sub = '') =>
-  `<div class="gbar" style="--gc:${META[G.id]?.c || '#555'}"><span class="gico">${gicon(G.id, G.icon)}</span><div class="gname"><b>${G.name}</b>${sub ? `<small>${sub}</small>` : ''}</div><button class="gq" data-ui="grules" data-g="${G.id}" aria-label="Nasıl oynanır">?</button></div>`;
+/** Oyunun adı ve turu üst çubukta gösterilir; ekranı çizen buraya yazar, üst çubuk okur */
+export const baslik = { alt: '' };
+export const title = (G, alt = '') => {
+  baslik.alt = alt;
+  return '';
+};
 export const isPlayer = (g, v) => g.ps?.includes(v.me);
 
 // 2 kişilik oyunlar için turnuva sarmalayıcı

@@ -117,6 +117,7 @@ export function legalK(t, seat, d) {
 
 export const kizma = tables({
   id: 'kizma',
+  ongor: (g, a) => a.x === 'mv',
   name: 'Kızma Birader',
   icon: '🎲',
   cat: 'masa',

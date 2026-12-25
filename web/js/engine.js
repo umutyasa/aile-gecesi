@@ -329,7 +329,8 @@ export function apply(S, pid, a, extra = {}) {
     case 'addbot': {
       if (!isHost || activeIds(S).length >= 8) return;
       const n = Object.values(S.players).filter(p => p.bot).length;
-      const pid2 = 'bot' + Date.now().toString(36);
+      let pid2 = 'bot' + Date.now().toString(36);
+      while (S.players[pid2]) pid2 += 'x';
       const used = Object.values(S.players).map(p => p.color);
       S.players[pid2] = {
         name: BOT_NAMES[n % BOT_NAMES.length],
