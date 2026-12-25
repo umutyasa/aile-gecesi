@@ -1,4 +1,5 @@
-import { A, timer, chip, board, hostBtn, title } from './common.js';
+import { A, title } from './common.js';
+import { olay } from './kart.js';
 import { esc, pick, shuffle, range } from '../util.js';
 
 function card() {
@@ -30,7 +31,7 @@ export const tombala = {
   max: 8,
   badge: 'Tombala Kralı',
   desc: 'Kartın telefonuna gelir, sayıları uygulama çeker. Çinko ve tombala otomatik.',
-  options: [{ k: 'speed', l: 'Çekiliş', v: ['Elle', 5, 8, 12], d: 8 }],
+  options: [{ k: 'speed', l: 'Çekiliş', v: ['Elle', 4, 6, 9], d: 6 }],
   init(ctx, o) {
     const ps = ctx.ids();
     const g = {
@@ -40,7 +41,7 @@ export const tombala = {
       drawn: [],
       wins: { c1: [], c2: [], t: [] },
       phase: 'play',
-      speed: o.speed ?? 8,
+      speed: o.speed ?? 6,
       last: null,
       bonus: {},
       score: Object.fromEntries(ps.map(p => [p, 0])),
@@ -79,16 +80,11 @@ export const tombala = {
         g.doneAt = Date.now();
       }
     }
+    g.at = Date.now();
     if (typeof g.speed === 'number') g.nextAt = Date.now() + g.speed * 1000;
   },
   act(g, p, a, ctx) {
     if (a.x === 'draw' && p === ctx.S.host && g.speed === 'Elle') return this.draw(g, ctx);
-    if (a.x === 'mark') {
-      if (!g.cards[p]?.flat().includes(a.n) || a.n === null) return;
-      const m = ((g.mk ||= {})[p] ||= {});
-      m[a.n] ? delete m[a.n] : (m[a.n] = 1);
-      return;
-    }
     if (a.x === 'pause' && p === ctx.S.host) {
       g.paused = !g.paused;
       if (!g.paused && typeof g.speed === 'number') g.nextAt = Date.now() + 2000;
@@ -121,29 +117,61 @@ export const tombala = {
     ctx.end(g.score);
   },
   view(g, v) {
-    const me = v.me,
-      c = g.cards[me];
-    let h = title(tombala, `${g.drawn.length}/90`);
-    h += `<div class="ball pop" data-k="${g.last}">${g.last ?? '?'}</div>`;
-    h += `<div class="center small">${g.nextAt && g.phase === 'play' && !g.paused ? `Sonraki sayı: ${timer(g.nextAt)} sn` : g.paused ? '⏸ Durduruldu' : ''}</div>`;
-    h += `<div class="drawn">${g.drawn
-      .slice(-12)
-      .reverse()
-      .map((n, i) => `<span data-k="${n}" class="${i ? '' : 'new'}">${n}</span>`)
-      .join('')}</div>`;
-    const W = g.wins;
-    h += `<div class="wins small">🔔 1. Çinko: ${W.c1.map(p => v.av(p)).join('') || '—'} · 🔔🔔 2. Çinko: ${W.c2.map(p => v.av(p)).join('') || '—'} · 🎉 Tombala: ${W.t.map(p => v.av(p)).join('') || '—'}</div>`;
-    const showCard = (p, mine) => {
-      const cc = g.cards[p];
-      const has = n => g.drawn.includes(n) || (g.bonus[p] || []).includes(n);
-      return `<div class="tcardg ${mine ? '' : 'mini'}" style="--c:${v.col(p)}">${cc.map(r => r.map(n => (n === null ? '<i></i>' : `<b class="${has(n) ? 'hit' : ''} ${g.mk?.[p]?.[n] ? 'mk' : ''}" ${mine ? A({ t: 'g', x: 'mark', n }) : ''}>${n}</b>`)).join('')).join('')}</div>`;
+    const c = g.cards[v.me],
+      W = g.wins,
+      cikti = new Set(g.drawn);
+    const kart = (p, buyuk) => {
+      const var_ = n => cikti.has(n) || (g.bonus[p] || []).includes(n);
+      return `<div class="tk ${buyuk ? 'buyuk' : ''}" style="--c:${v.col(p)}">${g.cards[p]
+        .map(
+          r =>
+            `<div class="tk-s ${rowDone(r, var_) ? 'cinko' : ''}">${r
+              .map(n =>
+                n === null
+                  ? '<i></i>'
+                  : `<b class="${var_(n) ? 'pul-var' : ''} ${n === g.last ? 'yeni' : ''}">${n}</b>`,
+              )
+              .join('')}</div>`,
+        )
+        .join('')}</div>`;
     };
-    if (c) h += showCard(me, true);
-    if (v.isScreen || !c)
-      h += `<div class="grid2">${g.ps.map(p => `<div>${chip(v, p)}${showCard(p, false)}</div>`).join('')}</div>`;
-    if (v.isHost)
-      h += `<div class="row">${g.speed === 'Elle' && g.phase === 'play' ? `<button class="btn big" ${A({ t: 'g', x: 'draw' })}>🎱 Sayı çek</button>` : ''}${typeof g.speed === 'number' && g.phase === 'play' ? `<button class="btn ghost" ${A({ t: 'g', x: 'pause' })}>${g.paused ? '▶ Devam' : '⏸ Durdur'}</button>` : ''}${g.phase === 'done' ? `<button class="btn" ${A({ t: 'g', x: 'end' })}>Sonuçlar</button>` : ''}</div>`;
-    h += board(v, g.score);
-    return h;
+    const hedef = [
+      ['c1', '1. çinko', 5],
+      ['c2', '2. çinko', 10],
+      ['t', 'Tombala', 20],
+    ];
+    const sirada = hedef.find(([k]) => !W[k].length);
+    // hedefe kaç sayı kaldığı: en dolu satırlardan sayılır
+    let kalan = '';
+    if (c && sirada && g.phase === 'play') {
+      const eksik = c
+        .map(r => r.filter(n => n !== null && !cikti.has(n) && !(g.bonus[v.me] || []).includes(n)).length)
+        .sort((a, b) => a - b);
+      const n = eksik.slice(0, { c1: 1, c2: 2, t: 3 }[sirada[0]]).reduce((a, b) => a + b, 0);
+      kalan = `${sirada[1]} için ${n} sayı kaldı`;
+    }
+    const sure = g.nextAt && g.phase === 'play' && !g.paused ? g.nextAt - (g.at || g.startAt || 0) : 0;
+    const top = `<div class="tb-ust"><div class="tb-top" data-k="${g.last}">${sure > 0 ? `<svg class="hlk" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" style="animation-duration:${sure}ms;animation-delay:${Math.min(0, (g.at || g.startAt || v.now) - v.now)}ms"/></svg>` : ''}<b class="t${Math.floor((g.last || 0) / 10) % 5}">${g.last ?? '?'}</b></div><div class="tb-son">${g.drawn
+      .slice(-7, -1)
+      .reverse()
+      .map(n => `<span data-k="${n}" data-u="tb${n}" class="t${Math.floor(n / 10) % 5}">${n}</span>`)
+      .join('')}</div></div>`;
+    const oduller = `<div class="tb-odul">${hedef.map(([k, ad, p]) => `<span class="${W[k].length ? 'alindi' : sirada?.[0] === k ? 'sirada' : ''}"><b>${W[k].map(q => v.av(q)).join('') || `${p} puan`}</b>${ad}</span>`).join('')}</div>`;
+    const pano = `<div class="tb-pano">${range(90)
+      .map(n => `<i class="${cikti.has(n + 1) ? 'var' : ''}">${n + 1}</i>`)
+      .join('')}</div>`;
+    const h = `${title(tombala, `${g.drawn.length} sayı çekildi`)}<div class="orta">${top}${oduller}${olay(g.phase === 'done' ? `Tombala: ${W.t.map(v.name).join(', ')}` : g.paused ? 'Çekiliş durdu' : kalan)}${
+      c
+        ? ''
+        : `${pano}<div class="tb-kartlar">${g.ps.map(p => `<div><b>${v.av(p)} ${esc(v.name(p))}</b>${kart(p)}</div>`).join('')}</div>`
+    }</div>`;
+    const dugme = !v.isHost
+      ? ''
+      : g.phase === 'done'
+        ? `<button class="btn big" ${A({ t: 'g', x: 'end' })}>Sonuçlar</button>`
+        : g.speed === 'Elle'
+          ? `<button class="btn big" ${A({ t: 'g', x: 'draw' })}>Sayı çek</button>`
+          : `<button class="btn ghost sm" ${A({ t: 'g', x: 'pause' })}>${g.paused ? 'Çekilişi sürdür' : 'Çekilişi durdur'}</button>`;
+    return h + (c || dugme ? `<div class="alt tb-alt">${c ? kart(v.me, true) : ''}${dugme}</div>` : '');
   },
 };

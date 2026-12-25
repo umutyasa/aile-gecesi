@@ -4,16 +4,16 @@
 //   data-topla="yer"     bu işaret yenilenince (data-k değişince) masadan kalkan parçalar oraya toplanır
 //   data-say="12"        sayı eski değerinden yenisine sayarak gider (data-once: ilk görünüşteki başlangıç)
 const AZ = 'azhareket';
-const sistem = matchMedia('(prefers-reduced-motion: reduce)');
+const sistem = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 export const azHareket = () => {
   const v = localStorage.getItem(AZ);
-  return v === null ? sistem.matches : v === '1';
+  return v === null ? !!sistem?.matches : v === '1';
 };
 export function azHareketAyar(v) {
   localStorage.setItem(AZ, v ? '1' : '0');
   document.documentElement.classList.toggle('az', v);
 }
-document.documentElement.classList.toggle('az', azHareket());
+if (sistem) document.documentElement.classList.toggle('az', azHareket()); // oyun kuralları tarayıcısız da çalışır
 
 const EGRI = 'cubic-bezier(.22,.8,.25,1)';
 let katman = null;
@@ -32,6 +32,8 @@ const yer = (root, ad) => {
   return k.w ? k : null;
 };
 
+/** Elle bırakıldığı için bir kez uçurulmayacak parçalar */
+export const atla = new Set();
 /** Çizimden önce: taşınabilir parçaların yeri */
 export function olc(root) {
   if (azHareket() || document.hidden) return null;
@@ -60,6 +62,7 @@ export function oynat(root, m) {
     const y = kutu(e);
     if (!y.w) continue;
     e._geldi = true;
+    if (atla.delete(u)) continue;
     if (eski) {
       const dx = eski.k.x - y.x,
         dy = eski.k.y - y.y;

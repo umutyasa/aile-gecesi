@@ -1,6 +1,4 @@
 import { esc, shuffle, pick } from '../util.js';
-import { META } from './meta.js';
-import { gicon } from '../icons.js';
 
 export const A = o => `data-a="${esc(JSON.stringify(o))}"`;
 export const F = o => `data-f="${esc(JSON.stringify(o))}"`;
@@ -9,9 +7,15 @@ export const chip = (v, p, extra = '') =>
   `<span class="chip" style="--c:${v.col(p)}">${v.av(p)} ${esc(v.name(p))}${extra}</span>`;
 export const chips = (v, ps, mark = () => '') =>
   `<div class="chips">${ps.map(p => chip(v, p, mark(p))).join('')}</div>`;
-export const board = (v, scores, title = 'Puanlar') => {
+/** Puan tablosu: ara ekranlarda ve sonuçta aynı görünür. art: { oyuncu: bu elde aldığı } */
+export const board = (v, scores, baslik = '', art = null) => {
   const r = Object.entries(scores || {}).sort((a, b) => b[1] - a[1]);
-  return `<div class="card sb"><h4>${title}</h4>${r.map(([p, s], i) => `<div class="sbr"><b>${i + 1}.</b> ${chip(v, p)}<span class="pts">${s}</span></div>`).join('')}</div>`;
+  return `<div class="card tablo">${baslik ? `<h4>${baslik}</h4>` : ''}${r
+    .map(
+      ([p, s], i) =>
+        `<div class="tsat ${p === v.me ? 'ben' : ''}" data-k="t${p}" data-u="t${p}"><span class="tsira s${i}">${i + 1}</span><span class="tav" style="--c:${v.col(p)}">${v.av(p)}</span><span class="tad">${esc(v.name(p))}</span><span class="tpuan">${art?.[p] ? `<i class="tart">${art[p] > 0 ? '+' : ''}${art[p]}</i>` : ''}<b data-say="${s}">${s}</b></span></div>`,
+    )
+    .join('')}</div>`;
 };
 export const waiting = (v, ps, done) =>
   `<div class="muted small">Bekleniyor: ${
@@ -28,6 +32,13 @@ export function hostBtn(v, label, a, cls = '', yetkili = v.isHost, masa = 0) {
     return `<button class="btn ${cls} ${sure ? 'akan' : ''}" style="${sure}" ${A(a)}><span>${label}</span></button>`;
   return sure ? `<div class="akan-bilgi" style="${sure}"><span>Birazdan devam ediyor</span></div>` : '';
 }
+/** Süresi belli bir ara ekranı ilerleten düğme (bas ms'de başladı, ms sonra kendiliğinden geçer) */
+export const akan = (v, label, a, bas, ms, yetkili) => {
+  const s = `--sure:${ms}ms;--gec:${Math.min(0, bas - v.now)}ms`;
+  return yetkili
+    ? `<button class="btn big akan" data-k="akan${bas}" style="${s}" ${A(a)}><span>${label}</span></button>`
+    : `<div class="akan-bilgi" data-k="akan${bas}" style="${s}"><span>Birazdan devam ediyor</span></div>`;
+};
 /** Oyunun adı ve turu üst çubukta gösterilir; ekranı çizen buraya yazar, üst çubuk okur */
 export const baslik = { alt: '' };
 export const title = (G, alt = '') => {
@@ -36,7 +47,8 @@ export const title = (G, alt = '') => {
 };
 export const isPlayer = (g, v) => g.ps?.includes(v.me);
 
-// 2 kişilik oyunlar için turnuva sarmalayıcı
+// 2 kişilik oyunlar için turnuva sarmalayıcı. view2 → { tahta, olay, alt }
+const ARA = 6000;
 export function duel(def) {
   const M = {
     ...def,
@@ -72,29 +84,29 @@ export function duel(def) {
         def.tick2(g.m, ctx);
         if (g.m.win) onWin(g, ctx);
       }
-      if (g.m?.win && Date.now() - g.m.winAt > 7000) advance(def, g, ctx);
+      if (g.m?.win && Date.now() - g.m.winAt > ARA) advance(def, g, ctx);
     },
     forceEnd(g, ctx) {
       ctx.end(g.wins, { title: 'Turnuva yarıda bitti' });
     },
     view(g, v) {
-      const [a, b] = g.m.p;
-      const stage = g.bo3
-        ? `${v.name(a)} ${g.wins[a]} - ${g.wins[b]} ${v.name(b)} · 3'te 2`
+      const m = g.m,
+        kazan = m.win && m.win !== 'draw' ? m.win : null;
+      const asama = g.bo3
+        ? '2 maç alan kazanır'
         : g.pairs.length === 1 && !g.next.length
           ? 'Final'
-          : `Tur ${g.round} · Maç ${g.mi + 1}/${g.pairs.length}`;
-      let res = '';
-      if (g.m.win) {
-        res = `<div class="card center pop">${g.m.win === 'draw' ? '🤝 Berabere! Tekrar oynanacak.' : `🏆 ${chip(v, g.m.win)} kazandı!`}
-          ${g.m.coin ? '<div class="small muted">İki kez berabere bitti, yazı tura atıldı.</div>' : ''}
-          ${g.m.p.includes(v.me) || v.isHost ? `<button class="btn" ${A({ t: 'g', x: 'cont' })}>Devam</button>` : '<div class="small muted">Birazdan devam ediyor…</div>'}</div>`;
-      }
-      const spect =
-        !g.m.p.includes(v.me) && !v.isScreen
-          ? `<div class="muted small center">👀 İzleyicisin: ${chip(v, a)} vs ${chip(v, b)}</div>`
-          : '';
-      return `${title(M, stage)}${spect}${def.view2(g.m, v)}${res}${g.ps.length > 2 ? `<div class="card small"><b>Turnuva galibiyetleri:</b> ${g.ps.map(p => `${v.av(p)} ${g.wins[p]}`).join(' · ')}</div>` : ''}`;
+          : `Tur ${g.round}, maç ${g.mi + 1}/${g.pairs.length}`;
+      const r = def.view2(m, v);
+      const son = !m.win
+        ? ''
+        : m.win === 'draw'
+          ? 'Berabere, bir daha!'
+          : `${kazan === v.me ? 'Kazandın!' : `${esc(v.name(kazan))} kazandı`}${m.coin ? '<small>İki kez berabere bitti, yazı tura atıldı</small>' : ''}`;
+      const alt = m.win
+        ? akan(v, 'Devam', { t: 'g', x: 'cont' }, m.winAt, ARA, m.p.includes(v.me) || v.isHost)
+        : r.alt || '';
+      return `${title(M, asama)}<div class="orta duello">${r.tahta}${son ? `<p class="olay mac-son ${kazan === v.me ? 'ben' : ''}" role="status">${son}</p>` : `<p class="olay" role="status">${r.olay || ''}</p>`}</div>${alt ? `<div class="alt">${alt}</div>` : ''}`;
     },
   };
   return M;

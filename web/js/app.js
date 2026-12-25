@@ -578,7 +578,7 @@ function bind() {
     if (d.flip !== undefined) {
       const k = kartKey(t);
       acikKart.has(k) ? acikKart.delete(k) : acikKart.add(k);
-      play('flip');
+      play('cevir');
       return render();
     }
     if (d.a) {
@@ -745,6 +745,8 @@ function ekranAc(kod) {
 /* ───────── başlat ───────── */
 if (!me.name && !EKRAN) app.ui.onb = true;
 addEventListener('pointerdown', () => musicOn() && music(true), { once: true });
+document.addEventListener('yeniden-ciz', render);
+document.addEventListener('ses', e => play(e.detail));
 bind();
 render();
 giris().catch(e => kaydet(e, 'giriş')); // kimlik önden alınır; oda kurarken beklenmez

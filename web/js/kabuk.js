@@ -34,7 +34,9 @@ export function ust(S) {
               v.muted ? 'Mikrofonu aç' : 'Mikrofonu kapat',
               v.muted ? 'sus' : 'canli',
             )
-          : ib('voice', 'headset', 'Sesli sohbete katıl')) +
+          : G // oyunda yer dar: sesli sohbet menüde
+            ? ''
+            : ib('voice', 'headset', 'Sesli sohbete katıl')) +
         ib('react', 'smile', 'Tepki gönder', app.ui.react ? 'acik' : '') +
         ib(
           'chat',

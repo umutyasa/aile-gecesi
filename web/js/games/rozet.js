@@ -5,20 +5,24 @@ const masa = f => (g, p) => {
   return t && f(t, p);
 };
 const kart = h => ['kart', h?.length ?? 0];
+// düellolar: maçtakinin taşı ve sayısı, diğerlerinin galibiyeti
 const mac = f => (g, p) => {
   const i = g.m?.p.indexOf(p) ?? -1;
-  return i >= 0 && f ? f(g.m, i) : ['puan', g.wins[p] || 0];
+  return i >= 0 ? f(g.m, i, g.wins[p] || 0) : ['puan', g.wins[p] || 0];
 };
 const ROZET = {
-  hafiza: mac((m, i) => ['puan', m.sc[i]]),
-  tkm: mac((m, i) => ['puan', m.w[i]]),
-  dama: mac((m, i) => ['tas', m.b.filter(x => x && (x - 1) % 2 === i).length]),
+  xox: mac((m, i, w) => [i ? 'o' : 'x', w]),
+  dort: mac((m, i, w) => [i ? 'sari' : 'kirmizi', w]),
+  hafiza: mac((m, i) => ['es', m.sc[i]]),
+  tkm: mac((m, i, w) => ['puan', w]),
+  amiral: mac((m, i, w) => ['puan', w]),
+  dama: mac((m, i) => [i ? 'siyah' : 'beyaz', m.b.filter(x => x && (x - 1) % 2 === i).length]),
   zincir: (g, p) => ['can', g.lives[p]],
   vampir: (g, p) => (g.alive[p] ? null : ['yok', 'elendi']),
   tabu: (g, p) => ['takim', g.teams[0].includes(p) ? 'Mavi' : 'Kırmızı', g.teams[0].includes(p) ? 0 : 1],
   kizma: masa((t, p) => ['ev', `${t.pc[t.seat[p]].filter(r => r >= 40).length}/4`]),
   emlak: (g, p) => (g.pl[p]?.ghost ? ['yok', 'iflas'] : ['para', g.pl[p]?.m ?? 0]),
-  pisti: masa((t, p) => kart(t.hands[p])),
+  pisti: masa((t, p) => kart(t.cap[p])),
   batak: masa((t, p) =>
     t.phase === 'play' && t.bidder
       ? ['el', t.bidder === p ? `${t.won[p]}/${t.bid}` : t.won[p]]

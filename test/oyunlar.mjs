@@ -62,7 +62,7 @@ function hamleler(S, me) {
   }
   for (const [, k] of h.matchAll(/data-live="([^"]*)"/g))
     L.push({ ...JSON.parse(coz(k)), v: rnd(6) ? S.g.letter + 'abc' + rnd(4) : '' });
-  if (S.gameId === 'yalanci' && /data-yplay/.test(h))
+  if (S.gameId === 'yalanci' && /Atacağın kartları seç/.test(h))
     L.push({ t: 'g', x: 'play', cs: S.g.hands[me].slice(0, 1 + rnd(3)) });
   if (
     S.gameId === 'refleks' &&
@@ -70,7 +70,7 @@ function hamleler(S, me) {
     !/disabled/.test(h.match(/<button class="reflex[^>]*>/)?.[0] || '')
   )
     L.push({ t: 'g', x: 'tap', ms: 150 + rnd(400), early: S.g.phase === 'wait' });
-  if (S.gameId === 'okey' && /data-do="disc"/.test(h))
+  if (S.gameId === 'okey' && /data-taslat/.test(h))
     L.push({ t: 'g', x: 'disc', c: sec(S.g.tabs.find(t => t.ps.includes(me)).racks[me]) });
   if (S.gameId === 'emlak' && /data-trade-send/.test(h) && !rnd(6)) {
     const g = S.g,
@@ -214,7 +214,7 @@ const SIZINTI = {
     ['atılan kartlar', !!k.last && k.last.cs.some(Boolean)],
   ],
   otuzbir: (g, k, me) => [
-    ['deste', k.d.length > 0],
+    ['deste', k.d.some(Boolean)],
     ['başkasının eli', g.phase === 'play' && Object.entries(k.hands).some(([p, h]) => p !== me && h.some(Boolean))],
   ],
   emlak: (g, k, me) => [

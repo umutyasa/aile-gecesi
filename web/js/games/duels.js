@@ -1,8 +1,6 @@
-import { A, chip, duel } from './common.js';
+import { A, duel } from './common.js';
+import { yenidenCiz } from './secim.js';
 import { esc, shuffle, range } from '../util.js';
-
-const turnLine = (m, v) =>
-  `<div class="center">${m.win ? '' : `Sıra: ${chip(v, m.p[m.t])}${m.p[m.t] === v.me ? ' <b class="ok">(sen)</b>' : ''}`}</div>`;
 
 /* ───────── XOX ───────── */
 const L3 = [
@@ -24,9 +22,10 @@ export const xox = duel({
   badge: 'XOX Ustası',
   desc: 'Klasik üçlü. 3+ kişide turnuva olur, şampiyon çıkar.',
   init2: () => ({ b: Array(9).fill(0), t: 0 }),
-  act2(m, p, a) {
+  act2(m, p, a, ctx) {
     if (a.x !== 'mv' || m.p[m.t] !== p || m.b[a.i] !== 0) return;
     m.b[a.i] = m.t + 1;
+    ctx.fx('sound', 'cizik');
     const l = L3.find(l => l.every(i => m.b[i] === m.t + 1));
     if (l) {
       m.line = l;
@@ -36,10 +35,21 @@ export const xox = duel({
   },
   view2(m, v) {
     const mine = m.p[m.t] === v.me && !m.win;
-    return (
-      turnLine(m, v) +
-      `<div class="xox">${m.b.map((c, i) => `<button class="cell ${m.line?.includes(i) ? 'wl' : ''} ${c === 1 ? 'x' : c === 2 ? 'o' : ''}" ${mine && !c ? A({ t: 'g', x: 'mv', i }) : ''}>${c === 1 ? '✕' : c === 2 ? '◯' : ''}</button>`).join('')}</div><div class="center small">${v.av(m.p[0])} ✕ · ${v.av(m.p[1])} ◯</div>`
-    );
+    const orta = i => [50 + (i % 3) * 100, 50 + Math.floor(i / 3) * 100];
+    const cizgi = () => {
+      const [a, b] = [orta(m.line[0]), orta(m.line[2])];
+      const ux = Math.sign(b[0] - a[0]) * 30,
+        uy = Math.sign(b[1] - a[1]) * 30;
+      return `<line class="x-kazan" pathLength="1" x1="${a[0] - ux}" y1="${a[1] - uy}" x2="${b[0] + ux}" y2="${b[1] + uy}"/>`;
+    };
+    return {
+      tahta: `<div class="xox ${mine ? 'acik' : ''}"><svg viewBox="0 0 300 300" aria-hidden="true"><path class="x-tahta" d="M100 14V286M200 14V286M14 100H286M14 200H286"/>${m.line ? cizgi() : ''}</svg>${m.b
+        .map(
+          (c, i) =>
+            `<button data-k="h${i}" aria-label="${['boş', 'X', 'O'][c]}" ${mine && !c ? A({ t: 'g', x: 'mv', i }) : ''}>${c === 1 ? '<svg class="x-x" viewBox="0 0 100 100"><path pathLength="1" d="M26 26 74 74"/><path pathLength="1" d="M74 26 26 74"/></svg>' : c === 2 ? '<svg class="x-o" viewBox="0 0 100 100"><circle pathLength="1" cx="50" cy="50" r="27"/></svg>' : ''}</button>`,
+        )
+        .join('')}</div>`,
+    };
   },
 });
 
@@ -53,7 +63,7 @@ export const dort = duel({
   badge: 'Dört Taş Ustası',
   desc: 'Taşı bırak, aynı renkten 4 tanesini yan yana getir.',
   init2: () => ({ b: Array(42).fill(0), t: 0, lastI: -1 }),
-  act2(m, p, a) {
+  act2(m, p, a, ctx) {
     if (a.x !== 'mv' || m.p[m.t] !== p || !(Number.isInteger(a.c) && a.c >= 0 && a.c < 7)) return;
     let i = -1;
     for (let r = 5; r >= 0; r--)
@@ -65,6 +75,7 @@ export const dort = duel({
     const me = m.t + 1;
     m.b[i] = me;
     m.lastI = i;
+    ctx.fx('sound', 'dusme');
     const R = Math.floor(i / 7),
       C = i % 7;
     for (const [dr, dc] of [
@@ -94,37 +105,40 @@ export const dort = duel({
   },
   view2(m, v) {
     const mine = m.p[m.t] === v.me && !m.win;
-    return (
-      turnLine(m, v) +
-      `<div class="c4">${range(7)
+    return {
+      tahta: `<div class="c4 ${mine ? 'acik c' + m.t : ''}">${range(7)
         .map(
           c =>
-            `<button class="c4col" ${mine ? A({ t: 'g', x: 'mv', c }) : ''}>${range(6)
+            `<button class="c4col" data-k="s${c}" aria-label="${c + 1}. sütun" ${mine && !m.b[c] ? A({ t: 'g', x: 'mv', c }) : ''}>${range(
+              6,
+            )
               .map(r => {
                 const i = r * 7 + c,
                   x = m.b[i];
-                return `<i class="${x === 1 ? 'r' : x === 2 ? 'y' : ''} ${m.line?.includes(i) ? 'wl' : ''} ${i === m.lastI ? 'last' : ''}"></i>`;
+                return x
+                  ? `<i class="pul ${x === 1 ? 'r' : 'y'} ${m.line?.includes(i) ? 'wl' : ''}" data-k="${i}" style="--r:${r}"></i>`
+                  : '';
               })
               .join('')}</button>`,
         )
-        .join('')}</div><div class="center small">${v.av(m.p[0])} 🔴 · ${v.av(m.p[1])} 🟡</div>`
-    );
+        .join('')}</div>`,
+    };
   },
 });
 
 /* ───────── TAŞ KAĞIT MAKAS ───────── */
-const TKM = { t: '✊', k: '✋', m: '✌️' },
+const TKM = { t: ['✊', 'Taş'], k: ['✋', 'Kâğıt'], m: ['✌️', 'Makas'] },
   BEATS = { t: 'm', k: 't', m: 'k' };
 export const tkm = duel({
   id: 'tkm',
   bot: (m, me, lvl) => BOT.tkm(m, me, lvl),
-  name: 'Taş Kağıt Makas',
+  name: 'Taş Kâğıt Makas',
   icon: '✊',
   badge: 'Makas Eli',
   desc: 'İki galibiyete ilk ulaşan maçı alır. Herkes turnuvada!',
   init2: () => ({ ch: {}, w: [0, 0], hist: [] }),
-  act2(m, p, a) {
-    if (a.x !== 'ch' || m.rev || m.ch[p] || !TKM[a.c]) return;
+  act2(m, p, a, ctx) {
+    if (a.x !== 'ch' || m.rev || m.ch[p] || !Object.hasOwn(TKM, a.c)) return;
     m.ch[p] = a.c;
     if (m.ch[m.p[0]] && m.ch[m.p[1]]) {
       const [x, y] = [m.ch[m.p[0]], m.ch[m.p[1]]];
@@ -132,35 +146,52 @@ export const tkm = duel({
       if (r >= 0) m.w[r]++;
       m.hist.push([x, y, r]);
       m.rev = Date.now();
+      ctx.fx('sound', 'yumruk');
       if (m.w[0] >= 2) m.win = m.p[0];
       else if (m.w[1] >= 2) m.win = m.p[1];
     }
   },
   tick2(m) {
-    if (m.rev && !m.win && Date.now() - m.rev > 2200) {
+    if (m.rev && !m.win && Date.now() - m.rev > 3000) {
       m.rev = 0;
       m.ch = {};
     }
   },
   view2(m, v) {
     const me = v.me,
-      last = m.hist.at(-1);
-    let h = `<div class="center big">${v.av(m.p[0])} ${m.w[0]} - ${m.w[1]} ${v.av(m.p[1])}</div>`;
-    if (m.rev && last)
-      h += `<div class="tkm pop"><span>${TKM[last[0]]}</span><b>${last[2] < 0 ? '=' : 'vs'}</b><span>${TKM[last[1]]}</span></div><div class="center">${last[2] < 0 ? 'Berabere!' : `${chip(v, m.p[last[2]])} aldı!`}</div>`;
-    else if (m.p.includes(me) && !m.win)
-      h += m.ch[me]
-        ? `<div class="card center">Seçimin: ${TKM[m.ch[me]]} · Rakip bekleniyor…</div>`
-        : `<div class="tkm-btns">${Object.entries(TKM)
-            .map(([k, e]) => `<button ${A({ t: 'g', x: 'ch', c: k })}>${e}</button>`)
-            .join('')}</div>`;
-    else h += `<div class="card center">${m.p.map(p => `${v.av(p)} ${m.ch[p] ? '✔️' : '🤔'}`).join(' · ')}</div>`;
-    return h;
+      son = m.rev ? m.hist.at(-1) : null,
+      ben = m.p.indexOf(me),
+      sira = ben === 1 ? [1, 0] : [0, 1];
+    const taraf = i => {
+      const p = m.p[i],
+        c = son ? son[i] : p === me ? m.ch[p] : null;
+      return `<div class="tkm-t ${son ? (son[2] === i ? 'kazandi' : son[2] < 0 ? '' : 'kaybetti') : m.ch[p] ? 'secti' : ''}" data-k="${p}"><span class="tkm-el ${son ? 'ac' : ''}" data-k="e${m.rev || m.hist.length}"><i class="yumruk">✊</i><i class="secim">${son || c ? TKM[c][0] : '✊'}</i></span><b>${p === me ? 'Sen' : esc(v.name(p))}</b><span class="noktalar">${[0, 1].map(k => `<i class="${m.w[i] > k ? 'dolu' : ''}"></i>`).join('')}</span></div>`;
+    };
+    return {
+      tahta: `<div class="tkm">${taraf(sira[0])}${taraf(sira[1])}</div>`,
+      olay: son
+        ? `<span class="gec">${son[2] < 0 ? 'Aynısı çıktı, tekrar!' : `${TKM[son[son[2]]][1]} ${{ t: 'makası ezer', k: 'taşı sarar', m: 'kâğıdı keser' }[son[son[2]]]}`}</span>`
+        : ben >= 0
+          ? m.ch[me]
+            ? 'Rakibin seçiyor'
+            : ''
+          : 'Seçiyorlar',
+      alt:
+        ben >= 0 && !son
+          ? `<div class="tkm-btns">${Object.entries(TKM)
+              .map(
+                ([k, [e, ad]]) =>
+                  `<button class="btn ${m.ch[me] === k ? 'ana' : ''}" ${m.ch[me] ? 'disabled' : A({ t: 'g', x: 'ch', c: k })}><i>${e}</i>${ad}</button>`,
+              )
+              .join('')}</div>`
+          : '',
+    };
   },
 });
 
 /* ───────── HAFIZA ───────── */
 const MEM = ['🍎', '🐶', '🚗', '⚽', '🌙', '🎈', '🍕', '🦋', '🎸', '🐢', '🍉', '🚀'];
+const goruldu = new Map(); // kapanan kart dönerken yüzü bir an daha görünür (yalnız ekranda)
 export const hafiza = duel({
   id: 'hafiza',
   bot: (m, me, lvl) => BOT.hafiza(m, me, lvl),
@@ -172,7 +203,7 @@ export const hafiza = duel({
     const set = shuffle(MEM).slice(0, 8);
     return { cards: shuffle([...set, ...set]), open: [], got: {}, t: 0, sc: [0, 0] };
   },
-  act2(m, p, a) {
+  act2(m, p, a, ctx) {
     if (
       a.x !== 'flip' ||
       m.p[m.t] !== p ||
@@ -185,11 +216,13 @@ export const hafiza = duel({
     )
       return;
     m.open.push(a.i);
+    ctx.fx('sound', 'cevir');
     if (m.open.length === 2) {
       const [x, y] = m.open;
       if (m.cards[x] === m.cards[y]) {
         m.got[x] = m.got[y] = m.t;
         m.sc[m.t]++;
+        ctx.fx('sound', 'ding');
         m.open = [];
         if (Object.keys(m.got).length === 16) m.win = m.sc[0] > m.sc[1] ? m.p[0] : m.sc[1] > m.sc[0] ? m.p[1] : 'draw';
       } else m.hide = Date.now();
@@ -204,16 +237,18 @@ export const hafiza = duel({
   },
   view2(m, v) {
     const mine = m.p[m.t] === v.me && !m.win && !m.hide;
-    return (
-      `<div class="center">${v.av(m.p[0])} ${m.sc[0]} - ${m.sc[1]} ${v.av(m.p[1])}</div>` +
-      turnLine(m, v) +
-      `<div class="mem">${m.cards
+    return {
+      tahta: `<div class="mem ${mine ? 'acik' : ''}">${m.cards
         .map((c, i) => {
-          const up = m.open.includes(i) || m.got[i] !== undefined;
-          return `<button class="mc ${up ? 'up' : ''} ${m.got[i] !== undefined ? 'got g' + m.got[i] : ''}" ${mine && !up ? A({ t: 'g', x: 'flip', i }) : ''}>${up ? c : '❓'}</button>`;
+          const al = m.got[i],
+            up = m.open.includes(i) || al !== undefined;
+          if (up) goruldu.set(i, [c, v.now]);
+          const [y, t] = goruldu.get(i) || [];
+          return `<button class="hk ${up ? 'up' : ''} ${al !== undefined ? 'alindi g' + al : ''}" data-k="${i}" aria-label="${up ? c : 'kapalı kart'}" ${mine && !up ? A({ t: 'g', x: 'flip', i }) : ''}><span class="hk-ic"><i class="hk-ar"></i><i class="hk-on">${up ? c : v.now - t < 1500 ? y : ''}</i></span></button>`;
         })
-        .join('')}</div>`
-    );
+        .join('')}</div>`,
+      olay: m.hide ? 'Eş değil' : mine && m.open.length ? 'Eşini bul' : '',
+    };
   },
 });
 
@@ -259,10 +294,11 @@ export const amiral = duel({
   badge: 'Amiral',
   desc: 'Gemilerini yerleştir, rakibin filosunu batır.',
   init2: () => ({ occ: [placeShips(), placeShips()], shots: [{}, {}], ready: [0, 0], t: 0, last: null }),
-  act2(m, p, a) {
+  act2(m, p, a, ctx) {
     const me = m.p.indexOf(p);
     if (a.x === 'shuffle' && !m.ready[me]) {
       m.occ[me] = placeShips();
+      ctx.fx('sound', 'cevir');
       return;
     }
     if (a.x === 'ready') {
@@ -276,6 +312,7 @@ export const amiral = duel({
       s[a.i] = 1;
       const hit = m.occ[op][a.i] >= 0;
       m.last = { by: me, i: a.i, hit, sunk: hit && shipSunk(m.occ[op], s, m.occ[op][a.i]) };
+      ctx.fx('sound', !hit ? 'su' : m.last.sunk ? 'boom' : 'isabet');
       if (hit && sunkAll(m.occ[op], s)) {
         m.win = p;
         return;
@@ -285,40 +322,79 @@ export const amiral = duel({
   },
   view2(m, v) {
     const me = m.p.indexOf(v.me);
-    const grid = (side, own, clickable) =>
-      `<div class="bs">${range(N * N)
+    // gemi parçası: komşusu aynı gemiyse o yana bağlanır, uçları yuvarlak kalır
+    const govde = (o, i, ayni) =>
+      [
+        i % N && ayni(o[i - 1]) ? 'sl' : '',
+        i % N < N - 1 && ayni(o[i + 1]) ? 'sg' : '',
+        i >= N && ayni(o[i - N]) ? 'su' : '',
+        i < N * (N - 1) && ayni(o[i + N]) ? 'sa' : '',
+      ].join(' ');
+    const deniz = (y, acik, ates) => {
+      const o = m.occ[y],
+        s = m.shots[y];
+      return `<div class="bs ${ates ? 'acik' : ''}">${range(N * N)
         .map(i => {
-          const sh = m.occ[side][i] >= 0,
-            shot = m.shots[side][i];
-          const cls = shot
-            ? sh
-              ? 'hit' + (batti(m.occ[side], m.shots[side], i) ? ' sunk' : '')
-              : 'miss'
-            : own && sh
-              ? 'ship'
+          const gemi = o[i] >= 0,
+            vur = s[i],
+            batik = vur && gemi && batti(o, s, i);
+          const g =
+            gemi && (acik || batik)
+              ? `<i class="gemi ${batik ? 'batik' : ''} ${govde(o, i, x => (o[i] === 99 ? x === 99 : x === o[i]))}"></i>`
               : '';
-          return `<button class="${cls}" ${clickable && !shot ? A({ t: 'g', x: 'fire', i }) : ''}>${shot ? (sh ? '💥' : '·') : ''}</button>`;
+          const iz = vur ? `<u class="${gemi ? 'isabet' : 'karavana'}"></u>` : '';
+          return `<${ates && !vur ? 'button' : 'span'} class="${m.last && m.last.i === i && m.last.by === 1 - y ? 'son' : ''}" data-k="${i}" ${ates && !vur ? A({ t: 'g', x: 'fire', i }) : ''}>${g}${iz}</${ates && !vur ? 'button' : 'span'}>`;
         })
         .join('')}</div>`;
+    };
+    /** Batmamış gemiler: batanların boyu bitişik batık karelerden okunur */
+    const filo = y => {
+      const o = m.occ[y],
+        s = m.shots[y],
+        bak = new Set(),
+        batan = [];
+      range(N * N).forEach(i => {
+        if (bak.has(i) || !s[i] || o[i] < 0 || !batti(o, s, i)) return;
+        const yig = [i];
+        let boy = 0;
+        while (yig.length) {
+          const k = yig.pop();
+          if (bak.has(k) || !s[k] || o[k] < 0 || !batti(o, s, k)) continue;
+          bak.add(k);
+          boy++;
+          if (k % N) yig.push(k - 1);
+          if (k % N < N - 1) yig.push(k + 1);
+          if (k >= N) yig.push(k - N);
+          if (k < N * (N - 1)) yig.push(k + N);
+        }
+        batan.push(boy);
+      });
+      return `<div class="filo" aria-label="Kalan gemiler">${SHIPS.map(b => {
+        const k = batan.indexOf(b);
+        if (k >= 0) batan.splice(k, 1);
+        return `<i class="${k >= 0 ? 'yok' : ''}" style="--b:${b}"></i>`;
+      }).join('')}</div>`;
+    };
     if (!(m.ready[0] && m.ready[1])) {
-      if (me < 0)
-        return `<div class="card center">Kaptanlar gemilerini yerleştiriyor… ${m.p.map((p, i) => `${v.av(p)} ${m.ready[i] ? '✔️' : '⏳'}`).join(' ')}</div>`;
-      return `<div class="center">Filon: ${SHIPS.join(', ')} uzunlukta gemiler</div>${grid(me, true, false)}${m.ready[me] ? '<div class="card center">Rakip bekleniyor…</div>' : `<div class="row"><button class="btn ghost" ${A({ t: 'g', x: 'shuffle' })}>🔀 Karıştır</button><button class="btn" ${A({ t: 'g', x: 'ready' })}>✔️ Hazırım</button></div>`}`;
+      if (me < 0) return { tahta: '', olay: 'Kaptanlar gemilerini yerleştiriyor' };
+      return {
+        tahta: `<p class="soru">${m.ready[me] ? 'Filon hazır' : 'Filonun yerini seç'}</p>${deniz(me, true, false)}`,
+        olay: m.ready[me] ? 'Rakibin hazırlanıyor' : '',
+        alt: m.ready[me]
+          ? ''
+          : `<div class="grid2"><button class="btn" ${A({ t: 'g', x: 'shuffle' })}>Karıştır</button><button class="btn ana" ${A({ t: 'g', x: 'ready' })}>Hazırım</button></div>`,
+      };
     }
-    const lastTxt = m.last
-      ? `<div class="center small">${m.last.hit ? (m.last.sunk ? '💥 BATTI!' : '🔥 İsabet!') : '💦 Karavana'}</div>`
-      : '';
+    const olay = m.last ? (m.last.sunk ? 'Gemi battı!' : m.last.hit ? 'İsabet!' : 'Karavana') : '';
     if (me < 0)
-      return (
-        turnLine(m, v) +
-        lastTxt +
-        `<div class="grid2"><div>${chip(v, m.p[0])}${grid(0, false, false)}</div><div>${chip(v, m.p[1])}${grid(1, false, false)}</div></div>`
-      );
-    return (
-      turnLine(m, v) +
-      lastTxt +
-      `<div class="small center">Rakip denizi (ateş et)</div>${grid(1 - me, false, me === m.t && !m.win)}<div class="small center">Senin filon</div><div class="mini">${grid(me, true, false)}</div>`
-    );
+      return {
+        tahta: `<div class="iki-deniz">${[0, 1].map(y => `<div><b class="deniz-ad">${esc(v.name(m.p[y]))}</b>${deniz(y, false, false)}${filo(y)}</div>`).join('')}</div>`,
+        olay,
+      };
+    const ates = me === m.t && !m.win;
+    return {
+      tahta: `<div class="denizler"><div class="hedef-deniz"><b class="deniz-ad">Rakibin denizi${filo(1 - me)}</b>${deniz(1 - me, false, ates)}</div><div class="benim-deniz"><b class="deniz-ad">Senin filon</b>${deniz(me, true, false)}<p class="olay" role="status">${olay}</p></div></div>`,
+    };
   },
 });
 
@@ -430,19 +506,25 @@ export const dama = duel({
     const b = Array(64).fill(0);
     for (let i = 8; i < 24; i++) b[i] = 2;
     for (let i = 40; i < 56; i++) b[i] = 1;
-    return { b, t: 0, chain: null, quiet: 0, last: null };
+    // id: her taşın kimliği; taş oynayınca kimliği de taşınır, ekranda kayarak gider
+    return { b, id: b.map((x, i) => (x ? i : -1)), t: 0, chain: null, quiet: 0, last: null, tekrar: {} };
   },
-  act2(m, p, a) {
+  act2(m, p, a, ctx) {
     if (a.x !== 'mv' || m.p[m.t] !== p) return;
     const s = m.t,
       mv = legal(m.b, s, m.chain).find(x => x.f === a.f && x.to === a.to);
     if (!mv) return;
+    const adam = !king(m.b[mv.f]);
     m.b[mv.to] = m.b[mv.f];
     m.b[mv.f] = 0;
+    m.id[mv.to] = m.id[mv.f];
+    m.id[mv.f] = -1;
     m.last = [mv.f, mv.to];
+    ctx.fx('sound', mv.ov === undefined ? 'tile' : 'take');
     m.lastOv = mv.ov ?? null;
     if (mv.ov !== undefined) {
       m.b[mv.ov] = 0;
+      m.id[mv.ov] = -1;
       m.quiet = 0;
       if (legal(m.b, s, mv.to).some(x => x.ov !== undefined)) {
         m.chain = mv.to;
@@ -451,13 +533,22 @@ export const dama = duel({
     } else m.quiet++;
     m.chain = null;
     const R = Math.floor(mv.to / 8);
-    if ((s === 0 && R === 0 && m.b[mv.to] === 1) || (s === 1 && R === 7 && m.b[mv.to] === 2)) m.b[mv.to] += 2;
+    if ((s === 0 && R === 0 && m.b[mv.to] === 1) || (s === 1 && R === 7 && m.b[mv.to] === 2)) {
+      m.b[mv.to] += 2;
+      ctx.fx('sound', 'magic');
+    }
     const op = 1 - s;
     if (!m.b.some(x => side(x) === op) || !legal(m.b, op).length) {
       m.win = p;
       return;
     }
-    if (m.quiet >= 80) {
+    // beraberlik: karşılıklı birer taş kalması, aynı duruşun üçüncü kez gelmesi, 40 hamle hiç taş alınmaması
+    if (adam || mv.ov !== undefined) m.tekrar = {};
+    const k = m.b.join('') + op;
+    m.tekrar[k] = (m.tekrar[k] || 0) + 1;
+    const kalan = y => m.b.filter(x => side(x) === y).length;
+    const teke = kalan(0) === 1 && kalan(1) === 1 && !legal(m.b, op).some(x => x.ov !== undefined);
+    if (teke || m.tekrar[k] >= 3 || m.quiet >= 40) {
       m.win = 'draw';
       return;
     }
@@ -470,70 +561,41 @@ export const dama = duel({
     const flip = me === 1;
     const order = flip ? range(64).reverse() : range(64);
     const from = [...new Set(mv.map(x => x.f))];
-    const left = s2 => m.b.filter(x => x && side(x) === s2).length;
-    // her oyuncunun aldığı taşlar: rakibin eksik taşları
-    const tray = s2 => {
-      const lost = 16 - left(1 - s2);
-      return `<div class="dm-tray ${m.t === s2 && !m.win ? 'cur' : ''}">${v.av(m.p[s2])}<b>${esc(v.name(m.p[s2]))}</b><span class="dm-caps">${Array.from({ length: lost }, () => `<i class="pc ${s2 ? 'w' : 'b'}"></i>`).join('')}</span><small>${lost} aldı</small></div>`;
-    };
-    const top = flip ? 0 : 1,
-      bot = 1 - top;
-    return (
-      turnLine(m, v) +
-      (mv.some(x => x.ov !== undefined) && mine
-        ? `<div class="center small warn">${m.chain !== null ? 'Almaya devam et!' : 'Alma zorunlu!'}</div>`
-        : '') +
-      tray(top) +
-      `<div class="dama ${m.t ? 'tb' : 'tw'}" data-dama="${esc(JSON.stringify(mv))}">${order
+    const alma = mv.some(x => x.ov !== undefined),
+      sec = damaSec(m, mv, from);
+    const alinan = 32 - m.b.filter(Boolean).length;
+    return {
+      tahta: `<div class="dama">${order
         .map(i => {
-          const x = m.b[i];
-          return `<button data-i="${i}" class="${(Math.floor(i / 8) + i) % 2 ? 'dk' : 'lt'} ${m.last?.includes(i) ? 'last' : ''} ${from.includes(i) ? 'can' : ''} ${m.lastOv === i ? 'ov' : ''}">${x ? `<i class="pc ${side(x) ? 'b' : 'w'} ${king(x) ? 'k' : ''}" data-k="p${i}"></i>` : ''}</button>`;
+          const x = m.b[i],
+            hedef = sec !== null && mv.some(h => h.f === sec && h.to === i);
+          return `<button data-i="${i}" data-k="k${i}" class="${(Math.floor(i / 8) + i) % 2 ? 'dk' : 'lt'} ${m.last?.includes(i) ? 'last' : ''} ${from.includes(i) ? 'can' : ''} ${i === sec ? 'sec' : ''} ${hedef ? 'dest' : ''}" ${hedef ? A({ t: 'g', x: 'mv', f: sec, to: i }) : from.includes(i) ? 'data-tas' : ''}>${x ? `<i class="pc ${side(x) ? 'b' : 'w'} ${king(x) ? 'k' : ''}" data-masa data-k="p${m.id[i]}" data-u="p${m.id[i]}"></i>` : ''}</button>`;
         })
-        .join('')}</div>` +
-      tray(bot)
-    );
+        .join('')}</div><i hidden data-k="${alinan}" data-topla="${m.last ? m.p[side(m.b[m.last[1]])] : ''}"></i>`,
+      olay: alma ? (m.chain !== null ? 'Almaya devam et' : 'Taş almak zorunlu') : '',
+    };
   },
-  mount(root, v, send) {
-    const el = root.querySelector('[data-dama]');
-    if (!el) return;
-    const mv = JSON.parse(el.dataset.dama || '[]');
-    let sel = null;
-    const mark = () =>
-      el.querySelectorAll('button').forEach(x => {
-        const j = +x.dataset.i;
-        x.classList.toggle('sel', j === sel);
-        x.classList.toggle('dest', sel !== null && mv.some(m => m.f === sel && m.to === j));
-      });
-    // tek oynanabilir taş varsa (ya da zincirleme almada) kendiliğinden seçili gelsin
-    const fs = [...new Set(mv.map(x => x.f))];
-    if (fs.length === 1) {
-      sel = fs[0];
-      mark();
-    }
-    el.querySelectorAll('button').forEach(
+  mount(root) {
+    root.querySelectorAll('.dama [data-tas]').forEach(
       b =>
         (b.onclick = () => {
-          const i = +b.dataset.i;
-          if (sel !== null) {
-            const m = mv.find(x => x.f === sel && x.to === i);
-            if (m) {
-              send({ t: 'g', x: 'mv', f: sel, to: i });
-              sel = null;
-              return;
-            }
-          }
-          sel = mv.some(x => x.f === i) ? i : null;
-          el.querySelectorAll('button').forEach(x => {
-            const j = +x.dataset.i;
-            x.classList.toggle('sel', j === sel);
-            x.classList.toggle('dest', sel !== null && mv.some(m => m.f === sel && m.to === j));
-          });
+          DS.sec = +b.dataset.i;
+          yenidenCiz();
         }),
     );
-    const forced = [...new Set(mv.map(x => x.f))];
-    if (forced.length === 1 && mv[0]?.ov !== undefined) el.querySelector(`[data-i="${forced[0]}"]`)?.click();
   },
 });
+// seçilen taş yalnız bu telefonda durur; tek seçenek varsa kendiliğinden seçilir
+const DS = { k: '', sec: null };
+function damaSec(m, mv, from) {
+  const k = m.b.join('') + m.t;
+  if (DS.k !== k) {
+    DS.k = k;
+    DS.sec = null;
+  }
+  if (!mv.length) return null;
+  return from.includes(DS.sec) ? DS.sec : from.length === 1 ? from[0] : null;
+}
 
 /* ───────── BİLGİSAYAR RAKİPLER ───────── */
 const winLine = (b, v) => L3.find(l => l.every(i => b[i] === v));

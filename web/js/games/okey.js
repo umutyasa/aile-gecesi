@@ -1,9 +1,11 @@
-import { A, chip, board, hostBtn } from './common.js';
+import { A, board, hostBtn } from './common.js';
 import { tables } from './tables.js';
-import { shuffle, esc, pick } from '../util.js';
+import { olay } from './kart.js';
+import { surukle, kaydir, atlat } from '../surukle.js';
+import { shuffle, esc, pick, range } from '../util.js';
 
 const COLS = ['S', 'M', 'K', 'Y']; // siyah, mavi, kırmızı, sarı
-const CN = { S: '#222', M: '#1e6fd9', K: '#d62828', Y: '#e0a100' };
+const SEKIL = { S: '◆', M: '■', K: '●', Y: '★' }; // rengi ayırt edemeyen de okusun
 const allTiles = () =>
   shuffle([
     ...COLS.flatMap(c => Array.from({ length: 13 }, (_, i) => [c + (i + 1) + 'a', c + (i + 1) + 'b']).flat()),
@@ -102,12 +104,127 @@ function solve(list, j) {
   return false;
 }
 
-const tileHtml = (t, ok, attrs = '', cls = '') => {
-  if (!t) return '<span class="tile empty"></span>';
-  const isO = t[0] !== 'F' && isOkey(t, ok);
-  const x = t[0] === 'F' ? null : parse(t);
-  return `<button class="tile ${cls} ${isO ? 'okey' : ''}" data-k="${t}" ${attrs} style="--tc:${x ? CN[x.c] : '#2a9d8f'}">${x ? `<b>${x.n}</b><i>●</i>` : '<b>★</b><i>sahte</i>'}</button>`;
+/** Taş. ok verilirse gerçek okey işaretlenir */
+export const tas = (t, ok, { ek = '', sinif = '', nereden = '', u = t } = {}) => {
+  const x = t[0] === 'F' ? null : parse(t),
+    e = ek.includes('data-a') ? 'button' : 'span';
+  return `<${e} class="tas r${x ? x.c : 'F'} ${x && ok && isOkey(t, ok) ? 'okey' : ''} ${sinif}" data-k="${u}" data-u="${u}" ${nereden ? `data-nereden="${nereden}"` : ''} ${ek}><b>${x ? x.n : '✿'}</b><i>${x ? SEKIL[x.c] : ''}</i></${e}>`;
 };
+
+/** Eli perlere ayırır: en çok taşı seriye ya da aynı sayıya sokan dizilişi arar */
+export function perler(ids, ok, cift) {
+  const joker = ids.filter(t => t[0] !== 'F' && isOkey(t, ok)),
+    kalan = ids.filter(t => !joker.includes(t)),
+    by = {};
+  const key = t => {
+    const x = valueOf(t, ok);
+    return x.c + x.n;
+  };
+  kalan.forEach(t => (by[key(t)] ||= []).push(t));
+  const al = ks => ks.map(k => by[k].shift());
+  const son = [];
+  if (cift) for (const k in by) while (by[k].length >= 2) son.push(al([k, k]));
+  else {
+    const var_ = (c, n) => by[c + (n === 14 ? 1 : n)]?.length,
+      aday = [];
+    for (const c of COLS)
+      for (let a = 1; a <= 12; a++)
+        for (let n = a; n <= 14 && var_(c, n); n++)
+          if (n - a >= 2) aday.push(range(n - a + 1).map(i => c + (a + i === 14 ? 1 : a + i)));
+    for (let n = 1; n <= 13; n++) {
+      const cs = COLS.filter(c => var_(c, n));
+      if (cs.length === 4)
+        aday.push(
+          cs.map(c => c + n),
+          ...cs.map(x => cs.filter(c => c !== x).map(c => c + n)),
+        );
+      else if (cs.length === 3) aday.push(cs.map(c => c + n));
+    }
+    let en = 0,
+      sec = [],
+      adim = 0;
+    const adet = Object.fromEntries(Object.entries(by).map(([k, x]) => [k, x.length]));
+    const ara = (i, n, yol) => {
+      if (n > en) {
+        en = n;
+        sec = yol;
+      }
+      for (; i < aday.length && adim++ < 30000; i++) {
+        const g = aday[i];
+        if (g.some(k => !adet[k])) continue;
+        g.forEach(k => adet[k]--);
+        ara(i, n + g.length, [...yol, g]);
+        g.forEach(k => adet[k]++);
+      }
+    };
+    ara(0, 0, []);
+    sec.forEach(g => son.push(al(g)));
+  }
+  const tek = kalan
+    .filter(t => by[key(t)].includes(t))
+    .sort((a, b) => {
+      const x = valueOf(a, ok),
+        y = valueOf(b, ok);
+      return COLS.indexOf(x.c) - COLS.indexOf(y.c) || x.n - y.n;
+    });
+  return { grup: son, tek, joker };
+}
+const KAT = 10; // ıstakada kat başına yuva
+/** Perleri aralıklı, tek taşları ardışık yerleştirir */
+function diz(ids, ok, cift) {
+  const { grup, tek, joker } = perler(ids, ok, cift),
+    y = Array(KAT * 2).fill(null),
+    uc = [0, KAT];
+  const bitisik = (g, ara) => {
+    for (const r of [0, 1]) {
+      const bas = uc[r] + (ara && uc[r] % KAT ? 1 : 0);
+      if (bas + g.length > (r + 1) * KAT) continue;
+      g.forEach((t, i) => (y[bas + i] = t));
+      uc[r] = bas + g.length;
+      return true;
+    }
+  };
+  const artan = [];
+  grup.sort((a, b) => b.length - a.length).forEach(g => bitisik(g, true) || bitisik(g) || artan.push(...g));
+  const son = [...tek, ...joker, ...artan];
+  if (!bitisik(son, true) && !bitisik(son)) son.forEach(t => (y[y.indexOf(null)] = t));
+  return y;
+}
+/** Taşı yuvaya koyar; yuva doluysa aynı kattaki en yakın boşluğa doğru kaydırır */
+function yuvaya(y, t, hedef) {
+  const bas = y.indexOf(t);
+  y[bas] = null;
+  if (y[hedef]) {
+    const kat = Math.floor(hedef / KAT) * KAT;
+    let bos = -1;
+    for (let i = kat; i < kat + KAT; i++)
+      if (!y[i] && (bos < 0 || Math.abs(i - hedef) < Math.abs(bos - hedef))) bos = i;
+    if (bos < 0) y[bas] = y[hedef];
+    else for (let i = bos, s = bos > hedef ? -1 : 1; i !== hedef; i += s) y[i] = y[i + s];
+  }
+  y[hedef] = t;
+}
+// elimin dizilişi yalnız bu telefonda durur
+const D = { cift: false, sec: null, y: null, el: '' };
+let biten = ['', null];
+/** Atınca elin bittiği taş (varsa); okeyle bitmek iki kat olduğu için önce o denenir */
+function bitirenTas(r, ok) {
+  const k = r.join() + ok.c + ok.n;
+  if (biten[0] !== k)
+    biten = [
+      k,
+      r
+        .slice()
+        .sort((a, b) => isOkey(b, ok) - isOkey(a, ok))
+        .find(c =>
+          canFinish(
+            r.filter(x => x !== c),
+            ok,
+          ),
+        ),
+    ];
+  return biten[1];
+}
 
 export const okey = tables({
   id: 'okey',
@@ -155,6 +272,7 @@ export const okey = tables({
     t.drew = true;
     t.msg = '';
     t.phase = 'play';
+    t.bitis = null;
     t.err = {};
     t.shown = {};
     t.turns = {};
@@ -182,7 +300,7 @@ export const okey = tables({
     ) {
       t.shown[p] = 1;
       t.score[p] += 1;
-      t.msg = `👁️ ${ctx.name(p)} göstergeyi gösterdi: +1`;
+      t.msg = `${ctx.name(p)} göstergeyi gösterdi: +1`;
       ctx.fx('sound', 'ding');
       return;
     }
@@ -220,11 +338,12 @@ export const okey = tables({
         t.score[p] += pts;
         if (t.esli) t.score[t.ps[(t.ps.indexOf(p) + 2) % 4]] += pts;
         t.racks[p] = rest;
+        t.bitis = rest;
         t.disc[p].push(a.c);
         t.phase = 'over';
         t.winner = p;
         t.res = res;
-        t.msg = `🎉 ${ctx.name(p)} ${res === 'cift' ? 'ÇİFTTEN' : ''} bitti${okeyThrow ? ', OKEY ATARAK' : ''}! +${pts}`;
+        t.msg = `${ctx.name(p)} ${res === 'cift' ? 'çiftten ' : ''}${okeyThrow ? 'okey atarak ' : ''}bitti! +${pts}`;
         ctx.fx('confetti');
         ctx.fx('sound', 'tada');
         return;
@@ -248,167 +367,113 @@ export const okey = tables({
   },
   viewT(t, v, ti = 0) {
     const me = v.me,
-      cur = t.ps[t.ti],
       my = t.racks[me],
-      ok = t.ok;
-    let h = `<div class="center small">El ${t.hand}/${t.hands_n} · Gösterge ${tileHtml(t.ind, { c: 'X', n: 0 }, 'disabled', 'mini')} · Okey: <b style="color:${CN[ok.c]}">${ok.n}</b> · Ortada ${t.d.length}</div>`;
-    if (t.msg) h += `<div class="center"><b>${esc(t.msg)}</b></div>`;
-    h += `<div class="opps">${t.ps
-      .filter(q => q !== me)
-      .map(
-        q =>
-          `<div class="${q === cur ? 'cur' : ''}">${chip(v, q)}${t.esli && t.ps[(t.ps.indexOf(me) + 2) % 4] === q ? ' 🤝' : ''}<small>${t.racks[q].length} taş · ${t.score[q]}p</small><div>${tileHtml(t.disc[q].at(-1), ok, 'disabled', 'mini')}</div></div>`,
-      )
-      .join('')}</div>`;
-    if (my) {
-      const myTurn = cur === me && t.phase === 'play';
-      const pd = t.disc[this.prev(t, me)];
-      if (myTurn && !t.drew)
-        h += `<div class="row center"><button class="btn" ${A({ t: 'g', x: 'draw', from: 'mid' })}>⬇️ Ortadan çek</button>${pd.length ? `<button class="btn ghost" ${A({ t: 'g', x: 'draw', from: 'side' })}>⬅️ Yandan al ${tileHtml(pd.at(-1), ok, 'disabled', 'mini')}</button>` : ''}</div>`;
-      if (myTurn && t.drew) h += `<div class="center small ok">Atacağın taşı seç → "At" ya da "Bitir"</div>`;
-      if (t.err[me]) h += `<div class="warn center small">${esc(t.err[me])}</div>`;
-      h += `<div hidden data-racksrc data-ok="${ok.c}${ok.n}" data-hand="${t.hand}">${my.map(x => tileHtml(x, ok, `data-t="${x}"`)).join('')}</div><div class="rack istaka" data-rack data-persist="istaka"></div>`;
-      h += `<div class="row center"><button class="btn sm ghost" data-sort="seri">Seri diz</button><button class="btn sm ghost" data-sort="cift">Çift diz</button>${!t.shown?.[me] && !t.turns?.[me] && my.some(x => x[0] !== 'F' && x.slice(0, -1) === t.ind.slice(0, -1)) ? `<button class="btn sm" ${A({ t: 'g', x: 'gosterge' })}>👁️ Gösterge</button>` : ''}${myTurn && t.drew ? `<button class="btn" data-do="disc" disabled>⬆️ At</button><button class="btn danger" data-do="finish" disabled>🏁 Bitir</button>` : ''}</div>`;
-      h += `<div class="small center">Senin attıkların: ${t.disc[me]
-        .slice(-5)
-        .map(x => tileHtml(x, ok, 'disabled', 'mini'))
-        .join('')}</div>`;
+      ok = t.ok,
+      n = t.ps.length;
+    let h = `<div class="orta"><div class="bilgi-satir"><span>El ${t.hand}/${t.hands_n}</span>${t.esli && my ? `<span>Eşin ${esc(v.name(t.ps[(t.ps.indexOf(me) + 2) % 4]))}</span>` : ''}</div>`;
+    if (t.phase === 'over') {
+      const son = t.bitis && perler(t.bitis, ok, t.res === 'cift');
+      return `${h}${olay(t.msg)}${son ? `<div class="acik-el">${[...son.grup, [...son.tek, ...son.joker]].map(g => (g.length ? `<span>${g.map(x => tas(x, ok, { u: 'b' + x })).join('')}</span>` : '')).join('')}</div>` : ''}${board(v, t.score)}</div><div class="alt">${hostBtn(v, t.hand >= t.hands_n ? 'Sonuçlar' : 'Sonraki el', { t: 'g', x: 'nexthand' }, 'big', !!my || v.isHost, ti)}</div>`;
     }
-    if (t.phase === 'over')
-      h +=
-        board(v, t.score, 'Puanlar') +
-        hostBtn(
-          v,
-          t.hand >= t.hands_n ? 'Bitir' : 'Sonraki el',
-          { t: 'g', x: 'nexthand' },
-          'big',
-          t.ps.includes(me) || v.isHost,
-          ti,
-        );
-    return h;
+    const sira = t.ps[t.ti] === me,
+      cek = sira && !t.drew,
+      k = my ? t.ps.indexOf(me) : 0;
+    // köşeler masadaki gibi: solumdaki oyuncunun attığını ben alırım, benimkini sağımdaki
+    const KOSE = { 2: ['sa', 'sol'], 3: ['sa', 'us', 'sol'], 4: ['sa', 'us', 'uk', 'sol'] }[n];
+    const kose = (p, yer) => {
+      const x = t.disc[p],
+        son = x.at(-1),
+        alinir = cek && yer === 'sol' && son,
+        benim = my && p === me;
+      const e = alinir ? 'button' : 'div';
+      return `<${e} class="atik ${yer} ${alinir ? 'al' : ''} ${benim ? 'benim' : ''} ${benim && sira && t.drew ? 'hedef' : ''}" data-k="${p}" ${benim ? 'data-at' : ''} ${alinir ? A({ t: 'g', x: 'draw', from: 'side' }) : ''}><span class="atik-yer ${x.length > 1 ? 'cok' : ''}">${son ? tas(son, ok, { nereden: p }) : ''}</span><small>${benim ? 'Attığın' : esc(v.name(p))}</small></${e}>`;
+    };
+    h += `<div class="okey-masa">${t.ps.map((_, i) => kose(t.ps[(k + i) % n], KOSE[i])).join('')}<${cek ? 'button' : 'div'} class="tdeste ${cek ? 'al' : ''}" ${cek ? A({ t: 'g', x: 'draw', from: 'mid' }) : ''}><span class="tas arka" data-yer="deste"></span><small>${cek ? 'Taş çek' : t.d.length + ' taş'}</small></${cek ? 'button' : 'div'}><div class="gosterge">${tas(t.ind, null, { u: 'g' + t.ind })}<small>Okey <b class="r${ok.c}">${ok.n}${SEKIL[ok.c]}</b></small></div></div>${olay(t.err[me] || t.msg)}</div>`;
+    if (!my) return h;
+    const bit = sira && t.drew ? bitirenTas(my, ok) : null;
+    const goster =
+      !t.shown?.[me] && !t.turns?.[me] && my.some(x => x[0] !== 'F' && x.slice(0, -1) === t.ind.slice(0, -1));
+    return `${h}<div class="alt okey-alt">${bit ? `<button class="btn big" ${A({ t: 'g', x: 'finish', c: bit })}>Elini bitir</button>` : ''}<div class="okey-dugme"><button class="btn ghost sm" data-diz="seri">Seri diz</button><button class="btn ghost sm" data-diz="cift">Çift diz</button><span class="spacer"></span>${goster ? `<button class="btn sm" ${A({ t: 'g', x: 'gosterge' })}>Göstergeyi göster</button>` : ''}${sira && t.drew ? '<button class="btn ana sm" data-taslat disabled>Taşı at</button>' : ''}</div><div hidden data-kaynak data-ok="${ok.c}${ok.n}" data-el="${t.hand}">${my.map(x => tas(x, ok, { ek: `data-t="${x}"`, nereden: 'deste' })).join('')}</div><div class="istaka" data-istaka data-persist="istaka"></div></div>`;
   },
-  mount(root, v, send) {
-    const rack = root.querySelector('[data-rack]'),
-      src = root.querySelector('[data-racksrc]');
-    if (!rack || !src) return;
-    const N = 26; // iki katlı ıstaka, kat başına 13 yuva
-    const st = (window.__okey ||= { sort: 'seri', sel: null, slots: null, hand: null });
-    const ok = parse(src.dataset.ok + 'x');
-    // ıstaka düğümü eşitleyiciden muaf: taşları kaynaktan alıp mevcut düğümleri yeniden kullan
-    const have = Object.fromEntries([...rack.querySelectorAll('[data-t]')].map(x => [x.dataset.t, x]));
-    const tiles = [...src.querySelectorAll('[data-t]')].map(x => have[x.dataset.t] || x.cloneNode(true));
-    const byId = Object.fromEntries(tiles.map(x => [x.dataset.t, x]));
-    const ids = tiles.map(x => x.dataset.t);
-    const arrange = mode => {
-      const wild = ids.filter(t => t[0] !== 'F' && isOkey(t, ok));
-      const val = t => (t[0] === 'F' ? { c: ok.c, n: ok.n } : parse(t));
-      const rest = ids.filter(t => !wild.includes(t));
-      const groups = [];
-      if (mode === 'cift') {
-        rest.sort((a, b) => val(a).n - val(b).n || COLS.indexOf(val(a).c) - COLS.indexOf(val(b).c));
-        rest.forEach(t => {
-          const g = groups.at(-1);
-          const x = val(t);
-          if (g && val(g.at(-1)).n === x.n && val(g.at(-1)).c === x.c) g.push(t);
-          else groups.push([t]);
-        });
-      } else {
-        rest.sort((a, b) => COLS.indexOf(val(a).c) - COLS.indexOf(val(b).c) || val(a).n - val(b).n);
-        rest.forEach(t => {
-          const g = groups.at(-1);
-          const x = val(t),
-            y = g && val(g.at(-1));
-          if (g && y.c === x.c && x.n - y.n === 1) g.push(t);
-          else groups.push([t]);
-        });
-      }
-      if (wild.length) groups.push(wild);
-      // grupları aralıklı yerleştir; sığmayan grup alt kata geçer
-      const out = Array(N).fill(null);
-      let k = 0;
-      for (const g of groups) {
-        const row = Math.floor(k / 13),
-          room = (row + 1) * 13 - k;
-        if (g.length > room && row === 0 && g.length <= 13) k = 13;
-        for (const t of g) {
-          while (k < N && out[k]) k++;
-          if (k >= N) k = out.indexOf(null);
-          out[k++] = t;
-        }
-        if (k < N && k % 13) k++;
-      }
-      ids.forEach(t => {
-        if (!out.includes(t)) out[out.indexOf(null)] = t;
-      });
-      return out;
-    };
-    tiles.forEach(x => x.classList.remove('new'));
-    const fresh =
-      !st.slots || st.hand !== src.dataset.hand || ids.filter(t => st.slots.includes(t)).length < ids.length - 2;
-    if (fresh) {
-      st.slots = arrange(st.sort);
-      st.hand = src.dataset.hand;
+  mount(root, v, send, S) {
+    const ist = root.querySelector('[data-istaka]'),
+      kay = root.querySelector('[data-kaynak]');
+    if (!ist || !kay) return;
+    const ok = parse(kay.dataset.ok + 'x'),
+      el = S.g.startAt + '.' + kay.dataset.el;
+    // ıstaka düğümü ekran yenilenince değişmez: taşlar kaynaktan alınır, duranlar yerinde kalır
+    const eski = Object.fromEntries([...ist.querySelectorAll('[data-t]')].map(x => [x.dataset.t, x]));
+    const dugum = Object.fromEntries([...kay.children].map(x => [x.dataset.t, eski[x.dataset.t] || x.cloneNode(true)]));
+    const ids = Object.keys(dugum);
+    if (D.el !== el || !D.y) {
+      D.el = el;
+      D.sec = null;
+      D.y = diz(ids, ok, D.cift);
     } else {
-      st.slots = st.slots.map(t => (t && ids.includes(t) ? t : null));
-      ids.forEach(t => {
-        if (!st.slots.includes(t)) {
-          const k = st.slots.lastIndexOf(null);
-          st.slots[k] = t;
-          byId[t]?.classList.add('new');
-        }
-      });
+      D.y = D.y.map(t => (t && dugum[t] ? t : null));
+      for (const t of ids) if (!D.y.includes(t)) D.y[D.y.lastIndexOf(null)] = t;
     }
-    const btns = root.querySelectorAll('[data-do]');
-    const paint = () => {
-      while (rack.children.length < N) {
-        const d = document.createElement('div');
-        d.dataset.slot = rack.children.length;
-        rack.appendChild(d);
-      }
-      st.slots.forEach((t, k) => {
-        const d = rack.children[k],
-          el = t && byId[t];
-        d.className = 'slot' + (st.sel && !t ? ' drop' : '');
-        if (el) {
-          el.classList.toggle('sel', t === st.sel);
-          if (d.firstChild !== el) d.replaceChildren(el);
-        } else if (d.firstChild) d.replaceChildren();
+    if (D.sec && !dugum[D.sec]) D.sec = null;
+    const at = root.querySelector('[data-taslat]'),
+      atabilir = !!at;
+    const ciz = () => {
+      while (ist.children.length < KAT * 2)
+        ist.appendChild(Object.assign(document.createElement('div'), { className: 'yuva' }));
+      D.y.forEach((t, k) => {
+        const y = ist.children[k],
+          e = t && dugum[t];
+        y.dataset.yuva = k;
+        if (e) {
+          e.classList.toggle('sec', t === D.sec);
+          if (y.firstChild !== e) y.replaceChildren(e);
+        } else if (y.firstChild) y.replaceChildren();
       });
-      btns.forEach(b => (b.disabled = !st.sel || !ids.includes(st.sel)));
+      if (at) at.disabled = !D.sec;
     };
-    rack.onclick = e => {
-      const tile = e.target.closest('[data-t]');
-      if (tile) {
-        st.sel = st.sel === tile.dataset.t ? null : tile.dataset.t;
-        return paint();
-      }
-      const slot = e.target.closest('[data-slot]');
-      if (slot && st.sel) {
-        // seçili taşı boş yuvaya taşı
-        const from = st.slots.indexOf(st.sel);
-        st.slots[from] = null;
-        st.slots[+slot.dataset.slot] = st.sel;
-        st.sel = null;
-        paint();
-      }
+    ciz();
+    const gonder = c => {
+      D.sec = null;
+      send({ t: 'g', x: 'disc', c });
     };
-    root.querySelectorAll('[data-sort]').forEach(
+    surukle(ist, '[data-t]', {
+      hedef: '[data-yuva],[data-at]',
+      dokun(e) {
+        D.sec = D.sec === e.dataset.t ? null : e.dataset.t;
+        ciz();
+      },
+      birak(e, h) {
+        const t = e.dataset.t;
+        if (h?.dataset.yuva !== undefined)
+          kaydir(Object.values(dugum), () => (yuvaya(D.y, t, +h.dataset.yuva), ciz()), e);
+        else if (h && atabilir) {
+          atlat(t);
+          gonder(t);
+        } else return false;
+        return true;
+      },
+      bos(h) {
+        // seçili taş boş yuvaya dokununca oraya geçer
+        if (D.sec && h.dataset.yuva !== undefined)
+          kaydir(Object.values(dugum), () => {
+            yuvaya(D.y, D.sec, +h.dataset.yuva);
+            D.sec = null;
+            ciz();
+          });
+      },
+    });
+    root.querySelectorAll('[data-diz]').forEach(
       b =>
         (b.onclick = () => {
-          st.sort = b.dataset.sort;
-          st.slots = arrange(st.sort);
-          paint();
+          D.cift = b.dataset.diz === 'cift';
+          D.sec = null;
+          kaydir(Object.values(dugum), () => {
+            D.y = diz(ids, ok, D.cift);
+            ciz();
+          });
         }),
     );
-    btns.forEach(
-      b =>
-        (b.onclick = () => {
-          if (st.sel) {
-            send({ t: 'g', x: b.dataset.do, c: st.sel });
-            st.sel = null;
-          }
-        }),
-    );
-    paint();
+    if (at) at.onclick = () => D.sec && gonder(D.sec);
+    const benim = root.querySelector('[data-at].hedef');
+    if (benim) benim.onclick = () => D.sec && gonder(D.sec);
   },
 });

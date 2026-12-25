@@ -1,6 +1,10 @@
-import { A, chip, die } from './common.js';
+import { A } from './common.js';
 import { tables } from './tables.js';
-import { range, esc } from '../util.js';
+import { zar } from './zar.js';
+import { olay } from './kart.js';
+import { ses } from './secim.js';
+import { azHareket, atla } from '../hareket.js';
+import { esc } from '../util.js';
 
 const PATH = [
   [4, 0],
@@ -96,8 +100,25 @@ const BASE = [
     [10, 1],
   ],
 ];
-const COL = ['#ff4d4d', '#4aa8ff', '#3ddc84', '#ffd23f'];
 const abs = (seat, r) => (seat * 10 + r) % 40;
+/** Taşın tahtadaki yeri: [satır, sütun]. r: -1 başlangıçta, 0-39 yolda, 40-43 evde */
+const yer = (s, k, r) => (r < 0 ? BASE[s][k] : r >= 40 ? HOME[s][r - 40] : PATH[abs(s, r)]);
+/** Duran tahta. c: köşelerin renkleri (oturanın rengi, boşsa gri) */
+function tahta(c) {
+  const daire = ([r, k], dolgu, cizgi = '#00000040', y = 4.1) =>
+    `<circle cx="${k * 10 + 5}" cy="${r * 10 + 5}" r="${y}" fill="${dolgu}" stroke="${cizgi}" stroke-width=".7"/>`;
+  const kose = [
+    [1, 1],
+    [1, 91],
+    [91, 91],
+    [91, 1],
+  ].map(([y, x], s) => {
+    const X = x > 50 ? 80 : 0,
+      Y = y > 50 ? 80 : 0;
+    return `<rect x="${X + 1 + (X ? 8 : 0)}" y="${Y + 1 + (Y ? 8 : 0)}" width="20" height="20" rx="5" fill="${c[s]}"/><rect x="${X + 1 + (X ? 8 : 0)}" y="${Y + 1 + (Y ? 8 : 0)}" width="20" height="20" rx="5" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".7"/>`;
+  });
+  return `<svg class="kz-zemin" viewBox="0 0 110 110" aria-hidden="true">${kose.join('')}${BASE.flatMap((b, s) => b.map(x => daire(x, '#00000038', '#ffffff59', 3.9))).join('')}<path d="M${PATH.map(([r, k]) => `${k * 10 + 5} ${r * 10 + 5}`).join('L')}Z" fill="none" stroke="#5a4326" stroke-opacity=".5" stroke-width="1.6"/>${PATH.map((x, i) => daire(x, i % 10 ? '#fffdf4' : c[i / 10], i % 10 ? '#5a4326' : '#fff')).join('')}${[0, 1, 2, 3].map(s => `<path d="${['M2.6 0 5.8 2 2.6 4Z', 'M0 2.6 2 5.8 4 2.6Z', 'M3.4 0 .2 2 3.4 4Z', 'M0 3.4 2 .2 4 3.4Z'][s]}" transform="translate(${PATH[s * 10][1] * 10 + 3} ${PATH[s * 10][0] * 10 + 3})" fill="#fff"/>`).join('')}${HOME.flatMap((h, s) => h.map(x => daire(x, c[s], '#fff'))).join('')}<circle cx="55" cy="55" r="4.6" fill="#5a4326"/><path d="M55 51.6l1 2.3 2.5.2-1.9 1.6.6 2.5-2.2-1.4-2.2 1.4.6-2.5-1.9-1.6 2.5-.2z" fill="#ffd985"/></svg>`;
+}
 
 export function legalK(t, seat, d) {
   const pcs = t.pc[seat],
@@ -154,7 +175,9 @@ export const kizma = tables({
       }
       t.die = d;
       t.rollAt = Date.now();
+      t.log = '';
       ctx.fx('sound', 'dice');
+      ctx.mola(700);
       const lg = legalK(t, seat, d);
       if (!lg.length) {
         const allBase = t.pc[seat].every(r => r < 0 || r >= 40);
@@ -175,6 +198,9 @@ export const kizma = tables({
       const m = t.lg.find(x => x[0] === a.k);
       if (!m) return;
       const [k, nr] = m;
+      // ekran taşı bu bilgiyle kare kare yürütür
+      const h = (t.son = { n: (t.son?.n || 0) + 1, s: seat, k, a: t.pc[seat][k], b: nr, zar: t.rollAt, kir: null });
+      ctx.mola((h.a < 0 ? 350 : (nr - h.a) * ADIM) + 350);
       t.pc[seat][k] = nr;
       if (nr < 40) {
         const A_ = abs(seat, nr);
@@ -184,9 +210,8 @@ export const kizma = tables({
           t.pc[s2].forEach((r, j) => {
             if (r >= 0 && r < 40 && abs(s2, r) === A_) {
               t.pc[s2][j] = -1;
-              t.log = `💥 ${ctx.name(p)}, ${ctx.name(q)}'i kırdı! KIZMA BİRADER!`;
-              ctx.fx('sound', 'boom');
-              ctx.fx('shake');
+              h.kir = [s2, j, r];
+              t.log = `${ctx.name(p)} kırdı: kızma ${ctx.name(q)}!`;
             }
           });
         }
@@ -204,7 +229,7 @@ export const kizma = tables({
       t.tries = 0;
       if (t.die === 6) {
         t.phase = 'roll';
-        t.log = `${ctx.name(p)} 6 attı, tekrar!`;
+        t.log = `${ctx.name(p)} 6 attı, bir daha oynuyor`;
         return;
       }
       this.next(t);
@@ -221,60 +246,104 @@ export const kizma = tables({
     t.ps.forEach(q => (sc[q] = t.pc[t.seat[q]].reduce((a, r) => a + Math.max(0, r + 1), 0)));
     return sc;
   },
-  viewT(t, v, ti) {
+  viewT(t, v, ti = 0) {
     const cur = t.ps[t.ti],
       me = v.me,
       mine = me === cur && !t.done,
-      seat = t.seat[me];
-    const cells = {};
-    PATH.forEach(
-      ([r, c], i) => (cells[r + ',' + c] = { cls: 'trk' + ([0, 10, 20, 30].includes(i) ? ' st s' + i / 10 : '') }),
-    );
-    HOME.forEach((h, s) => h.forEach(([r, c]) => (cells[r + ',' + c] = { cls: 'hm', col: COL[s] })));
-    BASE.forEach((b, s) => b.forEach(([r, c]) => (cells[r + ',' + c] = { cls: 'bs', col: COL[s] })));
-    const movable = mine && t.phase === 'move' ? t.lg.map(x => x[0]) : [];
-    // hamle önizlemesi: oynanabilir taşların varacağı kareler
-    if (mine && t.phase === 'move')
-      t.lg.forEach(([, nr]) => {
-        const [rr, cc] = nr >= 40 ? HOME[seat][nr - 40] : PATH[abs(seat, nr)];
-        const key = rr + ',' + cc;
-        cells[key] = { ...(cells[key] || {}), tgt: 1 };
-      });
-    cells['5,5'] = { cls: 'ctr' };
-    for (const q of t.ps) {
-      const s = t.seat[q];
-      t.pc[s].forEach((r, k) => {
-        const [rr, cc] = r < 0 ? BASE[s][k] : r >= 40 ? HOME[s][r - 40] : PATH[abs(s, r)];
-        const key = rr + ',' + cc;
-        cells[key] = { ...(cells[key] || {}), pc: { col: COL[s], q, k, can: q === me && movable.includes(k) } };
-      });
+      seat = t.seat[me],
+      oyna = mine && t.phase === 'move';
+    const renk = [0, 1, 2, 3].map(s => {
+      const q = t.ps.find(q => t.seat[q] === s);
+      return q ? v.col(q) : '#8b97a3';
+    });
+    const kon = ([r, k]) => `--x:${k};--y:${r}`;
+    const tas = t.ps
+      .flatMap(q => t.pc[t.seat[q]].map((r, k) => ({ q, k, r, s: t.seat[q] })))
+      .sort((a, b) => yer(a.s, a.k, a.r)[0] - yer(b.s, b.k, b.r)[0]);
+    const h = `<div class="orta kz"><div class="ludo" data-kizma="${ti}" data-son="${esc(JSON.stringify(t.son || null))}">${tahta(renk)}${
+      oyna
+        ? t.lg
+            .map(
+              ([k, nr]) => `<i class="kz-hedef" data-k="h${k}" style="${kon(yer(seat, k, nr))};--c:${v.col(me)}"></i>`,
+            )
+            .join('')
+        : ''
+    }${tas
+      .map(({ q, k, r, s }) => {
+        const can = oyna && q === me && t.lg.some(x => x[0] === k);
+        return `<${can ? 'button' : 'span'} class="piyon ${can ? 'can' : ''}" data-k="${q}-${k}" data-u="kz${s}${k}" style="${kon(yer(s, k, r))};--c:${v.col(q)}" ${can ? A({ t: 'g', x: 'mv', k }) : ''}>${v.av(q)}</${can ? 'button' : 'span'}>`;
+      })
+      .join('')}</div>${olay(t.winner ? `${v.name(t.winner)} dört taşını da eve soktu!` : t.log)}</div>`;
+    if (t.done) return h;
+    return `${h}<div class="alt kz-alt">${zar(t.die || 6, t.rollAt || 0)}${
+      mine && t.phase === 'roll'
+        ? `<button class="btn big" ${A({ t: 'g', x: 'roll' })}>Zar at</button>`
+        : `<p class="kz-yazi">${oyna ? 'Oynayacağın taşa dokun' : `${v.av(cur)} ${esc(v.name(cur))} oynuyor`}</p>`
+    }</div>`;
+  },
+  mount(root) {
+    for (const b of root.querySelectorAll('[data-kizma]')) {
+      const h = JSON.parse(b.dataset.son),
+        once = YUR[b.dataset.kizma];
+      YUR[b.dataset.kizma] = h?.n || 0;
+      if (!h || once === undefined || once === h.n || h.n < once || azHareket()) continue;
+      yurut(b, h);
     }
-    const curCol = COL[t.seat[cur]];
-    let h = `<div class="kz-head" style="--c:${curCol}">${
-      t.winner
-        ? `<b>🏆 ${esc(v.name(t.winner))} kazandı!</b>`
-        : `<span class="kz-turn">${v.av(cur)} <b>${esc(v.name(cur))}</b><small>${mine ? (t.phase === 'roll' ? 'zar at' : 'taşını seç') : 'oynuyor'}</small></span><span class="dice roll" data-k="${t.rollAt || 0}">${t.die ? die(t.die) : ''}</span>`
-    }</div><div class="small center muted kz-log">${t.log || '&nbsp;'}</div>`;
-    h += `<div class="ludo" style="--turn:${curCol}">${range(121)
-      .map(i => {
-        const r = Math.floor(i / 11),
-          c = i % 11,
-          x = cells[r + ',' + c];
-        if (!x) return '<i></i>';
-        return `<b class="${x.cls || ''} ${x.tgt ? 'tgt' : ''}" style="${x.col ? `--c:${x.col}` : ''}">${x.pc ? `<button class="lp ${x.pc.can ? 'can' : ''}" data-k="${x.pc.q}-${x.pc.k}" style="--p:${x.pc.col}" ${x.pc.can ? A({ t: 'g', x: 'mv', k: x.pc.k }) : ''}>${v.av(x.pc.q)}</button>` : ''}</b>`;
-      })
-      .join('')}</div>`;
-    h += `<div class="kz-seats">${t.ps
-      .map(q => {
-        const pcs = t.pc[t.seat[q]];
-        const home = pcs.filter(r => r >= 40).length,
-          out = pcs.filter(r => r >= 0 && r < 40).length;
-        return `<div class="kz-seat ${q === cur ? 'cur' : ''}" style="--c:${COL[t.seat[q]]}">${v.av(q)}<b>${esc(v.name(q))}</b><small>${home}/4 evde${out ? `, ${out} yolda` : ''}</small></div>`;
-      })
-      .join('')}</div>`;
-    if (mine && t.phase === 'roll') h += `<button class="btn big" ${A({ t: 'g', x: 'roll' })}>🎲 Zar at</button>`;
-    if (mine && t.phase === 'move')
-      h += `<div class="center small">Parlayan taşına dokun. Noktalı kareler varacağı yerler.</div>`;
-    return h;
   },
 });
+
+const ADIM = 150; // bir karelik adım (ms)
+const YUR = {};
+/** Taş kare kare zıplayarak gider; kırılan taş o vardıktan sonra başa döner */
+function yurut(b, h) {
+  const e = b.querySelector(`[data-u="kz${h.s}${h.k}"]`);
+  if (!e) return;
+  atla.add(e.dataset.u);
+  const kare = b.clientWidth / 11,
+    son = yer(h.s, h.k, h.b),
+    fark = r => {
+      const y = yer(h.s, h.k, r);
+      return [(y[1] - son[1]) * kare, (y[0] - son[0]) * kare];
+    };
+  const yol = h.a < 0 ? [-1, 0] : Array.from({ length: h.b - h.a + 1 }, (_, i) => h.a + i),
+    n = yol.length - 1,
+    ms = h.a < 0 ? 350 : ADIM,
+    // zar yuvarlanırken gelen tek seçenekli hamle, zar durunca başlar
+    bekle = Date.now() - h.zar < 900 ? 620 : 0;
+  const kf = [];
+  yol.forEach((r, i) => {
+    const [x, y] = fark(r);
+    if (i) {
+      const [a, c] = fark(yol[i - 1]);
+      kf.push({
+        offset: (i - 0.5) / n,
+        transform: `translate(${(a + x) / 2}px,${(c + y) / 2 - kare * 0.5}px) scale(1.12)`,
+      });
+    }
+    kf.push({ offset: i / n, transform: `translate(${x}px,${y}px)` });
+  });
+  e.style.zIndex = 5;
+  e.animate(kf, { duration: ms * n, delay: bekle, fill: 'backwards', easing: 'linear' }).onfinish = () =>
+    (e.style.zIndex = '');
+  for (let i = 1; i <= n; i++) setTimeout(() => ses('adim'), bekle + ms * i - 20);
+  if (!h.kir) return;
+  const [s2, j, r] = h.kir,
+    q = b.querySelector(`[data-u="kz${s2}${j}"]`);
+  if (!q) return;
+  atla.add(q.dataset.u);
+  const ev = yer(s2, j, -1),
+    y = yer(s2, j, r),
+    dx = (y[1] - ev[1]) * kare,
+    dy = (y[0] - ev[0]) * kare,
+    varis = bekle + ms * n;
+  setTimeout(() => ses('boom'), varis);
+  q.style.zIndex = 6;
+  q.animate(
+    [
+      { transform: `translate(${dx}px,${dy}px)` },
+      { transform: `translate(${dx * 0.5}px,${dy * 0.5 - kare * 2}px) scale(1.5) rotate(300deg)`, offset: 0.5 },
+      { transform: 'none' },
+    ],
+    { duration: 620, delay: varis, fill: 'backwards', easing: 'ease-in-out' },
+  ).onfinish = () => (q.style.zIndex = '');
+}

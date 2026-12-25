@@ -1,5 +1,6 @@
-import { A, chip, board, waiting, title, hostBtn } from './common.js';
-import { cardHtml } from './cards.js';
+import { A, chip, board, title, hostBtn } from './common.js';
+import { kart, arka, el, deste, olay } from './kart.js';
+import { secili, yenidenCiz } from './secim.js';
 import { esc, pick, shuffle, range } from '../util.js';
 
 const zero = ps => Object.fromEntries(ps.map(p => [p, 0]));
@@ -10,10 +11,11 @@ const RKN = { A: 'As', J: 'Vale', Q: 'Kız', K: 'Papaz' };
 const rname = r => RKN[r] || r;
 const deck52 = () => shuffle(SU.flatMap(s => RK.map(r => s + r)));
 const rank = c => c.slice(1);
-const back = n => `<span class="pc-back">${n}</span>`;
 
-/* ═════════ SON KART (UNO kuralları) ═════════ */
-const UC = { R: '#e53935', Y: '#fbc02d', G: '#43a047', B: '#1e88e5' };
+/* ═════════ SON KART ═════════ */
+// okeyin dört rengi; her rengin ayrı şekli var, renk ayırt edemeyen de oynayabilir
+const UC = { R: '#d62828', Y: '#e8a712', G: '#1b8a4b', B: '#1e6fd9' };
+const SEKIL = { R: '●', Y: '★', G: '▲', B: '■' };
 const UN = { R: 'Kırmızı', Y: 'Sarı', G: 'Yeşil', B: 'Mavi' };
 const unoDeck = () => {
   const d = [];
@@ -29,14 +31,16 @@ const unoDeck = () => {
 };
 const ucol = c => (c === 'W' || c === 'F' ? null : c[0]);
 const uval = c => (c === 'W' || c === 'F' ? c : c.slice(1));
-const ulabel = v => ({ S: '⊘', R: '⇄', D: '+2', W: '🌈', F: '+4' })[v] || v;
+const ulabel = v => ({ S: '⊘', R: '⇄', D: '+2', W: '✦', F: '+4' })[v] || v;
 const upts = c => {
   const v = uval(c);
   return v === 'W' || v === 'F' ? 50 : 'SRD'.includes(v) ? 20 : +v;
 };
-export const unoCard = (c, attrs = '', cls = '', col) => {
-  const k = ucol(c) || col;
-  return `<button class="uno ${ucol(c) ? '' : 'wild'} ${cls}" data-k="${c}" style="--u:${k ? UC[k] : '#222'}" ${attrs}><b>${ulabel(uval(c))}</b></button>`;
+export const sonKart = (c, { ek = '', sinif = '', u = c, nereden = '', renk } = {}) => {
+  const k = ucol(c) || renk,
+    v = uval(c),
+    t = ek ? 'button' : 'span';
+  return `<${t} class="skart ${ucol(c) ? '' : 'joker'} ${sinif}" data-k="${u}" data-u="${u}" ${nereden ? `data-nereden="${nereden}"` : ''} style="--u:${k ? UC[k] : '#2a2f3a'}" aria-label="${k ? UN[k] + ' ' : ''}${{ S: 'atla', R: 'yön değiştir', D: 'iki çek', W: 'renk değiştir', F: 'dört çek' }[v] || v}" ${ek}><i>${ulabel(v)}<s>${ucol(c) ? SEKIL[k] : ''}</s></i><b>${ulabel(v)}</b></${t}>`;
 };
 
 export function canPlay(t, c) {
@@ -104,14 +108,14 @@ export const sonkart = {
       if (g.hands[p]?.length <= 2) {
         g.said[p] = 1;
         if (g.uno === p) g.uno = null;
-        ctx.say(`${ctx.name(p)}: UNO!`, '🟥');
+        ctx.say(`${ctx.name(p)}: Son kart!`, '☝️');
         ctx.fx('sound', 'korna');
       }
       return;
     }
     if (a.x === 'catch' && g.uno && p !== g.uno && g.ps.includes(p)) {
       draw(g, g.uno, 2);
-      g.msg = `🚨 ${ctx.name(p)} yakaladı! ${ctx.name(g.uno)} UNO demedi, 2 kart çekti`;
+      g.msg = `🚨 ${ctx.name(p)} yakaladı! ${ctx.name(g.uno)} "son kart" demedi, 2 kart çekti`;
       ctx.fx('sound', 'siren');
       g.uno = null;
       return;
@@ -185,6 +189,8 @@ export const sonkart = {
       const legal4 = !h.some(c => c !== a.c && ucol(c) === g.color);
       h.splice(i, 1);
       g.disc.push(a.c);
+      g.by = p;
+      g.atis = (g.atis || 0) + 1;
       ctx.fx('sound', 'card');
       if (h.length === 1 && !g.said[p]) g.uno = p;
       if (h.length !== 1) delete g.said[p];
@@ -240,44 +246,53 @@ export const sonkart = {
       my = g.hands[me],
       top = g.disc.at(-1),
       myTurn = cur === me && g.phase !== 'over';
-    let h = title(sonkart, `El ${g.round}/${g.rounds}`);
-    h += `<div class="opps">${g.ps
-      .filter(q => q !== me)
-      .map(
-        q =>
-          `<div class="${q === cur ? 'cur' : ''}">${chip(v, q)} ${back(g.hands[q].length)}${g.hands[q].length === 1 ? '<b class="warn">UNO</b>' : ''}</div>`,
-      )
-      .join('')}</div>`;
-    h += `<div class="uno-table"><div class="uno-deck">${back(g.deck.length)}</div>${unoCard(top, 'disabled', 'top', g.color)}<div class="uno-col" style="--u:${UC[g.color]}">${UN[g.color]}</div><div class="uno-dir">${g.dir > 0 ? '↻' : '↺'}</div></div>`;
-    if (g.msg) h += `<div class="center small"><b>${esc(g.msg)}</b></div>`;
-    if (g.uno && g.uno !== me && g.ps.includes(me))
-      h += `<button class="btn big danger" ${A({ t: 'g', x: 'catch' })}>🚨 ${esc(v.name(g.uno))} UNO demedi! Yakala</button>`;
+    let h =
+      title(sonkart, `El ${g.round}/${g.rounds}`) +
+      `<div class="orta"><div class="masa son-masa">${deste(
+        g.deck.length,
+        myTurn && g.phase === 'play' && !g.drawn ? A({ t: 'g', x: 'draw' }) : '',
+        myTurn && g.phase === 'play' && !g.drawn ? 'Kart çek' : '',
+      )}${sonKart(top, { sinif: 'ust-kart', nereden: g.by || 'deste', renk: g.color, u: 'yer' + (g.atis || 0) + top })}<div class="son-renk" style="--u:${UC[g.color]}"><b>${SEKIL[g.color]}</b><span>${UN[g.color]}</span><i class="${g.dir > 0 ? '' : 'ters'}" aria-label="Oyun yönü">↻</i></div></div>${olay(g.msg)}`;
     if (g.phase === 'over')
       return (
         h +
         board(v, g.score, 'Puanlar') +
-        hostBtn(v, g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki el', { t: 'g', x: 'next' }, 'big')
+        `</div><div class="alt">${hostBtn(v, g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki el', { t: 'g', x: 'next' }, 'big')}</div>`
       );
+    h += '</div>';
+    if (!my) return h;
+    let ust = '';
+    if (g.uno && g.uno !== me)
+      ust = `<button class="btn danger genis" ${A({ t: 'g', x: 'catch' })}>${esc(v.name(g.uno))} "son kart" demedi, yakala!</button>`;
     if (myTurn && g.phase === 'f4')
-      h += `<div class="card center"><h4>${esc(v.name(g.f4.by))} sana +4 attı</h4><p class="small muted">Elinde önceki renkten kart varken attığını düşünüyorsan itiraz et. Haklıysan 4 kartı o çeker, haksızsan sen 6 çekersin.</p><div class="grid2"><button class="btn" ${A({ t: 'g', x: 'accept' })}>Kabul (+4)</button><button class="btn danger" ${A({ t: 'g', x: 'challenge' })}>İtiraz et</button></div></div>`;
+      ust = `<div class="card ihale"><h4>${esc(v.name(g.f4.by))} sana +4 attı</h4><p class="ipucu">Elinde önceki renkten kart vardıysa itiraz et. Haklıysan 4 kartı o çeker, haksızsan sen 6 çekersin.</p><div class="grid2"><button class="btn" ${A({ t: 'g', x: 'accept' })}>4 kart çek</button><button class="btn danger" ${A({ t: 'g', x: 'challenge' })}>İtiraz et</button></div></div>`;
     else if (myTurn && g.phase === 'color')
-      h += `<div class="card center"><h4>Renk seç</h4><div class="grid2">${Object.keys(UC)
-        .map(
-          c =>
-            `<button class="btn" style="background:${UC[c]};color:#fff;box-shadow:0 5px 0 #0005" ${A({ t: 'g', x: 'color', c })}>${UN[c]}</button>`,
-        )
+      ust = `<div class="card ihale"><h4>Rengi seç</h4><div class="renk-s">${Object.keys(UC)
+        .map(c => `<button style="--u:${UC[c]}" ${A({ t: 'g', x: 'color', c })}><b>${SEKIL[c]}</b>${UN[c]}</button>`)
         .join('')}</div></div>`;
-    else h += `<div class="center">${myTurn ? '<b class="ok">Sıra sende!</b>' : `Sıra: ${chip(v, cur)}`}</div>`;
-    if (my) {
-      h += `<div class="hand uno-hand">${my
-        .map(c => {
-          const ok = myTurn && g.phase === 'play' && canPlay(g, c) && (!g.drawn || c === g.drawn);
-          return unoCard(c, ok ? A({ t: 'g', x: 'play', c }) : 'disabled', ok ? 'can' : '');
-        })
-        .join('')}</div>`;
-      h += `<div class="row center">${myTurn && g.phase === 'play' && !g.drawn ? `<button class="btn ghost" ${A({ t: 'g', x: 'draw' })}>🂠 Kart çek</button>` : ''}${myTurn && g.drawn ? `<button class="btn ghost" ${A({ t: 'g', x: 'pass' })}>Pas geç</button>` : ''}${my.length <= 2 && !g.said[me] ? `<button class="btn danger" ${A({ t: 'g', x: 'uno' })}>UNO!</button>` : ''}</div>`;
+    else {
+      const dugme =
+        (myTurn && g.drawn ? `<button class="btn ghost sm" ${A({ t: 'g', x: 'pass' })}>Pas geç</button>` : '') +
+        (my.length <= 2 && !g.said[me]
+          ? `<button class="btn ana sm" ${A({ t: 'g', x: 'uno' })}>Son kart!</button>`
+          : '');
+      ust += dugme ? `<div class="el-dugme">${dugme}</div>` : '';
     }
-    return h;
+    return (
+      h +
+      el(
+        my
+          .map(c => {
+            const ok = myTurn && g.phase === 'play' && canPlay(g, c) && (!g.drawn || c === g.drawn);
+            return ok
+              ? sonKart(c, { ek: A({ t: 'g', x: 'play', c }), sinif: 'oynar', nereden: 'deste' })
+              : sonKart(c, { sinif: myTurn ? 'soluk' : '', nereden: 'deste' });
+          })
+          .join(''),
+        my.length,
+        ust,
+      )
+    );
   },
 };
 
@@ -313,7 +328,7 @@ export const papaz = {
       hands,
       out: [],
       ti: 0,
-      msg: 'Eşler otomatik atıldı. Sıradaki oyuncunun kartlarından birini seç!',
+      msg: 'Eşler atıldı. Papazı elinde bırakan kaybeder.',
       last: null,
     };
     this.fix(g);
@@ -357,7 +372,7 @@ export const papaz = {
       g.msg = `${ctx.name(p)}, ${ctx.name(t)}'den kart çekti`;
       if (rank(c) === 'K') ctx.fx('sound', 'evil');
     }
-    g.last = { p, t };
+    g.last = { p, t, es: pair ? [pair, c] : null, at: Date.now() };
     g.ti = (g.ti + 1) % g.ps.length;
     this.fix(g);
     const al = this.active(g);
@@ -379,22 +394,23 @@ export const papaz = {
       cur = g.ps[g.ti],
       t = this.target(g),
       my = g.hands[me];
+    const es = g.last?.es;
     let h =
       title(papaz) +
-      `<div class="opps">${g.ps
-        .filter(q => q !== me)
-        .map(
-          q =>
-            `<div class="${q === cur ? 'cur' : ''}">${chip(v, q)} ${g.out.includes(q) ? '✅' : back(g.hands[q].length)}</div>`,
-        )
-        .join('')}</div>`;
-    h += `<div class="center small">${esc(g.msg)}</div>`;
-    if (me === cur)
-      h += `<div class="card center"><b>${esc(v.name(t))}</b>'in kartlarından birini seç:<div class="hand">${g.hands[t].map((_, i) => `<button class="pc-card backside" ${A({ t: 'g', x: 'pick', i })}>?</button>`).join('')}</div></div>`;
-    else h += `<div class="center">Sıra: ${chip(v, cur)} → ${chip(v, t)}</div>`;
-    if (my)
-      h += `<div class="center small">Senin kartların (${my.length})${g.out.includes(me) ? ' ✅ Kurtuldun!' : ''}</div><div class="hand">${my.map(c => cardHtml(c, 'disabled', rank(c) === 'K' ? 'king' : '')).join('')}</div>`;
-    return h;
+      `<div class="orta">${
+        me === cur
+          ? `<p class="soru">${esc(v.name(t))} kartlarını uzattı, birini çek</p><div class="yelpaze" data-yer="yelpaze" style="--n:${g.hands[t].length}">${g.hands[t].map((_, i) => `<button class="kart arka oynar" style="--i:${i}" data-k="u${t}${i}" aria-label="${i + 1}. kart" ${A({ t: 'g', x: 'pick', i })}></button>`).join('')}</div>`
+          : `<div class="masa papaz-masa"><span class="kim-kim"><b>${v.av(cur)}</b>${esc(v.name(cur))}</span>${deste(g.hands[t].length)}<span class="kim-kim"><b>${v.av(t)}</b>${esc(v.name(t))}</span></div>`
+      }${es ? `<div class="es-cift" data-k="es${g.last.at}">${es.map(c => kart(c, { sinif: 'mini', u: 'es' + c })).join('')}</div>` : ''}${olay(g.msg)}</div>`;
+    if (!my) return h;
+    return (
+      h +
+      el(
+        my.map(c => kart(c, { sinif: rank(c) === 'K' ? 'papaz' : '', nereden: 'yelpaze' })).join(''),
+        my.length,
+        g.out.includes(me) ? '<p class="el-ust"><b>Kurtuldun!</b> Papaz sende kalmadı.</p>' : '',
+      )
+    );
   },
 };
 
@@ -438,10 +454,10 @@ export const yalanci = {
       const loser = lie ? g.last.p : p;
       g.hands[loser].push(...g.pile);
       g.hands[loser].sort((a, b) => RK.indexOf(rank(a)) - RK.indexOf(rank(b)));
-      g.reveal = { cs: g.last.cs, lie, by: p, liar: g.last.p, at: Date.now() };
+      g.reveal = { cs: g.last.cs, r: g.last.r, lie, by: p, liar: g.last.p, alan: loser, at: Date.now() };
       g.msg = lie
-        ? `🤥 YALAN! ${ctx.name(g.last.p)} yığını aldı (${g.pile.length} kart)`
-        : `😇 Doğruymuş! ${ctx.name(p)} yığını aldı (${g.pile.length} kart)`;
+        ? `Yalan! ${ctx.name(g.last.p)} yığını aldı (${g.pile.length} kart)`
+        : `Doğruymuş! ${ctx.name(p)} yığını aldı (${g.pile.length} kart)`;
       ctx.fx('sound', lie ? 'boo' : 'tada');
       g.pile = [];
       g.last = null;
@@ -473,7 +489,10 @@ export const yalanci = {
     }
   },
   tick(g, ctx) {
-    if (g.reveal && Date.now() - g.reveal.at > 4000) g.reveal = null;
+    if (g.reveal && Date.now() - g.reveal.at > 4000) {
+      g.toplandi = { p: g.reveal.alan, k: g.reveal.at };
+      g.reveal = null;
+    }
     // son kartını atan, 8 sn içinde kimse itiraz etmezse kazanır
     if (g.last && !g.hands[g.last.p].length && Date.now() - g.last.at > 8000) {
       this.settle(g);
@@ -489,43 +508,52 @@ export const yalanci = {
     const me = v.me,
       cur = g.ps[g.ti],
       my = g.hands[me];
+    const R = rname(RK[g.ri]);
     let h =
-      title(yalanci) +
-      `<div class="opps">${g.ps
-        .filter(q => q !== me)
-        .map(q => `<div class="${q === cur ? 'cur' : ''}">${chip(v, q)} ${back(g.hands[q].length)}</div>`)
-        .join('')}</div>`;
-    h += `<div class="pile">${g.pile.length ? back(g.pile.length) : '<span class="muted">Yığın boş</span>'}</div>`;
-    if (g.msg) h += `<div class="center"><b>${esc(g.msg)}</b></div>`;
-    if (g.reveal) h += `<div class="card center pop">${g.reveal.cs.map(c => cardHtml(c, 'disabled')).join('')}</div>`;
-    if (g.last && g.last.p !== me && my)
-      h += `<button class="btn big danger" ${A({ t: 'g', x: 'yalan' })}>🤥 YALAN!</button>`;
-    h += `<div class="center">${me === cur ? `<b class="ok">Sıra sende:</b> <b>${rname(RK[g.ri])}</b> atman gerekiyor (yalan da söyleyebilirsin)` : `Sıra: ${chip(v, cur)} · ${rname(RK[g.ri])} atacak`}</div>`;
-    if (my)
-      h += `<div class="hand" data-ysel>${my.map(c => cardHtml(c, `data-c="${c}"`)).join('')}</div>${me === cur && !g.reveal ? `<button class="btn big" data-yplay disabled>Seçilenleri at</button>` : ''}`;
-    return h;
+      title(yalanci, `${g.pile.length} kart yığında`) +
+      `<div class="orta"><div class="masa">${
+        g.reveal
+          ? `<div class="acilan ${g.reveal.lie ? 'yalan' : 'dogru'}">${g.reveal.cs.map(c => kart(c, { masa: true, u: 'a' + c, sinif: 'don' })).join('')}<b class="damga">${g.reveal.lie ? 'YALAN' : 'DOĞRU'}</b></div>`
+          : g.pile.length
+            ? `<div class="yigin kapali" data-yer="yigin">${g.pile
+                .slice(-5)
+                .map(
+                  (_, i, a) =>
+                    `<span class="kart arka y${i}" data-masa data-u="k${g.pile.length - a.length + i}" data-k="k${g.pile.length - a.length + i}" ${g.last ? `data-nereden="${g.last.p}"` : ''}></span>`,
+                )
+                .join('')}<small>${g.pile.length} kart</small></div>`
+            : '<span class="bos-yer">Yığın boş</span>'
+      }</div>${olay(g.msg)}<i hidden data-k="${g.toplandi?.k || 0}" data-topla="${g.toplandi?.p || ''}"></i></div>`;
+    if (!my) return h;
+    const sira = me === cur && !g.reveal,
+      sec = secili('yalanci' + g.startAt, my);
+    const ust =
+      (g.last && g.last.p !== me && !g.reveal
+        ? `<button class="btn danger genis" ${A({ t: 'g', x: 'yalan' })}>${esc(v.name(g.last.p))} yalan söylüyor!</button>`
+        : '') +
+      `<p class="el-ust">${me === cur ? `<b>${R}</b> atman gerekiyor. Başka kart atıp öyle de söyleyebilirsin.` : `${esc(v.name(cur))} <b>${R}</b> atacak`}</p>`;
+    return (
+      h +
+      el(
+        my.map(c => kart(c, { ek: `data-sec="${c}"`, sinif: sec.has(c) ? 'sel' : '', nereden: 'yigin' })).join(''),
+        my.length,
+        ust,
+        sira
+          ? `<button class="btn big" ${sec.size ? A({ t: 'g', x: 'play', cs: [...sec] }) : 'disabled'}>${sec.size ? `${sec.size} kartı "${R}" diye at` : 'Atacağın kartları seç'}</button>`
+          : '',
+      )
+    );
   },
-  mount(root, v, send) {
-    const hand = root.querySelector('[data-ysel]');
-    if (!hand) return;
-    const btn = root.querySelector('[data-yplay]');
-    const sel = new Set();
-    hand.querySelectorAll('[data-c]').forEach(
+  mount(root, v, send, S) {
+    root.querySelectorAll('[data-sec]').forEach(
       b =>
         (b.onclick = () => {
-          const c = b.dataset.c;
-          sel.has(c) ? sel.delete(c) : sel.size < 4 && sel.add(c);
-          b.classList.toggle('sel', sel.has(c));
-          if (btn) {
-            btn.disabled = !sel.size;
-            btn.textContent = sel.size ? `${sel.size} kart at` : 'Seçilenleri at';
-          }
+          const sec = secili('yalanci' + S.g.startAt),
+            c = b.dataset.sec;
+          sec.has(c) ? sec.delete(c) : sec.size < 4 && sec.add(c);
+          yenidenCiz();
         }),
     );
-    if (btn)
-      btn.onclick = () => {
-        if (sel.size) send({ t: 'g', x: 'play', cs: [...sel] });
-      };
   },
 };
 
@@ -606,27 +634,33 @@ export const otuzbir = {
   view(g, v) {
     const me = v.me,
       my = g.hands[me];
-    let h = title(otuzbir, `El ${g.round}/${g.rounds}`);
-    if (g.phase === 'play') {
-      if (my) {
-        const val = val31(my);
-        h += `<div class="center big">${val}${val > 31 ? ' 💥 YANDIN' : val === 31 ? ' 🎯' : ''}</div><div class="hand">${my.map(c => cardHtml(c, 'disabled')).join('')}</div>`;
-        if (!g.st[me])
-          h += `<div class="grid2"><button class="btn big" ${A({ t: 'g', x: 'hit' })}>🂠 Kart çek</button><button class="btn big ghost" ${A({ t: 'g', x: 'stand' })}>✋ Dur</button></div>`;
-      }
-      h +=
-        waiting(v, g.ps, g.st) +
-        `<div class="small center">${g.ps.map(p => `${v.av(p)} ${g.hands[p].length} kart${g.st[p] === 'bust' ? ' 💥' : g.st[p] ? ' ✋' : ''}`).join(' · ')}</div>`;
-    } else {
-      h += g.ps
-        .map(
-          p =>
-            `<div class="card"><div class="row">${chip(v, p)}<b class="big">${val31(g.hands[p])}</b><span class="pts">${g.gain[p] > 0 ? '+' : ''}${g.gain[p]}</span></div><div class="hand">${g.hands[p].map(c => cardHtml(c, 'disabled')).join('')}</div></div>`,
-        )
-        .join('');
-      h +=
-        board(v, g.score) + hostBtn(v, g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki el', { t: 'g', x: 'next' }, 'big');
-    }
-    return h;
+    const durum = p => (g.st[p] === 'bust' ? 'Yandı' : g.st[p] ? 'Durdu' : 'Düşünüyor');
+    const el31 = (p, acik) =>
+      `<div class="o31 ${g.st[p] || ''}" data-k="o${p}"><span class="tav" style="--c:${v.col(p)}">${v.av(p)}</span><span class="tad">${p === me ? 'Sen' : esc(v.name(p))}<small>${acik ? (g.gain[p] > 0 ? `+${g.gain[p]} puan` : g.gain[p] < 0 ? 'Yandı, -1' : 'Kazanamadı') : durum(p)}</small></span><span class="o31-k">${g.hands[p].map((c, i) => (acik ? kart(c, { sinif: 'mini don', u: p + i }) : arka('', 'mini', p + i))).join('')}</span>${acik ? `<b>${val31(g.hands[p])}</b>` : ''}</div>`;
+    const h = title(otuzbir, `El ${g.round}/${g.rounds}`);
+    if (g.phase !== 'play')
+      return `${h}<div class="orta">${g.ps
+        .slice()
+        .sort((a, b) => g.gain[b] - g.gain[a] || val31(g.hands[b]) - val31(g.hands[a]))
+        .map(p => el31(p, true))
+        .join(
+          '',
+        )}</div><div class="alt">${hostBtn(v, g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki el', { t: 'g', x: 'next' }, 'big')}</div>`;
+    const val = my ? val31(my) : 0;
+    return `${h}<div class="orta">${g.ps
+      .filter(p => p !== me)
+      .map(p => el31(p, false))
+      .join('')}${deste(g.d.length, '', 'Deste')}</div>${
+      my
+        ? el(
+            my.map((c, i) => kart(c, { u: 'b' + i + c, nereden: 'deste' })).join(''),
+            my.length,
+            `<div class="toplam31 ${val > 31 ? 'yandi' : val === 31 ? 'tam' : ''}"><b data-say="${val}">${val}</b><span>${val > 31 ? 'Yandın!' : val === 31 ? 'Tam 31!' : g.st[me] ? 'Durdun, diğerleri bekleniyor' : `31'e ${31 - val} kaldı`}</span></div>`,
+            g.st[me]
+              ? ''
+              : `<div class="grid2"><button class="btn" ${A({ t: 'g', x: 'stand' })}>Dur</button><button class="btn ana" ${A({ t: 'g', x: 'hit' })}>Kart çek</button></div>`,
+          )
+        : ''
+    }`;
   },
 };

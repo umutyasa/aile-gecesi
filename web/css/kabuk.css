@@ -1786,3 +1786,35 @@ body.myturn::after {
     grid-template-columns: repeat(4, 1fr);
   }
 }
+/* düelloda herkesin taşı */
+.rz-x::before {
+  content: '✕ ';
+  color: #ff8a80;
+}
+.rz-o::before {
+  content: '○ ';
+  color: #8fd0ff;
+}
+.rz-kirmizi::before,
+.rz-sari::before,
+.rz-beyaz::before,
+.rz-siyah::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 50%;
+  vertical-align: -0.5px;
+  background: #f0433a;
+}
+.rz-sari::before {
+  background: #ffcb45;
+}
+.rz-beyaz::before {
+  background: var(--ivory);
+}
+.rz-siyah::before {
+  background: #1f1b18;
+  box-shadow: 0 0 0 1px #ffffff80;
+}

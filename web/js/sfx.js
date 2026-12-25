@@ -179,6 +179,43 @@ const S = {
     for (let i = 0; i < 14; i++) noise(0.04, 0.12, i * 0.035, 0, { bp: 2400 + Math.random() * 800, q: 1 });
   },
   tile: () => knock(1700, 0.32),
+  // masadan toplama: art arda sürtünen kartlar
+  take: () => {
+    for (let i = 0; i < 4; i++) noise(0.06, 0.14, i * 0.045, 0, { bp: 2300 + i * 350, q: 0.9, send: 0.08 });
+    tone(880, 0.22, 'sine', 0.07, 0.17, 0, { send: 0.3 });
+  },
+  // kart çevirme
+  cevir: () => {
+    noise(0.05, 0.16, 0, 0, { bp: 3000, q: 0.9, send: 0.05 });
+    tone(620, 0.07, 'sine', 0.09, 0.03, 260, { send: 0.1 });
+  },
+  // kalemle çizme
+  cizik: () => {
+    noise(0.12, 0.1, 0, 0, { bp: 4200, q: 1.4, send: 0.04 });
+    noise(0.1, 0.09, 0.12, 0, { bp: 3600, q: 1.4, send: 0.04 });
+  },
+  // pulun yuvaya düşmesi ve sekmesi
+  dusme: () => {
+    knock(1200, 0.34, 0.24);
+    knock(1500, 0.14, 0.38);
+    knock(1700, 0.06, 0.46);
+  },
+  // piyon adımı
+  adim: () => knock(2100, 0.2),
+  su: () => {
+    noise(0.4, 0.2, 0, 0, { bp: 700, q: 0.7, send: 0.35 });
+    tone(320, 0.2, 'sine', 0.1, 0.03, -170);
+  },
+  isabet: () => {
+    noise(0.35, 0.34, 0, 0, { bp: 380, q: 0.6, send: 0.35 });
+    tone(140, 0.3, 'sine', 0.35, 0, -70);
+  },
+  // taş kâğıt makas: üç sallama
+  yumruk: () => [0, 0.27, 0.54].forEach((t, i) => tone(150 + i * 12, 0.12, 'sine', 0.4, t, -50, { send: 0.1 })),
+  damga: () => {
+    tone(105, 0.22, 'sine', 0.5, 0.45, -40);
+    noise(0.08, 0.3, 0.45, 0, { bp: 700, q: 0.8 });
+  },
   whoosh: () => noise(0.35, 0.18, 0, 0, { bp: 1800, q: 0.6, send: 0.3 }),
   build: () => {
     knock(900, 0.3);

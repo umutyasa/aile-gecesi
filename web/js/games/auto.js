@@ -440,6 +440,7 @@ const ILERI = {
   sonkart: [['over', 'next', 12]],
   otuzbir: [['rev', 'next', 10]],
   okey: [['over', 'nexthand', 12]],
+  batak: [['over', 'nexthand', 9]],
 };
 function narr(g) {
   const t = g.k % 2;

@@ -113,7 +113,7 @@ export const GIZLE = {
     ...g,
     bag: [],
     force: undefined,
-    ...(g.cards[me] ? { cards: { [me]: g.cards[me] }, mk: yalniz(g.mk, me) } : {}),
+    ...(g.cards[me] ? { cards: { [me]: g.cards[me] } } : {}),
   }),
   vampir(g, me) {
     if (g.phase === 'over') return { ...g, shield: undefined };
@@ -148,6 +148,7 @@ export const GIZLE = {
     hands: eller(t.hands, me),
     cap: eller(t.cap, null),
     pile: t.pile.map((c, i) => (i >= t.pile.length - 4 ? c : 0)),
+    al: t.al && { ...t.al, cs: t.al.cs.map((c, i) => (i >= t.al.cs.length - 4 ? c : 0)) },
   })),
   batak: masalar((t, me) => ({ ...t, hands: eller(t.hands, me) })),
   okey: masalar((t, me) => ({
@@ -174,7 +175,7 @@ export const GIZLE = {
     pile: bos(g.pile),
     last: g.last ? { p: g.last.p, r: g.last.r, at: g.last.at, cs: bos(g.last.cs) } : g.last,
   }),
-  otuzbir: (g, me) => ({ ...g, d: [], hands: g.phase === 'play' ? eller(g.hands, me) : g.hands }),
+  otuzbir: (g, me) => ({ ...g, d: bos(g.d), hands: g.phase === 'play' ? eller(g.hands, me) : g.hands }),
   emlak: (g, me) => ({
     ...g,
     forceDice: undefined,
