@@ -72,7 +72,7 @@ function hamleler(S, me) {
     L.push({ t: 'g', x: 'tap', ms: 150 + rnd(400), early: S.g.phase === 'wait' });
   if (S.gameId === 'okey' && /data-taslat/.test(h))
     L.push({ t: 'g', x: 'disc', c: sec(S.g.tabs.find(t => t.ps.includes(me)).racks[me]) });
-  if (S.gameId === 'emlak' && /data-trade-send/.test(h) && !rnd(6)) {
+  if (S.gameId === 'emlak' && S.g.ps[S.g.ti] === me && ['roll', 'act'].includes(S.g.phase) && !rnd(6)) {
     const g = S.g,
       to = sec(g.ps.filter(p => p !== me));
     const mal = p =>

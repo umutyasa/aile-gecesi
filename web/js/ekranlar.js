@@ -7,7 +7,7 @@ import { activeIds, buradakiler } from './engine.js';
 import { GAMES, CATS } from './games/index.js';
 import { META } from './games/meta.js';
 import { gicon, ui } from './icons.js';
-import { esc, AVATARS, ranking } from './util.js';
+import { esc, sayi, AVATARS, ranking } from './util.js';
 import { rapor, hataSayisi } from './errlog.js';
 import { A_, alttan, ayarSatirlari, anahtar } from './kabuk.js';
 import { azHareket } from './hareket.js';
@@ -216,7 +216,7 @@ function puanTablosu(S, tot, ad) {
   return `<section class="card tablo"><h4>${ad}</h4>${r
     .map(
       ([p, s, sira]) =>
-        `<div class="tsat ${p === me.pid ? 'ben' : ''}" data-k="${p}"><b class="tsira s${sira}">${sira + 1}</b><span class="tav" style="--c:${S.players[p].color}">${S.players[p].av}</span><span class="tad">${esc(S.players[p].name)}</span><b class="tpuan" data-say="${s}">${s}</b></div>`,
+        `<div class="tsat ${p === me.pid ? 'ben' : ''}" data-k="${p}"><b class="tsira s${sira}">${sira + 1}</b><span class="tav" style="--c:${S.players[p].color}">${S.players[p].av}</span><span class="tad">${esc(S.players[p].name)}</span><b class="tpuan" data-say="${s}">${sayi(s)}</b></div>`,
     )
     .join('')}</section>`;
 }
@@ -269,7 +269,7 @@ export function sonuc(S) {
   h += `<section class="card tablo"><div class="tsat tbas"><span></span><span></span><span>Oyuncu</span><small>Oyun</small><small>Kazanç</small><small>${S.night ? 'Gece' : 'Toplam'}</small></div>${r
     .map(
       ([p, s, sira]) =>
-        `<div class="tsat dokum ${p === me.pid ? 'ben' : ''}" data-k="${p}"><b class="tsira s${sira}">${sira + 1}</b><span class="tav" style="--c:${S.players[p].color}">${S.players[p].av}</span><span class="tad">${esc(S.players[p].name)}</span><span>${s}</span><b class="tart">+${L.pts[p] ?? 0}</b><b class="tpuan" data-say="${tot[p] || 0}" data-once="${(tot[p] || 0) - (L.pts[p] ?? 0)}">${tot[p] || 0}</b></div>`,
+        `<div class="tsat dokum ${p === me.pid ? 'ben' : ''}" data-k="${p}"><b class="tsira s${sira}">${sira + 1}</b><span class="tav" style="--c:${S.players[p].color}">${S.players[p].av}</span><span class="tad">${esc(S.players[p].name)}</span><span>${sayi(s)}</span><b class="tart">+${L.pts[p] ?? 0}</b><b class="tpuan" data-say="${tot[p] || 0}" data-once="${(tot[p] || 0) - (L.pts[p] ?? 0)}">${sayi(tot[p] || 0)}</b></div>`,
     )
     .join('')}</section>`;
   if (app.role === 'player') {

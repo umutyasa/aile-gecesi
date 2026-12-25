@@ -3,7 +3,7 @@ import { tables } from './tables.js';
 import { zar } from './zar.js';
 import { olay } from './kart.js';
 import { ses } from './secim.js';
-import { azHareket, atla } from '../hareket.js';
+import { azHareket, atla, adimla } from '../hareket.js';
 import { esc } from '../util.js';
 
 const PATH = [
@@ -310,22 +310,7 @@ function yurut(b, h) {
     ms = h.a < 0 ? 350 : ADIM,
     // zar yuvarlanırken gelen tek seçenekli hamle, zar durunca başlar
     bekle = Date.now() - h.zar < 900 ? 620 : 0;
-  const kf = [];
-  yol.forEach((r, i) => {
-    const [x, y] = fark(r);
-    if (i) {
-      const [a, c] = fark(yol[i - 1]);
-      kf.push({
-        offset: (i - 0.5) / n,
-        transform: `translate(${(a + x) / 2}px,${(c + y) / 2 - kare * 0.5}px) scale(1.12)`,
-      });
-    }
-    kf.push({ offset: i / n, transform: `translate(${x}px,${y}px)` });
-  });
-  e.style.zIndex = 5;
-  e.animate(kf, { duration: ms * n, delay: bekle, fill: 'backwards', easing: 'linear' }).onfinish = () =>
-    (e.style.zIndex = '');
-  for (let i = 1; i <= n; i++) setTimeout(() => ses('adim'), bekle + ms * i - 20);
+  adimla(e, yol.map(fark), { ms, bekle, zipla: kare * 0.5 });
   if (!h.kir) return;
   const [s2, j, r] = h.kir,
     q = b.querySelector(`[data-u="kz${s2}${j}"]`);

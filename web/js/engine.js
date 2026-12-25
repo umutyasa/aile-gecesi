@@ -553,6 +553,15 @@ function autoPlay(S, G, extra) {
     once = S.turn?.t || {};
   S.turn = { ps: w, t: Object.fromEntries(w.map(p => [p, once[p] || bas])) };
   if (now < (S.mola || 0)) return;
+  // sırası olmayan bilgisayarların isteğe bağlı işleri (açık artırmaya katılmak gibi)
+  if (G.istekli && now >= (S.istekAt || 0))
+    for (const p of shuffle(S.order)) {
+      const x = S.players[p],
+        a = x?.bot && G.istekli(S.g, p, x.lvl || 2);
+      if (!a) continue;
+      S.istekAt = now + (700 + Math.random() * 900) * (S.hiz || 1);
+      return G.act(S.g, p, { t: 'g', ...a }, ctx);
+    }
   const limit = S.turnLimit === undefined ? 45 : S.turnLimit,
     gizli = G.sessiz?.(S.g);
   for (const p of w) {

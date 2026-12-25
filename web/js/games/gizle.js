@@ -180,6 +180,7 @@ export const GIZLE = {
     ...g,
     forceDice: undefined,
     curse: {},
+    auc: g.auc && { ...g.auc, lim: undefined },
     pl: Object.fromEntries(
       Object.entries(g.pl).map(([p, x]) => [
         p,

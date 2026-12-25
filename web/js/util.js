@@ -1,3 +1,5 @@
+/** 1500 → 1.500 */
+export const sayi = n => (+n || 0).toLocaleString('tr-TR');
 export const esc = s =>
   String(s ?? '').replace(
     /[&<>"']/g,

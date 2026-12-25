@@ -3,6 +3,8 @@
 //   data-nereden="yer"   ilk kez görünen parça buradan gelir. yer: data-yer değeri (oyuncu kimliği, "deste"…)
 //   data-topla="yer"     bu işaret yenilenince (data-k değişince) masadan kalkan parçalar oraya toplanır
 //   data-say="12"        sayı eski değerinden yenisine sayarak gider (data-once: ilk görünüşteki başlangıç)
+import { sayi } from './util.js';
+
 const AZ = 'azhareket';
 const sistem = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 export const azHareket = () => {
@@ -172,11 +174,11 @@ function sayilar(root) {
     if (once === yeni || azHareket() || !Number.isFinite(once)) continue;
     const bas = performance.now() + (d ? 0 : 500),
       T = 650;
-    x.simdi = e.textContent = once;
+    x.simdi = e.textContent = sayi(once);
     const adim = t => {
       if (deger.get(e) !== x || !e.isConnected) return;
       const f = Math.max(0, Math.min(1, (t - bas) / T));
-      x.simdi = Math.round(once + (yeni - once) * (1 - (1 - f) ** 3));
+      x.simdi = sayi(Math.round(once + (yeni - once) * (1 - (1 - f) ** 3)));
       e.textContent = x.simdi;
       if (f < 1) requestAnimationFrame(adim);
       else delete x.simdi;
@@ -200,4 +202,70 @@ export function gonderildi(e) {
 export function cevapGeldi() {
   bekleyen?.classList.remove('gidiyor');
   bekleyen = null;
+}
+
+/* ───────── yürüyüş ve uçan para ───────── */
+/** Parçayı noktalar boyunca zıplatarak götürür. Noktalar son yerine göre [x, y]; ilki başlangıç, sonuncusu 0,0 */
+export function adimla(e, nokta, { ms = 140, bekle = 0, zipla = 14, adim } = {}) {
+  const n = nokta.length - 1;
+  if (n < 1) return 0;
+  const kf = [];
+  nokta.forEach(([x, y], i) => {
+    if (i) {
+      const [a, b] = nokta[i - 1];
+      kf.push({
+        offset: (i - 0.5) / n,
+        transform: `translate(${(a + x) / 2}px,${(b + y) / 2 - zipla}px) scale(1.12)`,
+      });
+    }
+    kf.push({ offset: i / n, transform: `translate(${x}px,${y}px)` });
+  });
+  e.style.zIndex = 9;
+  e.animate(kf, { duration: ms * n, delay: bekle, fill: 'backwards' }).onfinish = () => (e.style.zIndex = '');
+  for (let i = 1; i <= n; i++)
+    setTimeout(() => document.dispatchEvent(new CustomEvent('ses', { detail: adim || 'adim' })), bekle + ms * i - 20);
+  return bekle + ms * n;
+}
+/** a yerinden b yerine paralar uçar; alanın üstünde +, verenin üstünde − yazar */
+export function paraUcur(root, a, b, m, gec = 0) {
+  const A = yer(root, a),
+    B = yer(root, b);
+  if (!A || !B) return;
+  const orta = k => [k.x + k.w / 2, k.y + Math.min(k.h / 2, 24)],
+    [ax, ay] = orta(A),
+    [bx, by] = orta(B);
+  const koy = (cls, x, y, yazi = '') => {
+    const e = Object.assign(document.createElement('i'), { className: cls, textContent: yazi });
+    Object.assign(e.style, { left: x + 'px', top: y + 'px' });
+    kat().appendChild(e);
+    return e;
+  };
+  for (let i = 0; i < Math.min(6, 2 + Math.floor(m / 60)); i++) {
+    const e = koy('para', ax, ay),
+      sx = (Math.random() - 0.5) * 34,
+      sy = (Math.random() - 0.5) * 26;
+    e.animate(
+      [
+        { transform: `translate(${sx}px,${sy}px) scale(.4)`, opacity: 0 },
+        { transform: `translate(${sx * 1.4}px,${sy * 1.4 - 12}px) scale(1.1)`, opacity: 1, offset: 0.22 },
+        { transform: `translate(${bx - ax}px,${by - ay}px) scale(.75)`, opacity: 1, offset: 0.94 },
+        { transform: `translate(${bx - ax}px,${by - ay}px) scale(.3)`, opacity: 0 },
+      ],
+      { duration: 700, delay: gec + i * 55, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'both' },
+    ).onfinish = () => e.remove();
+  }
+  const yazi = (k, x, y, t, d) => {
+    const e = koy('para-yazi ' + k, x, y, t);
+    e.animate(
+      [
+        { transform: 'translate(-50%,0) scale(.6)', opacity: 0 },
+        { transform: 'translate(-50%,14px) scale(1.1)', opacity: 1, offset: 0.18 },
+        { transform: 'translate(-50%,16px)', opacity: 1, offset: 0.75 },
+        { transform: 'translate(-50%,30px)', opacity: 0 },
+      ],
+      { duration: 1500, delay: gec + d, fill: 'both' },
+    ).onfinish = () => e.remove();
+  };
+  if (a !== 'kasa' && a !== 'banka') yazi('eksi', ax, ay, '−' + m, 0);
+  if (b !== 'kasa' && b !== 'banka') yazi('arti', bx, by, '+' + m, 620);
 }

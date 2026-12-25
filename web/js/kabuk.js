@@ -10,7 +10,7 @@ import { baslik } from './games/common.js';
 import { rozet, ESZAMANLI } from './games/rozet.js';
 import { gicon, ui } from './icons.js';
 import { voiceState } from './voice.js';
-import { esc } from './util.js';
+import { esc, sayi } from './util.js';
 import { soundOn, musicOn, titresim, SOUNDS } from './sfx.js';
 
 export const A_ = o => `data-a="${esc(JSON.stringify(o))}"`;
@@ -73,7 +73,7 @@ function koltuk(S, p) {
     S.g?.ps?.includes(p);
   const durum = x.gitti || x.off ? 'kopuk' : x.yb && !x.bot ? 'bot' : '';
   const alt = r
-    ? `<i class="rz rz-${r[0]} ${r[2] === undefined ? '' : 'rz' + r[2]}">${r[0] === 'para' ? '₺' + r[1] : esc(r[1])}</i>`
+    ? `<i class="rz rz-${r[0]} ${r[2] === undefined ? '' : 'rz' + r[2]}">${Number.isFinite(r[1]) ? `<b data-say="${r[1]}">${sayi(r[1])}</b>${r[0] === 'para' ? ' ₺' : ''}` : esc(r[1])}</i>`
     : x.spec
       ? '<i class="rz rz-yok">izliyor</i>'
       : '';

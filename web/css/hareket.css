@@ -74,3 +74,26 @@
     opacity: 0;
   }
 }
+/* uçan paralar */
+.para {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe9a8 0 34%, #e0a02a 38% 52%, #ffd067 56%);
+  box-shadow: 0 2px 4px #0008;
+}
+#ucus .para-yazi {
+  position: absolute;
+  padding: 1px 9px;
+  border-radius: 9px;
+  font: 800 1.05rem/1.4 var(--disp);
+  font-style: normal;
+  white-space: nowrap;
+  color: #fff;
+  background: #17834c;
+}
+#ucus .para-yazi.eksi {
+  background: #b3261e;
+}

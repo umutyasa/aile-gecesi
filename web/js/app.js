@@ -760,8 +760,14 @@ setTimeout(checkUpdate, 1500);
 setInterval(keepAwake, 15000);
 if (location.hostname === 'localhost') window.__app = app; // testler durumu buradan okur
 /** Geri: önce açık pencere kapanır, sonra odadan ana sayfaya dönülür (oda kapanmaz) */
+// oyunun kendi açtığı pencere (Emlak Kralı'nda varlıklar)
+const oyunPencere = () => document.querySelector('[data-geri]');
 window.__back = () => {
   if (pencereKapat()) return true;
+  if (oyunPencere()) {
+    oyunPencere().click();
+    return true;
+  }
   if (panelAcik()) {
     app.ui.devOpen = false;
     panel();
@@ -781,7 +787,7 @@ window.__back = () => {
 // tarayıcının geri tuşu
 addEventListener('popstate', () => {
   if (app.screen !== 'room') return;
-  if (pencereAcik() || panelAcik()) {
+  if (pencereAcik() || panelAcik() || oyunPencere()) {
     history.pushState({ room: app.code }, '', location.href);
     return void window.__back();
   }

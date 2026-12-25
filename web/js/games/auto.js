@@ -4,7 +4,7 @@
 import { legalB } from './cards.js';
 import { canPlay, val31 } from './cards2.js';
 import { canFinish, isOkey, parse } from './okey.js';
-import { BOARD } from './emlak.js';
+import { EMLAK_BOT } from './emlak.js';
 import { shuffle } from '../util.js';
 
 const rnd = a => a[Math.floor(Math.random() * a.length)];
@@ -287,49 +287,7 @@ export const AUTO = {
     waiting: g => (g.phase === 'play' ? g.ps.filter(p => !g.st[p]) : []),
     auto: (g, p, ctx, lvl) => ({ x: val31(g.hands[p]) < [0, 22, 26, 27][lvl || 2] ? 'hit' : 'stand' }),
   },
-  emlak: {
-    bots: true,
-    waiting(g) {
-      if (g.vote) return g.ps.filter(p => !g.pl[p].ghost && g.vote.v[p] === undefined);
-      const offered = g.offers.map(o => o.to);
-      const cur = g.ps[g.ti];
-      if (g.auc) return offered;
-      return [
-        ...new Set([
-          ...offered,
-          ...(g.pl[cur] && !g.pl[cur].ghost && ['roll', 'buy', 'act'].includes(g.phase) ? [cur] : []),
-        ]),
-      ];
-    },
-    auto(g, p, ctx, lvl) {
-      const pl = g.pl[p];
-      if (g.vote && g.vote.v[p] === undefined) return { x: 'vote', i: Math.floor(Math.random() * g.vote.opts.length) };
-      const off = g.offers.find(o => o.to === p);
-      if (off) return { x: off.k === 'part' ? 'partAns' : 'tradeAns', id: off.id, ok: 0 };
-      if (g.ps[g.ti] !== p) return null;
-      if (g.phase === 'roll')
-        return pl.jail && (pl.free || pl.m > 300) ? [{ x: 'jailpay' }, { x: 'roll' }] : { x: 'roll' };
-      if (g.phase === 'buy') {
-        const s = BOARD[pl.pos];
-        const grp = BOARD.filter(x => x.gr === s.gr && g.own[x.i] === p).length;
-        const margin = lvl === 1 ? (Math.random() < 0.5 ? 0 : 1e9) : lvl === 3 ? (grp ? -40 : 60) : 120;
-        return pl.m >= s.price + margin ? { x: 'buy' } : { x: 'auction' };
-      }
-      if (g.phase === 'act') {
-        const mine = Object.keys(g.own)
-          .filter(i => g.own[i] === p && !g.co[i])
-          .map(Number);
-        const builds =
-          pl.m > [0, 700, 450, 300][lvl]
-            ? shuffle(mine)
-                .slice(0, lvl === 3 ? 4 : 2)
-                .map(i => ({ x: 'build', i }))
-            : [];
-        return [...builds, { x: 'end' }];
-      }
-      return null;
-    },
-  },
+  emlak: EMLAK_BOT,
   tombala: { bots: true },
   bilgi: {
     bots: true,
