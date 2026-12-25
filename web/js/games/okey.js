@@ -1,4 +1,4 @@
-import { A, board, hostBtn } from './common.js';
+import { A, bilgiSatiri, board, hostBtn } from './common.js';
 import { tables } from './tables.js';
 import { olay } from './kart.js';
 import { surukle, kaydir, atlat } from '../surukle.js';
@@ -362,6 +362,7 @@ export const okey = tables({
       }
     }
   },
+  altT: t => `El ${t.hand}/${t.hands_n}`,
   scoreT(t) {
     return { ...t.score };
   },
@@ -370,7 +371,7 @@ export const okey = tables({
       my = t.racks[me],
       ok = t.ok,
       n = t.ps.length;
-    let h = `<div class="orta"><div class="bilgi-satir"><span>El ${t.hand}/${t.hands_n}</span>${t.esli && my ? `<span>Eşin ${esc(v.name(t.ps[(t.ps.indexOf(me) + 2) % 4]))}</span>` : ''}</div>`;
+    let h = `<div class="orta">${bilgiSatiri([t.esli && my && `Eşin ${esc(v.name(t.ps[(t.ps.indexOf(me) + 2) % 4]))}`])}`;
     if (t.phase === 'over') {
       const son = t.bitis && perler(t.bitis, ok, t.res === 'cift');
       return `${h}${olay(t.msg)}${son ? `<div class="acik-el">${[...son.grup, [...son.tek, ...son.joker]].map(g => (g.length ? `<span>${g.map(x => tas(x, ok, { u: 'b' + x })).join('')}</span>` : '')).join('')}</div>` : ''}${board(v, t.score)}</div><div class="alt">${hostBtn(v, t.hand >= t.hands_n ? 'Sonuçlar' : 'Sonraki el', { t: 'g', x: 'nexthand' }, 'big', !!my || v.isHost, ti)}</div>`;
@@ -393,7 +394,7 @@ export const okey = tables({
     const bit = sira && t.drew ? bitirenTas(my, ok) : null;
     const goster =
       !t.shown?.[me] && !t.turns?.[me] && my.some(x => x[0] !== 'F' && x.slice(0, -1) === t.ind.slice(0, -1));
-    return `${h}<div class="alt okey-alt">${bit ? `<button class="btn big" ${A({ t: 'g', x: 'finish', c: bit })}>Elini bitir</button>` : ''}<div class="okey-dugme"><button class="btn ghost sm" data-diz="seri">Seri diz</button><button class="btn ghost sm" data-diz="cift">Çift diz</button><span class="spacer"></span>${goster ? `<button class="btn sm" ${A({ t: 'g', x: 'gosterge' })}>Göstergeyi göster</button>` : ''}${sira && t.drew ? '<button class="btn ana sm" data-taslat disabled>Taşı at</button>' : ''}</div><div hidden data-kaynak data-ok="${ok.c}${ok.n}" data-el="${t.hand}">${my.map(x => tas(x, ok, { ek: `data-t="${x}"`, nereden: 'deste' })).join('')}</div><div class="istaka" data-istaka data-persist="istaka"></div></div>`;
+    return `${h}<div class="alt okey-alt">${bit ? `<button class="btn big" ${A({ t: 'g', x: 'finish', c: bit })}>Elini bitir</button>` : ''}<div class="okey-dugme"><div class="dizgi" role="group" aria-label="Taşları diz"><button data-diz="seri">Seri diz</button><button data-diz="cift">Çift diz</button></div><span class="spacer"></span>${goster ? `<button class="btn sm" ${A({ t: 'g', x: 'gosterge' })}>Gösterge bende</button>` : ''}${sira && t.drew ? '<button class="btn ana sm" data-taslat disabled>Taşı at</button>' : ''}</div><div hidden data-kaynak data-ok="${ok.c}${ok.n}" data-el="${t.hand}">${my.map(x => tas(x, ok, { ek: `data-t="${x}"`, nereden: 'deste' })).join('')}</div><div class="istaka" data-istaka data-persist="istaka"></div></div>`;
   },
   mount(root, v, send, S) {
     const ist = root.querySelector('[data-istaka]'),

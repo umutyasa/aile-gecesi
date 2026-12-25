@@ -521,7 +521,7 @@ export const bilgi = {
               ? 'soluk'
               : '';
         const e = !rev && icinde && !my ? 'button' : 'div';
-        return `<${e} class="sec s${i} ${cls}" data-k="o${g.i}-${i}" ${e === 'button' ? A({ t: 'g', x: 'ans', i }) : ''}><i>${SH[i]}</i><b>${esc(o)}</b>${
+        return `<${e} class="sik s${i} ${cls}" data-k="o${g.i}-${i}" ${e === 'button' ? A({ t: 'g', x: 'ans', i }) : ''}><i>${SH[i]}</i><b>${esc(o)}</b>${
           rev
             ? `<span>${yuzler(
                 v,

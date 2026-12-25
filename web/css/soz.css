@@ -265,7 +265,7 @@
   gap: 10px;
   margin-bottom: 8px;
 }
-.sec {
+.sik {
   --sr: #c92a2a;
   position: relative;
   display: flex;
@@ -287,28 +287,27 @@
     transform 0.07s,
     opacity 0.2s;
 }
-.s1 {
+.sik.s1 {
   --sr: #1a5fc0;
 }
-.s2 {
+.sik.s2 {
   --sr: #f0b02a;
   color: #2a1900;
 }
-.s3 {
+.sik.s3 {
   --sr: #197a43;
 }
-.sec:active {
+.sik:active {
   transform: translateY(4px);
 }
-.sec i {
+.sik i {
   font: normal 0.95rem/1 var(--font);
-  opacity: 0.85;
 }
-.sec b {
+.sik b {
   font: 700 clamp(1.05rem, 5vw, 1.32rem)/1.12 var(--disp);
   overflow-wrap: anywhere;
 }
-.sec span {
+.sik span {
   position: absolute;
   top: 7px;
   right: 10px;
@@ -316,32 +315,32 @@
   gap: 1px;
   font-size: 1.15rem;
 }
-.sec.on {
+.sik.on {
   box-shadow:
     0 0 0 4px #fff,
     0 5px 0 4px #0006;
 }
-.sec.soluk {
+.sik.soluk {
   opacity: 0.42;
 }
-.sec.dogru {
+.sik.dogru {
   animation: dogrusec 0.45s both;
   box-shadow:
     0 0 0 4px #fff,
     0 0 34px #7dffb3;
 }
-.sec.dogru::after,
-.sec.yanlis::after {
+.sik.dogru::after,
+.sik.yanlis::after {
   content: '✓';
   position: absolute;
   right: 12px;
   bottom: 8px;
   font: 800 1.7rem/1 var(--disp);
 }
-.sec.yanlis::after {
+.sik.yanlis::after {
   content: '✕';
 }
-.sec.yanlis {
+.sik.yanlis {
   animation: salla 0.3s;
 }
 @keyframes dogrusec {
@@ -776,16 +775,16 @@ div.cs-tile.open {
   font: 800 1.4rem/1.2 var(--disp);
 }
 .cs-file small {
-  color: #5a4419;
+  color: #43310d;
   font-weight: 600;
 }
 .cs-stamp {
   padding: 1px 12px;
-  border: 3px solid #b3261e;
+  border: 3px solid #9b1c15;
   border-radius: 6px;
   font: 800 1.05rem/1.4 var(--disp);
   letter-spacing: 3px;
-  color: #b3261e;
+  color: #9b1c15;
   rotate: -7deg;
 }
 .cs-ico {
@@ -1125,14 +1124,14 @@ div.cs-tile.open {
   align-items: center;
   padding: 8px 14px;
   border-radius: 18px;
-  background: linear-gradient(160deg, #2d74dd, #143f8b);
-  opacity: 0.62;
+  background: linear-gradient(160deg, #2566c8, #143f8b);
+  filter: saturate(0.55) brightness(0.72);
 }
 .takimlar .t1 {
-  background: linear-gradient(160deg, #d9433d, #7e1613);
+  background: linear-gradient(160deg, #c93630, #7e1613);
 }
 .takimlar .oynayan {
-  opacity: 1;
+  filter: none;
   box-shadow: 0 0 0 3px var(--altin);
 }
 .takimlar small {
@@ -1280,7 +1279,7 @@ div.cs-tile.open {
     inset 0 0 0 2px #ffffff52,
     0 3px 0 #00000059;
 }
-.al {
+.arac {
   display: grid;
   place-items: center;
   width: 44px;
@@ -1288,13 +1287,13 @@ div.cs-tile.open {
   border-radius: 13px;
   background: var(--yuz-2);
 }
-.al i {
+.arac i {
   width: var(--b);
   height: var(--b);
   border-radius: 50%;
   background: #fff;
 }
-.al u {
+.arac u {
   width: 24px;
   height: 17px;
   border-radius: 4px;
@@ -1302,7 +1301,7 @@ div.cs-tile.open {
   rotate: -24deg;
 }
 .rk.on,
-.al.on {
+.arac.on {
   box-shadow:
     0 0 0 3px #fff,
     0 0 0 6px #0005;

@@ -1,6 +1,11 @@
 // Sayfanın içinde çalışan ölçümler: taşma, dokunma alanı, yazı boyu, karşıtlık.
 export const olc = p =>
   p.evaluate(() => {
+    // süren geçişler ölçümü yanıltmasın: sonlu animasyonlar bitmiş sayılır
+    for (const x of document.getAnimations())
+      try {
+        if (x.effect.getComputedTiming().endTime !== Infinity) x.finish();
+      } catch {}
     const gorunur = e => {
       const r = e.getBoundingClientRect(),
         s = getComputedStyle(e);

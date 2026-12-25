@@ -421,10 +421,10 @@ body.tvmode #app {
 .tv .soru {
   font-size: 1.6rem;
 }
-.tv .sec {
+.tv .sik {
   min-height: 5.6rem;
 }
-.tv .sec b {
+.tv .sik b {
   font-size: 1.8rem;
 }
 .tv .kutular i {

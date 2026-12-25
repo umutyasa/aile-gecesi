@@ -115,7 +115,7 @@ export const ciz = {
     const alt = rev
       ? akan(v, g.turn + 1 >= g.total ? 'Sonuçlar' : 'Sonraki çizim', { t: 'g', x: 'next' }, g.revAt, ARA, v.isHost)
       : dr
-        ? `<div class="ciz-alet"><div class="renkler">${PAL.map(c => `<button class="rk" data-color="${c}" aria-label="Renk" style="--c:${c}"></button>`).join('')}</div><div class="aletler">${BOY.map((b, i) => `<button class="al" data-size="${b}" aria-label="Kalınlık ${i + 1}"><i style="--b:${6 + i * 7}px"></i></button>`).join('')}<button class="al" data-color="#ffffff" aria-label="Silgi"><u></u></button><span class="spacer"></span><button class="btn sm" data-ciz="geri">Geri al</button><button class="btn sm" data-ciz="sil">Temizle</button></div></div>`
+        ? `<div class="ciz-alet"><div class="renkler">${PAL.map(c => `<button class="rk" data-color="${c}" aria-label="Renk" style="--c:${c}"></button>`).join('')}</div><div class="aletler">${BOY.map((b, i) => `<button class="arac" data-size="${b}" aria-label="Kalınlık ${i + 1}"><i style="--b:${6 + i * 7}px"></i></button>`).join('')}<button class="arac" data-color="#ffffff" aria-label="Silgi"><u></u></button><span class="spacer"></span><button class="btn sm" data-ciz="geri">Geri al</button><button class="btn sm" data-ciz="sil">Temizle</button></div></div>`
         : g.ps.includes(me) && !bildi
           ? yaz({ t: 'g', x: 'guess' }, 'Tahminini yaz', 'Gönder', 'data-clear')
           : '';

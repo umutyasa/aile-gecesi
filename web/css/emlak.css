@@ -915,7 +915,7 @@
     display: none;
   }
   .em-tahta {
-    height: calc(100dvh - 236px);
+    height: calc(100dvh - 198px);
     min-height: 330px;
   }
   .em-orta {

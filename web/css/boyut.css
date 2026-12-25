@@ -1,4 +1,88 @@
-/* Yan tutulan telefon: üstte ince çubuk, oyuncular solda, sahne ortada, el altta ya da düğmeler sağda */
+/* Ekran boyuna göre yerleşim: kısa telefonlar, sonra yan tutulan telefon. */
+
+/* ───────── kısa telefon: üst bölüm sıkışır, masa alçalır, eldeki kartlar ve düğmeler yerinde kalır ───────── */
+@media (orientation: portrait) and (max-height: 700px) {
+  :root {
+    --tahta: min(var(--en), calc(100dvh - 232px));
+  }
+  .ph-game .ust {
+    padding-block: 3px;
+  }
+  .ph-game .koltuklar {
+    padding: 0;
+  }
+  .ph-game .skt {
+    padding: 3px 1px 0;
+  }
+  .ph-game .skt-av {
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+  }
+  .ph-game .rz {
+    order: 1;
+    z-index: 1;
+    margin-top: -9px;
+    background: color-mix(in srgb, var(--z3) 86%, #000);
+    box-shadow: 0 0 0 1.5px var(--z2);
+  }
+  .ph-game .skt b {
+    order: 2;
+    margin-top: 2px;
+  }
+  .ph-game .sira-satir {
+    min-height: 28px;
+    margin-bottom: 3px;
+  }
+  .ph-game .sira-satir.ben span {
+    padding-block: 1px;
+  }
+  .ph-game .alt {
+    padding: 6px var(--kenar) calc(8px + env(safe-area-inset-bottom));
+  }
+  .ph-game .orta {
+    gap: 5px;
+  }
+  .masa {
+    min-height: 128px;
+    padding-block: 8px;
+  }
+  .masa .kart,
+  .masa .skart {
+    --w: 62px;
+  }
+  .room:has(.ihale) .el-masa {
+    display: none;
+  }
+  .deste .kart {
+    --w: 54px;
+  }
+  .o31 {
+    padding-block: 3px;
+  }
+  .toplam31 b {
+    font-size: 2.1rem;
+  }
+  .alt > .btn.big {
+    margin-top: 6px;
+  }
+  .istaka {
+    --t: min(50px, calc((var(--en) - 14px) / 10 - 2px), calc((100dvh - 392px) * 0.16));
+  }
+  .ish-harf {
+    width: 52px;
+    height: 60px;
+    font-size: 2.5rem;
+  }
+  .ish-form {
+    gap: 5px;
+  }
+  .ish-form input {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+}
+
 @media (orientation: landscape) and (max-height: 520px) {
   :root {
     --en: calc(100vw - 74px - 10px - 2 * var(--kenar));
@@ -40,6 +124,12 @@
     padding: 0;
     background: none;
   }
+  /* uzun listede düğme ekranda kalır */
+  .room.ph-game:has(> .orta.basa) > .alt {
+    position: sticky !important;
+    top: calc(50dvh - 34px);
+    align-self: flex-start;
+  }
   /* kart oyunları: el tek sırada */
   .room:has(.el) .orta {
     flex: 1;
@@ -67,6 +157,15 @@
   }
   .yigin small {
     bottom: -4px;
+  }
+  .yigin.kapali {
+    height: 18dvh;
+  }
+  .yigin.kapali .kart {
+    --w: 12.5dvh;
+  }
+  .yigin.kapali small {
+    display: none;
   }
   .el {
     --n: var(--hep) !important;
@@ -114,12 +213,47 @@
     display: none;
   }
   .o31 {
+    grid-template-columns: minmax(0, 1fr) auto auto;
     padding-block: 3px;
+  }
+  .o31 .tav {
+    display: none;
   }
   .room:has(.o31) .orta {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: center;
+  }
+  .room:has(.o31:nth-child(3)):not(:has(.o31:nth-child(4))) .orta {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .room:has(.o31) .orta > .deste {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+  /* batakta ihale sonucu üst satırda zaten yazar */
+  .room:has(.el-masa) .olay {
+    display: none;
+  }
+  /* yalancı: iki düğme yan yana */
+  .alt:has(> .genis + .el-ust) {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 10px;
+  }
+  .alt:has(> .genis + .el-ust) > * {
+    grid-column: 1 / -1;
+    margin-block: 2px 0;
+  }
+  .alt:has(> .genis + .el-ust) > .btn {
+    order: 1;
+    min-height: 48px;
+    font-size: 1.05rem;
+  }
+  .alt:has(> .btn.big) > .genis {
+    grid-column: 1;
+  }
+  .alt:has(> .genis + .el-ust) > .btn.big {
+    grid-column: 2;
   }
   /* okey */
   .okey-masa {
@@ -249,11 +383,11 @@
   .soru-kart p {
     font-size: 1.2rem;
   }
-  .sec {
+  .sik {
     min-height: 76px;
     padding: 8px 12px;
   }
-  .sec b {
+  .sik b {
     font-size: 1rem;
   }
   .emoji-kart p {
@@ -305,8 +439,11 @@
     max-height: 90px;
   }
   .tuval {
-    width: calc(100dvh - 134px);
-    margin: 10px auto;
+    width: calc(100dvh - 158px);
+    margin: 8px auto 4px;
+  }
+  .orta:has(.tuval) .olay:not(.iyi) {
+    display: none;
   }
   .anlatici {
     padding: 0;
@@ -452,5 +589,58 @@
   }
   .em-sheet:not(.dar) {
     height: 96dvh;
+  }
+
+  /* sonuç: kürsü alçalır, düğmeler yan yana; çark solda, düğmeleri sağda */
+  .sonuc-bas {
+    margin: 0;
+    font-size: 1.45rem;
+  }
+  .podium {
+    max-width: 480px;
+    margin-top: 22px;
+  }
+  .pd-av {
+    width: 52px;
+    height: 52px;
+    font-size: 30px;
+  }
+  .pd.p0 i {
+    height: 40px;
+  }
+  .pd.p1 i {
+    height: 32px;
+  }
+  .pd.p2 i {
+    height: 26px;
+  }
+  .pd i {
+    padding-top: 2px;
+    font-size: 1.4rem;
+  }
+  .sonuc > .alt {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    align-items: center;
+    gap: 10px;
+  }
+  .sonuc > .alt > .btn {
+    margin: 0;
+  }
+  .cark-ekran {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    column-gap: 28px;
+  }
+  .cark-ekran > * {
+    grid-column: 2;
+  }
+  .cark-ekran > .wheel-wrap {
+    grid-area: 1 / 1 / span 4 / auto;
+    width: min(56dvh, 330px);
+    margin: 14px 0 6px;
   }
 }

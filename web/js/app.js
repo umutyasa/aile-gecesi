@@ -185,7 +185,8 @@ function moments() {
   if (app.phaseChanged) {
     const G = S.phase === 'game' && GAMES[S.gameId];
     setMood(G ? moodFor(G.cat, G.id) : S.phase === 'nightEnd' || S.phase === 'result' ? 'party' : 'calm');
-    for (const k of ['rules', 'menu', 'sel', 'gece', 'odaayar', 'kisi']) app.ui[k] = null;
+    // yalnız sohbet açık kalır: yazarken kapanmasın
+    for (const k of PANELLER) if (k !== 'chat') app.ui[k] = null;
   }
   app.lastPhaseKey = pk;
 }

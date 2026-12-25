@@ -3,10 +3,14 @@ import { esc, sayi, shuffle, pick } from '../util.js';
 export const A = o => `data-a="${esc(JSON.stringify(o))}"`;
 export const F = o => `data-f="${esc(JSON.stringify(o))}"`;
 export const timer = (end, big) => `<span class="timer${big ? ' big' : ''}" data-end="${end}"></span>`;
-export const chip = (v, p, extra = '') =>
-  `<span class="chip" style="--c:${v.col(p)}">${v.av(p)} ${esc(v.name(p))}${extra}</span>`;
-export const chips = (v, ps, mark = () => '') =>
-  `<div class="chips">${ps.map(p => chip(v, p, mark(p))).join('')}</div>`;
+/** Masanın üstündeki kısa bilgiler (koz, eş). Boşsa yer kaplamaz. */
+export const bilgiSatiri = l =>
+  l.some(Boolean)
+    ? `<div class="bilgi-satir">${l
+        .filter(Boolean)
+        .map(x => `<span>${x}</span>`)
+        .join('')}</div>`
+    : '';
 /** Puan tablosu: ara ekranlarda ve sonuçta aynı görünür. art: { oyuncu: bu elde aldığı } */
 export const board = (v, scores, baslik = '', art = null) => {
   const r = Object.entries(scores || {}).sort((a, b) => b[1] - a[1]);
@@ -17,13 +21,6 @@ export const board = (v, scores, baslik = '', art = null) => {
     )
     .join('')}</div>`;
 };
-export const waiting = (v, ps, done) =>
-  `<div class="muted small">Bekleniyor: ${
-    ps
-      .filter(p => done[p] === undefined || done[p] === null || done[p] === false)
-      .map(p => v.av(p) + ' ' + esc(v.name(p)))
-      .join(', ') || '—'
-  }</div>`;
 /** Ara ekranı ilerleten düğme. Kendiliğinden ilerleyecekse kalan süre düğmenin içinde akar. */
 export function hostBtn(v, label, a, cls = '', yetkili = v.isHost, masa = 0) {
   const s = v.S?.ileri?.['m' + masa];
@@ -45,7 +42,6 @@ export const title = (G, alt = '') => {
   baslik.alt = alt;
   return '';
 };
-export const isPlayer = (g, v) => g.ps?.includes(v.me);
 
 // 2 kişilik oyunlar için turnuva sarmalayıcı. view2 → { tahta, olay, alt }
 const ARA = 6000;
@@ -167,12 +163,3 @@ function finish(g, ctx, champ) {
     album: `${ctx.name(champ)}, ${g.gname || 'turnuvayı'} kazandı`,
   });
 }
-
-// süre yardımcıları
-export const secs = (g, k) => g.opts?.[k] || 0;
-export const allDone = (ps, done) => ps.every(p => done[p] !== undefined && done[p] !== null);
-
-/** gerçek zar yüzü (noktalı) */
-const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
-export const die = n =>
-  `<span class="die">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<i class="${PIPS[n]?.includes(k) ? 'on' : ''}"></i>`).join('')}</span>`;

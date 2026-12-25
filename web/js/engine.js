@@ -164,7 +164,6 @@ function oyunuKapat(S) {
   S.g = S.oy = null;
   if (S.night) S.night.wheel = null;
 }
-export const isBot = (S, p) => !!S.players[p]?.bot;
 const BOT_NAMES = [
   'Robo Ali',
   'Mekanik Ayşe',

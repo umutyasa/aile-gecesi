@@ -161,6 +161,15 @@
   text-align: center;
   font: 700 1.12rem/1.3 var(--disp);
 }
+/* iyi ve kötü haber her zeminde okunsun diye koyu bir şerit üstünde durur */
+.olay.iyi:not(:empty),
+.olay.kotu:not(:empty) {
+  align-self: center;
+  width: auto;
+  padding: 3px 16px 4px;
+  border-radius: 14px;
+  background: #0000007a;
+}
 .soru {
   margin: 0 0 6px;
   text-align: center;
@@ -346,10 +355,10 @@ button.deste:active .kart {
   aspect-ratio: 5 / 7;
   padding: 0;
   border-radius: calc(var(--w) * 0.13);
-  color: #fff;
+  color: var(--y, #fff);
   background: linear-gradient(
     165deg,
-    color-mix(in srgb, var(--u) 86%, #fff),
+    color-mix(in srgb, var(--u) 97%, #fff),
     var(--u) 45%,
     color-mix(in srgb, var(--u) 80%, #000)
   );
@@ -416,7 +425,7 @@ button.deste:active .kart {
   height: 46px;
   border-radius: 50%;
   font-size: 1.4rem;
-  color: #fff;
+  color: var(--y, #fff);
   background: var(--u);
   box-shadow:
     inset 0 2px 0 #ffffff66,
@@ -471,13 +480,13 @@ button.deste:active .kart {
 }
 
 /* ───────── Yalancı ───────── */
-.acilan {
+.acik-kart {
   position: relative;
   display: flex;
   justify-content: center;
   gap: 6px;
 }
-.masa .acilan .kart {
+.masa .acik-kart .kart {
   --w: min(70px, calc(var(--en) * 0.19));
 }
 .damga {
@@ -606,7 +615,7 @@ button.deste:active .kart {
   color: var(--red);
 }
 .rY {
-  color: #b86e00;
+  color: #8f5400;
 }
 .rF {
   color: #14806c;
@@ -666,16 +675,16 @@ button.deste:active .kart {
   min-width: 0;
   padding: 4px;
 }
-.sol {
+.okey-masa > .sol {
   grid-area: sol;
 }
-.sa {
+.okey-masa > .sa {
   grid-area: sa;
 }
-.us {
+.okey-masa > .us {
   grid-area: us;
 }
-.uk {
+.okey-masa > .uk {
   grid-area: uk;
 }
 .tdeste {
@@ -738,6 +747,27 @@ button.deste:active .kart {
 .okey-dugme .btn {
   margin: 0 0 4px;
   padding: 6px 12px;
+  white-space: nowrap;
+}
+.dizgi {
+  display: flex;
+  margin-bottom: 4px;
+  border-radius: 14px;
+  background: var(--yuz-2);
+  box-shadow: inset 0 0 0 1px var(--cizgi);
+}
+.dizgi button {
+  min-height: 44px;
+  padding: 0 11px;
+  border-radius: 14px;
+  font: 700 0.98rem/1.1 var(--disp);
+  white-space: nowrap;
+}
+.dizgi button + button {
+  box-shadow: -1px 0 0 var(--cizgi);
+}
+.dizgi button:active {
+  background: #ffffff2e;
 }
 .okey-alt > .btn.big {
   margin: 0 0 10px;

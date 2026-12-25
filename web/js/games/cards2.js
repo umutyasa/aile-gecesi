@@ -1,4 +1,4 @@
-import { A, chip, board, title, hostBtn } from './common.js';
+import { A, board, title, hostBtn } from './common.js';
 import { kart, arka, el, deste, olay } from './kart.js';
 import { secili, yenidenCiz } from './secim.js';
 import { esc, pick, shuffle, range } from '../util.js';
@@ -14,7 +14,8 @@ const rank = c => c.slice(1);
 
 /* ═════════ SON KART ═════════ */
 // okeyin dört rengi; her rengin ayrı şekli var, renk ayırt edemeyen de oynayabilir
-const UC = { R: '#d62828', Y: '#e8a712', G: '#1b8a4b', B: '#1e6fd9' };
+const UC = { R: '#cf2525', Y: '#f0b323', G: '#17783f', B: '#1c66c9' };
+const boya = k => `--u:${UC[k]}${k === 'Y' ? ';--y:#3a2600' : ''}`;
 const SEKIL = { R: '●', Y: '★', G: '▲', B: '■' };
 const UN = { R: 'Kırmızı', Y: 'Sarı', G: 'Yeşil', B: 'Mavi' };
 const unoDeck = () => {
@@ -40,7 +41,7 @@ export const sonKart = (c, { ek = '', sinif = '', u = c, nereden = '', renk } = 
   const k = ucol(c) || renk,
     v = uval(c),
     t = ek ? 'button' : 'span';
-  return `<${t} class="skart ${ucol(c) ? '' : 'joker'} ${sinif}" data-k="${u}" data-u="${u}" ${nereden ? `data-nereden="${nereden}"` : ''} style="--u:${k ? UC[k] : '#2a2f3a'}" aria-label="${k ? UN[k] + ' ' : ''}${{ S: 'atla', R: 'yön değiştir', D: 'iki çek', W: 'renk değiştir', F: 'dört çek' }[v] || v}" ${ek}><i>${ulabel(v)}<s>${ucol(c) ? SEKIL[k] : ''}</s></i><b>${ulabel(v)}</b></${t}>`;
+  return `<${t} class="skart ${ucol(c) ? '' : 'joker'} ${sinif}" data-k="${u}" data-u="${u}" ${nereden ? `data-nereden="${nereden}"` : ''} style="${k ? boya(k) : '--u:#2a2f3a'}" aria-label="${k ? UN[k] + ' ' : ''}${{ S: 'atla', R: 'yön değiştir', D: 'iki çek', W: 'renk değiştir', F: 'dört çek' }[v] || v}" ${ek}><i>${ulabel(v)}<s>${ucol(c) ? SEKIL[k] : ''}</s></i><b>${ulabel(v)}</b></${t}>`;
 };
 
 export function canPlay(t, c) {
@@ -252,7 +253,7 @@ export const sonkart = {
         g.deck.length,
         myTurn && g.phase === 'play' && !g.drawn ? A({ t: 'g', x: 'draw' }) : '',
         myTurn && g.phase === 'play' && !g.drawn ? 'Kart çek' : '',
-      )}${sonKart(top, { sinif: 'ust-kart', nereden: g.by || 'deste', renk: g.color, u: 'yer' + (g.atis || 0) + top })}<div class="son-renk" style="--u:${UC[g.color]}"><b>${SEKIL[g.color]}</b><span>${UN[g.color]}</span><i class="${g.dir > 0 ? '' : 'ters'}" aria-label="Oyun yönü">↻</i></div></div>${olay(g.msg)}`;
+      )}${sonKart(top, { sinif: 'ust-kart', nereden: g.by || 'deste', renk: g.color, u: 'yer' + (g.atis || 0) + top })}<div class="son-renk" style="${boya(g.color)}"><b>${SEKIL[g.color]}</b><span>${UN[g.color]}</span><i class="${g.dir > 0 ? '' : 'ters'}" aria-label="Oyun yönü">↻</i></div></div>${olay(g.msg)}`;
     if (g.phase === 'over')
       return (
         h +
@@ -268,7 +269,7 @@ export const sonkart = {
       ust = `<div class="card ihale"><h4>${esc(v.name(g.f4.by))} sana +4 attı</h4><p class="ipucu">Elinde önceki renkten kart vardıysa itiraz et. Haklıysan 4 kartı o çeker, haksızsan sen 6 çekersin.</p><div class="grid2"><button class="btn" ${A({ t: 'g', x: 'accept' })}>4 kart çek</button><button class="btn danger" ${A({ t: 'g', x: 'challenge' })}>İtiraz et</button></div></div>`;
     else if (myTurn && g.phase === 'color')
       ust = `<div class="card ihale"><h4>Rengi seç</h4><div class="renk-s">${Object.keys(UC)
-        .map(c => `<button style="--u:${UC[c]}" ${A({ t: 'g', x: 'color', c })}><b>${SEKIL[c]}</b>${UN[c]}</button>`)
+        .map(c => `<button style="${boya(c)}" ${A({ t: 'g', x: 'color', c })}><b>${SEKIL[c]}</b>${UN[c]}</button>`)
         .join('')}</div></div>`;
     else {
       const dugme =
@@ -513,7 +514,7 @@ export const yalanci = {
       title(yalanci, `${g.pile.length} kart yığında`) +
       `<div class="orta"><div class="masa">${
         g.reveal
-          ? `<div class="acilan ${g.reveal.lie ? 'yalan' : 'dogru'}">${g.reveal.cs.map(c => kart(c, { masa: true, u: 'a' + c, sinif: 'don' })).join('')}<b class="damga">${g.reveal.lie ? 'YALAN' : 'DOĞRU'}</b></div>`
+          ? `<div class="acik-kart ${g.reveal.lie ? 'yalan' : 'dogru'}">${g.reveal.cs.map(c => kart(c, { masa: true, u: 'a' + c, sinif: 'don' })).join('')}<b class="damga">${g.reveal.lie ? 'YALAN' : 'DOĞRU'}</b></div>`
           : g.pile.length
             ? `<div class="yigin kapali" data-yer="yigin">${g.pile
                 .slice(-5)
@@ -531,7 +532,7 @@ export const yalanci = {
       (g.last && g.last.p !== me && !g.reveal
         ? `<button class="btn danger genis" ${A({ t: 'g', x: 'yalan' })}>${esc(v.name(g.last.p))} yalan söylüyor!</button>`
         : '') +
-      `<p class="el-ust">${me === cur ? `<b>${R}</b> atman gerekiyor. Başka kart atıp öyle de söyleyebilirsin.` : `${esc(v.name(cur))} <b>${R}</b> atacak`}</p>`;
+      `<p class="el-ust">${me === cur ? `Sıra <b>${R}</b> kartında, istersen blöf yap` : `${esc(v.name(cur))} <b>${R}</b> atacak`}</p>`;
     return (
       h +
       el(

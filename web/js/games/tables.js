@@ -61,7 +61,9 @@ export function tables(def) {
     },
     view(g, v) {
       const ti = this.tab(g, v.me);
-      const bas = title(M, g.tabs.length > 1 ? (ti < 0 ? `${g.tabs.length} masa` : `${ti + 1}. masa`) : '');
+      const benim = g.tabs[ti < 0 && g.tabs.length === 1 ? 0 : ti];
+      const masa = g.tabs.length > 1 && (ti < 0 ? `${g.tabs.length} masa` : `${ti + 1}. masa`);
+      const bas = title(M, [masa, benim && def.altT?.(benim)].filter(Boolean).join(', '));
       if (ti >= 0) {
         const t = g.tabs[ti];
         // kendi masası biten, öteki masa bitene kadar sonucunu görür
@@ -70,7 +72,7 @@ export function tables(def) {
           : bas + def.viewT(t, v, ti);
       }
       if (g.tabs.length === 1) return bas + def.viewT(g.tabs[0], v, 0);
-      return `${bas}<div class="masalar">${g.tabs.map((t, i) => `<section><h4>${i + 1}. masa${t.done ? ', bitti' : ''}</h4>${def.viewT(t, v, i)}</section>`).join('')}</div>`;
+      return `${bas}<div class="masalar">${g.tabs.map((t, i) => `<section><h4>${i + 1}. masa${t.done ? ', bitti' : def.altT ? `, ${def.altT(t)}` : ''}</h4>${def.viewT(t, v, i)}</section>`).join('')}</div>`;
     },
   };
   return M;

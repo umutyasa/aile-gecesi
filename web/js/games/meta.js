@@ -223,7 +223,7 @@ export const META = {
   },
   emlak: {
     c: '#2d6a4f',
-    m: 45,
+    m: 30,
     r: [
       'Zar at, tapuları al, ev ve otel dik, kira topla.',
       'Alınmayan tapu canlı açık artırmaya çıkar.',

@@ -1,4 +1,4 @@
-import { A, board, hostBtn } from './common.js';
+import { A, bilgiSatiri, board, hostBtn } from './common.js';
 import { tables } from './tables.js';
 import { kart, el, deste, olay, sembol, SEMBOL as SYM, alindi, alBitir, alTik, toplama } from './kart.js';
 import { shuffle, esc } from '../util.js';
@@ -285,13 +285,18 @@ export const batak = tables({
     }
   },
   tickT: alTik,
+  altT: t => `El ${t.hand}/${t.hands_n}`,
   scoreT(t) {
     return { ...t.score };
   },
   viewT(t, v, ti = 0) {
     const me = v.me,
       my = t.hands[me];
-    let h = `<div class="orta"><div class="bilgi-satir"><span>El ${t.hand}/${t.hands_n}</span>${t.koz ? `<span>Koz ${sembol(t.koz)}</span><span>${esc(v.name(t.bidder))} ${t.bid} dedi</span>` : ''}${t.esli && me ? `<span>Eşin ${esc(v.name(t.ps[(t.ps.indexOf(me) + 2) % 4]))}</span>` : ''}</div>`;
+    let h = `<div class="orta">${bilgiSatiri([
+      t.koz && `Koz ${sembol(t.koz)}`,
+      t.koz && `${esc(v.name(t.bidder))} ${t.bid} dedi`,
+      t.esli && my && `Eşin ${esc(v.name(t.ps[(t.ps.indexOf(me) + 2) % 4]))}`,
+    ])}`;
     if (t.phase === 'over' && !t.al)
       return (
         h +

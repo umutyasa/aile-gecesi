@@ -768,11 +768,12 @@ body.myturn::after {
 }
 .tep-em {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 4px;
 }
 .tep-em button {
   height: 50px;
+  padding: 0;
   font-size: 1.9rem;
   border-radius: 14px;
   transition: transform 0.08s;
@@ -912,7 +913,7 @@ body.myturn::after {
 }
 .gcard small {
   font-size: 12px;
-  color: #ffffffc4;
+  color: #ffffffdb;
 }
 .gcard.dis {
   filter: saturate(0.35) brightness(0.8);
@@ -983,7 +984,8 @@ body.myturn::after {
 }
 .tsat.dokum,
 .tsat.tbas {
-  grid-template-columns: 26px 34px 1fr 48px 52px 52px;
+  grid-template-columns: 26px 32px minmax(0, 1fr) 36px 44px 44px;
+  gap: 6px;
 }
 .tsat.dokum > :nth-child(n + 4),
 .tbas small {

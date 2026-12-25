@@ -22,7 +22,6 @@ export const tr = s =>
     .trim();
 export const norm = s => tr(s).replace(/\s+/g, ' ');
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const sum = o => Object.values(o || {}).reduce((a, b) => a + (+b || 0), 0);
 export const AVATARS = [
   '🦁',
   '🐯',
@@ -79,7 +78,6 @@ export const fmtTime = ms => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s}`;
 };
-export const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 export const nameKey = n => tr(n).replace(/[.#$\[\]\/]/g, '_') || 'OYUNCU';
 export async function sha(s) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
