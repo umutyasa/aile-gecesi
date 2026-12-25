@@ -80,6 +80,12 @@ function koltuk(S, p) {
       : '';
   return `<button class="skt ${sirada ? 'sira' : ''} ${durum ? 'uzak' : ''} ${p === me.pid ? 'ben' : ''}" data-k="${p}" data-kisi="${p}" data-yer="${p}" style="--c:${x.color}"><span class="skt-av">${halka}<em>${x.av}</em>${p === S.host ? `<u class="skt-tac">${ui('crown')}</u>` : ''}${durum ? `<u class="skt-d">${ui(durum)}</u>` : cevapladi || oy ? `<u class="skt-d ok">${ui('tik')}</u>` : ses ? `<u class="skt-d ${ses.m ? '' : 'ok'}">${ui(ses.m ? 'micoff' : 'mic')}</u>` : ''}</span><b>${esc(p === me.pid ? 'Sen' : x.name)}</b>${alt}</button>`;
 }
+/** Oyun iki masaya bölündüyse kendi masamdakiler; masam bittiyse ya da izliyorsam herkes */
+function masam(S) {
+  const L = (S.phase === 'game' && S.g?.tabs) || [],
+    t = L.length > 1 && L.find(t => t.ps.includes(me.pid));
+  return t && !t.done ? t.ps.filter(p => S.order.includes(p)) : null;
+}
 /** Oyunda koltuklar oynama sırasına göre ve benden başlayarak dizilir: benden sonraki hep yanımdadır */
 function dizilis(S) {
   const g = S.phase === 'game' && S.g,
@@ -88,18 +94,19 @@ function dizilis(S) {
   if (!ps.length || ESZAMANLI.has(S.gameId)) return S.order;
   const k = Math.max(0, ps.indexOf(me.pid)),
     dizi = [...ps.slice(k), ...ps.slice(0, k)];
-  return [...dizi, ...S.order.filter(p => !dizi.includes(p))];
+  return masam(S) ? dizi : [...dizi, ...S.order.filter(p => !dizi.includes(p))];
 }
-export const koltuklar = S =>
-  `<div class="koltuklar n${Math.min(8, S.order.length)}">${dizilis(S)
-    .map(p => koltuk(S, p))
-    .join('')}</div>`;
+export const koltuklar = S => {
+  const L = dizilis(S);
+  return `<div class="koltuklar n${Math.min(8, L.length)}">${L.map(p => koltuk(S, p)).join('')}</div>`;
+};
 
 /** Kimin sırası: her oyunda aynı yerde, aynı biçimde */
 export function siraSatiri(S) {
   const G = GAMES[S.gameId];
   if (S.phase !== 'game') return '';
-  const ps = S.turn?.ps || [],
+  const masa = masam(S),
+    ps = (S.turn?.ps || []).filter(p => !masa || masa.includes(p)),
     son = G.sureli?.(S.g) || 0, // oyunun kendi süresi herkese görünür
     lim = son ? 0 : (S.turnLimit ?? 45),
     benim = app.role === 'player' && ps.includes(me.pid) && !S.players[me.pid]?.yb;

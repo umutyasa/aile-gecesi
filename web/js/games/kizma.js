@@ -252,26 +252,30 @@ export const kizma = tables({
       mine = me === cur && !t.done,
       seat = t.seat[me],
       oyna = mine && t.phase === 'move';
+    // tahta bana göre döner: kendi köşem hep sol alttadır
+    const don = seat === undefined ? 0 : 3 - seat,
+      ben = s => (s + don) % 4;
     const renk = [0, 1, 2, 3].map(s => {
-      const q = t.ps.find(q => t.seat[q] === s);
+      const q = t.ps.find(q => ben(t.seat[q]) === s);
       return q ? v.col(q) : '#8b97a3';
     });
     const kon = ([r, k]) => `--x:${k};--y:${r}`;
     const tas = t.ps
       .flatMap(q => t.pc[t.seat[q]].map((r, k) => ({ q, k, r, s: t.seat[q] })))
-      .sort((a, b) => yer(a.s, a.k, a.r)[0] - yer(b.s, b.k, b.r)[0]);
-    const h = `<div class="orta kz"><div class="ludo" data-kizma="${ti}" data-son="${esc(JSON.stringify(t.son || null))}">${tahta(renk)}${
+      .sort((a, b) => yer(ben(a.s), a.k, a.r)[0] - yer(ben(b.s), b.k, b.r)[0]);
+    const h = `<div class="orta kz"><div class="ludo" data-kizma="${ti}" data-don="${don}" data-son="${esc(JSON.stringify(t.son || null))}">${tahta(renk)}${
       oyna
         ? t.lg
             .map(
-              ([k, nr]) => `<i class="kz-hedef" data-k="h${k}" style="${kon(yer(seat, k, nr))};--c:${v.col(me)}"></i>`,
+              ([k, nr]) =>
+                `<i class="kz-hedef" data-k="h${k}" style="${kon(yer(ben(seat), k, nr))};--c:${v.col(me)}"></i>`,
             )
             .join('')
         : ''
     }${tas
       .map(({ q, k, r, s }) => {
         const can = oyna && q === me && t.lg.some(x => x[0] === k);
-        return `<${can ? 'button' : 'span'} class="piyon ${can ? 'can' : ''}" data-k="${q}-${k}" data-u="kz${s}${k}" style="${kon(yer(s, k, r))};--c:${v.col(q)}" ${can ? A({ t: 'g', x: 'mv', k }) : ''}>${v.av(q)}</${can ? 'button' : 'span'}>`;
+        return `<${can ? 'button' : 'span'} class="piyon ${can ? 'can' : ''}" data-k="${q}-${k}" data-u="kz${s}${k}" style="${kon(yer(ben(s), k, r))};--c:${v.col(q)}" ${can ? A({ t: 'g', x: 'mv', k }) : ''}>${v.av(q)}</${can ? 'button' : 'span'}>`;
       })
       .join('')}</div>${olay(t.winner ? `${v.name(t.winner)} dört taşını da eve soktu!` : t.log)}</div>`;
     if (t.done) return h;
@@ -287,7 +291,7 @@ export const kizma = tables({
         once = YUR[b.dataset.kizma];
       YUR[b.dataset.kizma] = h?.n || 0;
       if (!h || once === undefined || once === h.n || h.n < once || azHareket()) continue;
-      yurut(b, h);
+      yurut(b, h, +b.dataset.don);
     }
   },
 });
@@ -295,14 +299,15 @@ export const kizma = tables({
 const ADIM = 150; // bir karelik adım (ms)
 const YUR = {};
 /** Taş kare kare zıplayarak gider; kırılan taş o vardıktan sonra başa döner */
-function yurut(b, h) {
+function yurut(b, h, don) {
   const e = b.querySelector(`[data-u="kz${h.s}${h.k}"]`);
   if (!e) return;
   atla.add(e.dataset.u);
   const kare = b.clientWidth / 11,
-    son = yer(h.s, h.k, h.b),
+    ben = (h.s + don) % 4,
+    son = yer(ben, h.k, h.b),
     fark = r => {
-      const y = yer(h.s, h.k, r);
+      const y = yer(ben, h.k, r);
       return [(y[1] - son[1]) * kare, (y[0] - son[0]) * kare];
     };
   const yol = h.a < 0 ? [-1, 0] : Array.from({ length: h.b - h.a + 1 }, (_, i) => h.a + i),
@@ -316,8 +321,8 @@ function yurut(b, h) {
     q = b.querySelector(`[data-u="kz${s2}${j}"]`);
   if (!q) return;
   atla.add(q.dataset.u);
-  const ev = yer(s2, j, -1),
-    y = yer(s2, j, r),
+  const ev = yer((s2 + don) % 4, j, -1),
+    y = yer((s2 + don) % 4, j, r),
     dx = (y[1] - ev[1]) * kare,
     dy = (y[0] - ev[0]) * kare,
     varis = bekle + ms * n;

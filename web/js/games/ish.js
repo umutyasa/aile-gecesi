@@ -118,7 +118,7 @@ export const ish = {
                 gecersiz = !firstOk(val, L),
                 puan = oylama ? null : (g.rs[p]?.[c] ?? 0),
                 dokun = oylama && icinde && p !== me && val && !gecersiz;
-              return `<${dokun ? 'button' : 'div'} class="ishr ${gecersiz ? 'bad' : ''} ${vs ? 'voted' : ''} ${g.votes[k]?.[me] ? 'myvote' : ''}" ${dokun ? A({ t: 'g', x: 'vote', p, k: c }) : ''}><span class="tav" style="--c:${v.col(p)}">${v.av(p)}</span><b>${esc(val) || '-'}</b>${vs ? `<i class="itiraz">${vs} itiraz</i>` : ''}${puan === null ? '' : `<i class="tart ${puan ? '' : 'bos'}">${puan ? '+' : ''}${puan}</i>`}</${dokun ? 'button' : 'div'}>`;
+              return `<${dokun ? 'button' : 'div'} class="ishr ${!val ? 'bos' : gecersiz || puan === 0 ? 'bad' : ''} ${oylama && g.votes[k]?.[me] ? 'myvote' : ''}" ${dokun ? A({ t: 'g', x: 'vote', p, k: c }) : ''}><span class="tav" style="--c:${v.col(p)}">${v.av(p)}</span><b>${esc(val) || 'Boş'}</b>${vs && oylama ? `<i class="itiraz" aria-label="${vs} itiraz">✕ ${vs}</i>` : ''}${puan === null ? '' : `<i class="tart ${puan ? '' : 'bos'}">${puan ? '+' : ''}${puan}</i>`}</${dokun ? 'button' : 'div'}>`;
             })
             .join('')}</section>`,
       )

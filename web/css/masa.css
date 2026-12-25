@@ -527,6 +527,24 @@ button.deste:active .kart {
   background: var(--yuz);
   box-shadow: inset 0 0 0 1px var(--cizgi);
 }
+/* dörtten çok rakip: iki sütun, resim yerine yalnız ad */
+.orta:has(> .o31:nth-child(5)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+}
+.orta:has(> .o31:nth-child(5)) > :not(.o31) {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+.orta:has(> .o31:nth-child(5)) > .o31 {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px;
+  padding: 5px 9px;
+}
+.orta:has(> .o31:nth-child(5)) .tav {
+  display: none;
+}
 .o31 .tad small {
   display: block;
   font-size: 0.82rem;
