@@ -1,6 +1,6 @@
 import { A, board, title, hostBtn } from './common.js';
 import { kart, arka, el, deste, olay } from './kart.js';
-import { secili, yenidenCiz } from './secim.js';
+import { secili, ses, yenidenCiz } from './secim.js';
 import { esc, shuffle } from '../util.js';
 
 const zero = ps => Object.fromEntries(ps.map(p => [p, 0]));
@@ -371,7 +371,7 @@ export const papaz = {
       mh.push(c);
       g.hands[p] = shuffle(mh);
       g.msg = `${ctx.name(p)}, ${ctx.name(t)}'den kart çekti`;
-      if (rank(c) === 'K') ctx.fx('sound', 'evil');
+      ctx.fx('sound', 'card');
     }
     g.last = { p, t, es: pair ? [pair, c] : null, at: Date.now() };
     g.ti = (g.ti + 1) % g.ps.length;
@@ -413,7 +413,15 @@ export const papaz = {
       )
     );
   },
+  /** Papaz kimin eline geçtiyse yalnız onun telefonundan ses gelir; herkese çalsa kimde olduğu anlaşılırdı */
+  mount(root, v) {
+    const g = v.S.g,
+      bende = !!g.hands[v.me]?.some?.(c => c && rank(c) === 'K');
+    if (PAPAZ.oyun === g.startAt && bende && !PAPAZ.bende) ses('evil');
+    Object.assign(PAPAZ, { oyun: g.startAt, bende });
+  },
 };
+const PAPAZ = { oyun: 0, bende: false };
 
 /* ═════════ YALANCI ═════════ */
 export const yalanci = {

@@ -216,9 +216,11 @@ export const batak = tables({
         t.bid = n;
         t.bidder = p;
         t.bids[p] = n;
+        ctx.fx('sound', 'pop');
       } else if (a.x === 'pass') {
         t.passed[p] = 1;
         t.bids[p] = 'pas';
+        ctx.fx('sound', 'tick');
       } else return;
       const remaining = t.ps.filter(q => !t.passed[q] && q !== t.bidder);
       if (t.bidder && !remaining.length) {
@@ -242,6 +244,7 @@ export const batak = tables({
       t.phase = 'play';
       t.ti = t.ps.indexOf(p);
       t.msg = `${ctx.name(p)} ${t.bid} ile ihaleyi aldı, koz ${SYM[a.s]}`;
+      ctx.fx('sound', 'gavel');
       return;
     }
     if (t.phase === 'over' && a.x === 'nexthand') {

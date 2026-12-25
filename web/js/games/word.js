@@ -551,6 +551,7 @@ function teamGame(cfg) {
         g.pass = 0;
         g.round = { ok: 0, bad: 0 };
         this.draw(g);
+        ctx.fx('sound', 'whoosh');
         return;
       }
       if (g.phase === 'play') {
