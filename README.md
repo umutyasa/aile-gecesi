@@ -51,7 +51,7 @@ Geri dönmek için "Yayınla" iş akışını elle çalıştırıp eski sürüm�
 
 ```
 npm install
-npm test                 # kurallar ve oyunlar
+npm test                 # kod ve stil denetimi, kurallar, oyunlar
 npm run test:tarayici    # çok telefonlu denemeler (Chrome gerekir)
 npm run kurallar         # veritabanı kurallarını üret
 npm run lib              # Firebase paketini üret
