@@ -435,7 +435,8 @@ function tepkiGeldi(h) {
 function tepkiGoster(pid, x) {
   const pl = app.S?.players[pid];
   if (!pl) return;
-  if (x.o) return GAMES[x.o] && toast(`${pl.av} ${pl.name}: "${GAMES[x.o].name}" oynayalım mı?`, 3500);
+  if (x.o)
+    return GAMES[x.o] && pid !== me.pid && toast(`${pl.av} ${pl.name}: "${GAMES[x.o].name}" oynayalım mı?`, 3500);
   if (x.s) {
     if (!Object.hasOwn(SOUNDS, x.s)) return;
     play(x.s);

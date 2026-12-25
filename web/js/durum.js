@@ -58,7 +58,9 @@ let ciz = () => {};
 export const setRender = f => (ciz = f);
 export const render = () => ciz();
 
+/** Kısa bildirim; yenisi gelince eskisi kalkar, üst üste binmez */
 export const toast = (t, ms = 2500) => {
+  document.querySelector('.toast')?.remove();
   const d = document.createElement('div');
   d.className = 'toast';
   d.setAttribute('role', 'status');

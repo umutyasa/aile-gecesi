@@ -127,7 +127,7 @@ export function seritler(S) {
     h += `<div class="serit uyari" data-k="bag">${ui('kopuk')}<span>${bag}</span><i class="mini-spin"></i></div>`;
   const ben = S.players[me.pid];
   if (app.role === 'player' && S.phase === 'game' && ben?.yb)
-    h += `<div class="serit" data-k="yb">${ui('bot')}<span>${GAMES[S.gameId].auto ? 'Yerine bilgisayar oynuyor' : 'Oyunun dışındasın'}</span><button class="btn sm ana" ${A_({ t: 'don' })}>Oyuna dön</button></div>`;
+    h += `<div class="serit yb" data-k="yb">${ui('bot')}<span>${GAMES[S.gameId].auto ? 'Yerine bilgisayar oynuyor' : 'Oyunun dışındasın'}</span><button class="btn sm ana" ${A_({ t: 'don' })}>Oyuna dön</button></div>`;
   if (S.oy && S.phase === 'game' && app.role === 'player') {
     const hak = buradakiler(S),
       n = hak.filter(p => S.oy.ev[p]).length,

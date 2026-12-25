@@ -383,6 +383,11 @@ body.myturn::after {
   font-size: 1.4rem;
   font-style: normal;
 }
+/* yerine bilgisayar oynarken eli kullanılmaz: şerit elin üstünde, başparmağın altında durur */
+.serit.yb {
+  position: absolute;
+  inset: calc(100dvh - 134px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) 0 auto;
+}
 .serit.uyari {
   background: #ffe2a8;
   box-shadow:
