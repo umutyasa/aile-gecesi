@@ -427,7 +427,7 @@ export function attachAuto(GAMES) {
         const [, x, sn] = L.find(l => l[0] === t.phase) || [];
         return x && !t.done ? [{ k: 'm' + i, x, sn, p: g.tabs ? t.ps[0] : null }] : [];
       });
-  for (const id in SURE) GAMES[id].sureli = g => SURE[id](g) || 0;
+  for (const id in SURE) GAMES[id].sureli = g => (g && SURE[id](g)) || 0;
   for (const [id, A] of Object.entries(AUTO)) {
     const G = GAMES[id];
     if (!G) continue;

@@ -152,7 +152,7 @@ export const odaGir = (code, role = 'player') =>
       if (await otekiOrtamda(code))
         return toast(
           onizleme
-            ? 'Bu oda eski uygulamada açılmış. İki cihazda da önizlemeyi aç.'
+            ? 'Bu oda canlı uygulamada açılmış. İki cihazda da aynı adresi aç.'
             : 'Bu oda önizlemede açılmış. İki cihazda da aynı uygulamayı aç.',
           8000,
         );

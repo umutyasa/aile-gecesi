@@ -2,6 +2,7 @@
 import { site, tarayici, telefon, bekle } from './yardimci/site.mjs';
 import { rtdb } from './yardimci/rtdb.mjs';
 import { grup, dogru, bitir, yokla } from './yardimci/dene.mjs';
+import { menuden, oyunuKapat, baslat, cikar, onayla } from './yardimci/arayuz.mjs';
 
 const srv = await rtdb({ saatFarki: 7000 }); // sunucu saati telefonlardan 7 sn ileri: süreler yine doğru olmalı
 const w = await site({ ek: 'ws://localhost:*' });
@@ -73,8 +74,7 @@ dogru(
 dogru('kimse kopuk görünmüyor', await olur(C, 'S.order.every(p => !S.players[p].off)'));
 
 /* ───────── */ grup('Gizli bilgi ve hamle');
-await A.click('[data-game=batak]');
-await A.click('[data-ui=startsel]');
+await baslat(A, 'batak');
 dogru('Batak herkeste başladı', (await olur(B, `S.phase === 'game'`)) && (await olur(C, `S.phase === 'game'`)));
 const eller = p =>
   st(p, 'Object.fromEntries(Object.entries(S.g.tabs[0].hands).map(([k, h]) => [k, h.filter(Boolean).length]))');
@@ -97,7 +97,7 @@ dogru(
 await A.waitForTimeout(3000);
 const ihale = async () => {
   for (const p of [A, B, C]) {
-    const d = p.locator('.bidrow .btn.ghost');
+    const d = p.locator('.ihale [data-a*=\'"pass"\']');
     if (await d.count())
       return void (await d
         .first()
@@ -110,13 +110,13 @@ for (let i = 0; i < 12 && (await st(A, 'S.g.tabs[0].phase')) === 'bid'; i++) {
   await A.waitForTimeout(250);
 }
 for (const p of [A, B, C]) {
-  const d = p.locator('main.room .card.center .btn');
+  const d = p.locator('.koz-s .btn');
   if ((await st(p, 'S.g.tabs[0].phase')) === 'koz' && (await d.count())) await d.first().click();
 }
 dogru('herkes kendi telefonundan ihale verdi, oyun ilerledi', await olur(C, `S.g.tabs[0].phase === 'play'`));
 const oyna = async () => {
   for (const p of [A, B, C]) {
-    const k = p.locator('.hand [data-a*=\'"play"\']');
+    const k = p.locator('.el [data-a*=\'"play"\']');
     if (await k.count().catch(() => 0)) {
       await k
         .first()
@@ -154,7 +154,7 @@ dogru(
 const o1 = await atilan(B);
 for (let i = 0; i < 4; i++) {
   for (const p of [B, C]) {
-    const k = p.locator('.hand [data-a*=\'"play"\']');
+    const k = p.locator('.el [data-a*=\'"play"\']');
     if (await k.count())
       await k
         .first()
@@ -316,10 +316,10 @@ dogru(
   await olur(B, `!S.players['${id(C)}'].name.includes('<') && S.players['${id(C)}'].av === '🙂'`),
   await st(B, `S.players['${id(C)}']`),
 );
-await A.click('.drawer [data-ui=chat]');
+await A.click('.sohbet [data-ui=chat]');
 
 /* ───────── */ grup('Ayrılma, geri dönme, atılma');
-await B.click('[data-ui=leave]');
+await menuden(B, 'leave');
 dogru(
   'ev sahibi ana sayfaya dönünce yönetim hemen geçti',
   (await olur(A, 'app.isHost', 4000)) || (await olur(C, 'app.isHost', 4000)),
@@ -339,13 +339,12 @@ dogru(
 );
 const H = (await st(A, 'app.isHost')) ? A : C,
   U = H === A ? C : A;
-await H.click('.hostmenu summary');
-await H.click('[data-a*=\'"abort"\']');
+await oyunuKapat(H);
 dogru(
   'ev sahibi oyunu kapattı, herkes lobide',
   (await olur(B, `S.phase === 'lobby'`)) && (await olur(U, `S.phase === 'lobby'`)),
 );
-await H.click(`.players [data-kick="${id(B)}"]`);
+await cikar(H, id(B));
 dogru('atılan oyuncu ana sayfada', await olur(B, `app.screen === 'home'`));
 dogru(
   'atılan oyuncunun erişimi kapandı',
@@ -355,12 +354,12 @@ dogru(
 await katil(B, kod);
 await B.waitForTimeout(1500);
 dogru('atılan hemen geri giremedi', (await st(B, 'app.screen')) === 'home' && (await st(H, 'S.order.length')) === 2);
-await U.click('[data-ui=react]');
-await U.click('[data-ui=leaveroom]');
+await menuden(U, 'leaveroom');
+await onayla(U);
 dogru('tamamen ayrılan oyuncu listeden düştü', await olur(H, 'S.order.length === 1'), await st(H, 'S.order'));
 
 /* ───────── */ grup('Boş odaya dönme');
-await H.click('[data-ui=leave]');
+await menuden(H, 'leave');
 dogru(
   'oda açık bekliyor',
   await yokla(() => !!srv.oku(`${Y}/meta`) && !srv.oku(`${Y}/var/${kimlik(H === A ? 'Umut' : 'Ayşe')}`)),

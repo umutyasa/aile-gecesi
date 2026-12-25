@@ -15,7 +15,7 @@ import { soundOn, musicOn, titresim, SOUNDS } from './sfx.js';
 
 export const A_ = o => `data-a="${esc(JSON.stringify(o))}"`;
 const ib = (u, ik, ad, ek = '', ic = '') =>
-  `<button class="ib ${ek}" data-ui="${u}" aria-label="${ad}" title="${ad}">${ui(ik)}${ic}</button>`;
+  `<button class="ib ${ek}" data-k="ib-${u}" data-ui="${u}" aria-label="${ad}" title="${ad}">${ui(ik)}${ic}</button>`;
 
 /* ───────── üst çubuk ───────── */
 /** Oyundayken oyunun adı ve turu, dışındayken oda kodu görünür */

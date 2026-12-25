@@ -157,7 +157,7 @@ export function lobi(S) {
     insan = S.order.filter(p => !S.players[p]?.bot).length;
   let h = `<div class="lobi">`;
   if (insan < 2)
-    h += `<section class="davet"><div><b>Kodu paylaş, herkes katılsın</b><div class="davet-kod" aria-label="Oda kodu ${app.code}">${[...app.code].map((d, i) => `<span style="--tc:${TAS_C[i % 4]}">${d}</span>`).join('')}</div></div><button class="btn ana sm" data-ui="share">${ui('share')} Çağır</button></section>${ORTAM === 'canli' ? '' : '<p class="card warn small center"><b>Önizleme odası.</b> Öteki cihazlar da önizlemeyi açmalı, eski uygulamadan bu odaya girilemez.</p>'}`;
+    h += `<section class="davet"><div><b>Kodu paylaş, herkes katılsın</b><div class="davet-kod" aria-label="Oda kodu ${app.code}">${[...app.code].map((d, i) => `<span style="--tc:${TAS_C[i % 4]}">${d}</span>`).join('')}</div></div><button class="btn ana sm" data-ui="share">${ui('share')} Çağır</button></section>${ORTAM === 'canli' ? '' : '<p class="card warn small center"><b>Önizleme odası.</b> Öteki cihazlar da önizlemeyi açmalı, canlı uygulamadan bu odaya girilemez.</p>'}`;
   else
     h += `<h2 class="lobi-bas">${app.isHost ? 'Ne oynuyoruz?' : `Oyunu ${esc(host?.name || '')} seçiyor`}<small>${app.isHost ? `${n} oyuncu masada` : 'Beğendiğin oyuna dokunup önerebilirsin'}</small></h2>`;
   const grup = GRUP.some(([k]) => k === app.ui.cat) ? app.ui.cat : 'one';

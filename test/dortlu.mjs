@@ -3,6 +3,7 @@
 import { site, tarayici, telefon, bekle } from './yardimci/site.mjs';
 import { rtdb } from './yardimci/rtdb.mjs';
 import { grup, dogru, bitir } from './yardimci/dene.mjs';
+import { baslat } from './yardimci/arayuz.mjs';
 
 const OYUN = (process.argv[2] || 'okey,vampir,ciz,emlak').split(',');
 const hiz = +(process.argv[3] || 12),
@@ -42,11 +43,14 @@ const oyna = p =>
     if (!S || S.phase !== 'game') return;
     const kok = document.querySelector('main.room'),
       sec = a => a[Math.floor(Math.random() * a.length)];
-    if (S.gameId === 'okey') {
-      const at = kok.querySelector('[data-do=disc]');
+    if (S.gameId === 'okey' && !kok.querySelector('.okey-alt .btn.big')) {
+      const at = kok.querySelector('[data-taslat]');
       if (at) {
-        sec([...kok.querySelectorAll('.istaka [data-t]')])?.click();
-        return kok.querySelector('[data-do=disc]')?.click();
+        const t = sec([...kok.querySelectorAll('.istaka [data-t]')]);
+        const o = { bubbles: true, pointerId: 1, clientX: 1, clientY: 1 };
+        t?.dispatchEvent(new PointerEvent('pointerdown', o));
+        t?.dispatchEvent(new PointerEvent('pointerup', o));
+        return kok.querySelector('[data-taslat]')?.click();
       }
     }
     if (S.gameId === 'ciz' && S.g.phase === 'draw' && S.g.drawer !== app.me.pid) {
@@ -57,19 +61,15 @@ const oyna = p =>
       }
       return;
     }
-    const L = [...kok.querySelectorAll('[data-a]')].filter(
-      x => !x.disabled && !x.closest('.hostmenu') && x.offsetParent,
+    const L = [...kok.querySelectorAll('[data-a]')].filter(x => !x.disabled && x.offsetParent);
+    const zor = L.filter(x =>
+      /"x":"(end|roll|buy|auction|bid|vote|ready|night|next|nexthand|draw|finish|bitir)"/.test(x.dataset.a),
     );
-    const zor = L.filter(x => /"x":"(end|roll|buy|auction|bid|vote|ready|night|next|nexthand|draw)"/.test(x.dataset.a));
     sec(zor.length && Math.random() < 0.9 ? zor : L)?.click();
   });
 for (const oyun of OYUN) {
   grup(oyun);
-  await A.click('.catbar [data-cat=all]');
-  await A.click(`[data-game=${oyun}]`);
-  const secenek = { okey: 'hands:1', emlak: 'min:30', ciz: 'tur:1' }[oyun]?.split(':');
-  if (secenek) await A.click(`[data-opt=${secenek[0]}][data-v="${secenek[1]}"]`).catch(() => {});
-  await A.click('[data-ui=startsel]');
+  await baslat(A, oyun, { okey: 'hands:1', emlak: 'min:15', ciz: 'tur:1' }[oyun]?.split(':'));
   dogru(
     'başladı',
     (await Promise.all(T.map(p => olur(p, `S.phase === 'game' && S.gameId === '${oyun}'`)))).every(Boolean),
@@ -95,7 +95,7 @@ for (const oyun of OYUN) {
   );
   const son = await Promise.all(T.map(p => st(p, 'JSON.stringify([S.last?.raw, S.tot])')));
   dogru('sonuç dört telefonda da aynı', new Set(son).size === 1, son);
-  await A.click('[data-a*=\'"next"\']').catch(() => {});
+  await A.click('[data-oy=devam]').catch(() => {});
   await olur(A, `S.phase === 'lobby'`);
 }
 grup('Genel');
