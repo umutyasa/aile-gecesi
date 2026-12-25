@@ -381,7 +381,7 @@ button.deste:active .kart {
   transform: translate(-50%, -50%);
   border-radius: 50%;
   font: 800 calc(var(--w) * 0.44)/1 var(--disp);
-  color: color-mix(in srgb, var(--u) 78%, #000);
+  color: var(--koyu, color-mix(in srgb, var(--u) 78%, #000));
   background: radial-gradient(circle at 38% 30%, #fffef9, var(--ivory) 70%);
   box-shadow:
     0 calc(var(--w) * 0.03) 0 #00000038,
@@ -398,7 +398,7 @@ button.deste:active .kart {
   font-style: normal;
 }
 .skart > i s {
-  font-size: 0.72em;
+  font-size: max(12px, 0.72em);
   text-decoration: none;
 }
 .skart.joker > b {
@@ -998,8 +998,8 @@ button.deste:active .kart {
 .tkm-t.secti {
   box-shadow: inset 0 0 0 2px var(--altin);
 }
-.tkm-t.kaybetti {
-  opacity: 0.55;
+.tkm-t.kaybetti .tkm-el {
+  opacity: 0.5;
 }
 .tkm-el {
   position: relative;

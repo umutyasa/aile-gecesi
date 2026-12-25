@@ -69,6 +69,12 @@
   .istaka {
     --t: min(50px, calc((var(--en) - 14px) / 10 - 2px), calc((100dvh - 392px) * 0.16));
   }
+  .bs {
+    --d: min(420px, var(--en), calc((100dvh - 282px) * 0.75));
+  }
+  .benim-deniz .bs {
+    --d: min(150px, calc((100dvh - 282px) * 0.25));
+  }
   .ish-harf {
     width: 52px;
     height: 60px;
@@ -182,14 +188,16 @@
   .ihale {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 8px 14px;
+    gap: 10px;
+    padding: 8px 10px;
   }
   .ihale h4 {
     margin: 0;
+    font-size: 1.05rem;
   }
   .ihale-s {
-    grid-template-columns: repeat(10, minmax(38px, 1fr));
+    grid-template-columns: repeat(10, minmax(40px, 1fr));
+    gap: 5px;
     margin: 0;
   }
   .ihale .ipucu {

@@ -260,16 +260,16 @@
 .rz-ev::before {
   content: '';
   display: inline-block;
-  width: 7px;
-  height: 10px;
-  margin-right: 4px;
-  border-radius: 2px;
-  vertical-align: -0.5px;
+  width: 0.56em;
+  height: 0.8em;
+  margin-right: 0.32em;
+  border-radius: 0.16em;
+  vertical-align: -0.04em;
   background: var(--ivory);
 }
 .rz-tas::before {
-  width: 9px;
-  height: 9px;
+  width: 0.72em;
+  height: 0.72em;
   border-radius: 50%;
 }
 .rz-can::before {
@@ -1803,11 +1803,11 @@ body.myturn::after {
 .rz-siyah::before {
   content: '';
   display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 5px;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.36em;
   border-radius: 50%;
-  vertical-align: -0.5px;
+  vertical-align: -0.04em;
   background: #f0433a;
 }
 .rz-sari::before {

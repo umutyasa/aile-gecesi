@@ -15,7 +15,7 @@ const rank = c => c.slice(1);
 /* ═════════ SON KART ═════════ */
 // okeyin dört rengi; her rengin ayrı şekli var, renk ayırt edemeyen de oynayabilir
 const UC = { R: '#cf2525', Y: '#f0b323', G: '#17783f', B: '#1c66c9' };
-const boya = k => `--u:${UC[k]}${k === 'Y' ? ';--y:#3a2600' : ''}`;
+const boya = k => `--u:${UC[k]}${k === 'Y' ? ';--y:#3a2600;--koyu:#7a5000' : ''}`;
 const SEKIL = { R: '●', Y: '★', G: '▲', B: '■' };
 const UN = { R: 'Kırmızı', Y: 'Sarı', G: 'Yeşil', B: 'Mavi' };
 const unoDeck = () => {

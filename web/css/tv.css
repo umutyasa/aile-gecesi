@@ -56,7 +56,7 @@ body.tvmode #app {
   min-height: 0;
 }
 .tv.has-side .tv-grid {
-  grid-template-columns: minmax(0, 1fr) clamp(260px, 24vw, 380px);
+  grid-template-columns: minmax(0, 1fr) 15rem;
 }
 .tv .room {
   max-width: none;
@@ -354,6 +354,10 @@ body.tvmode #app {
   width: 2.6rem;
   height: 2.6rem;
 }
+.tv .ib .uic {
+  width: 1.3rem;
+  height: 1.3rem;
+}
 /* oyunlar büyük ekranda */
 .tv .room {
   padding: 0;
@@ -554,6 +558,13 @@ body.tvmode #app {
 .tv .kz-alt {
   flex: 1;
   flex-direction: column;
+  gap: 3rem;
+}
+.tv .kz-yazi {
+  font-size: 1.5rem;
+}
+.tv .cs-ring p {
+  font-size: 1.25rem;
 }
 .tv .zar {
   --z: 5rem;
