@@ -1,0 +1,272 @@
+/* Uygulamanın geri kalan parçaları: sayfa başlıkları, açılan gizli kart, geliştirici çekmecesi, parti efektleri. */
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.pagehead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pagehead h2 {
+  flex: 1;
+  font-size: 1.5rem;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+.tabs button {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--yuz);
+}
+.tabs button.on {
+  background: var(--ac);
+  color: #2a1500;
+  font-weight: 700;
+}
+.flip {
+  cursor: pointer;
+  min-height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+.flip .back {
+  display: none;
+}
+.flip.open .front {
+  display: none;
+}
+.flip.open .back {
+  display: block;
+  animation: pop 0.3s;
+}
+.drawer {
+  position: fixed;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: min(380px, 100vw);
+  background: linear-gradient(180deg, var(--z2), var(--z3));
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  box-shadow: -10px 0 30px #0008;
+}
+@keyframes left {
+  from {
+    transform: translateX(100%);
+  }
+}
+.dh {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.devbody {
+  overflow: auto;
+  flex: 1;
+}
+.devdrawer {
+  width: min(420px, 100vw);
+}
+#fx {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  overflow: hidden;
+}
+.fx-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  animation: flash 0.9s forwards;
+}
+@keyframes flash {
+  0%,
+  20%,
+  40% {
+    opacity: 1;
+  }
+  10%,
+  30% {
+    opacity: 0.1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.fx-hack {
+  position: absolute;
+  inset: 0;
+  background: #000e;
+  color: #0f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: monospace;
+  gap: 10px;
+}
+.fx-hack pre {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0.25;
+  font-size: 0.7rem;
+  overflow: hidden;
+}
+.fx-hack b {
+  font-size: 1.6rem;
+  color: #f33;
+  animation: pulse 0.4s infinite;
+  z-index: 1;
+}
+.fx-hack small {
+  z-index: 1;
+}
+body.shake #app {
+  animation: shake 0.15s 5;
+}
+@keyframes shake {
+  25% {
+    transform: translate(-8px, 4px) rotate(-1deg);
+  }
+  75% {
+    transform: translate(8px, -4px) rotate(1deg);
+  }
+}
+body.disco {
+  animation: disco 0.3s infinite;
+}
+@keyframes disco {
+  0% {
+    filter: hue-rotate(0);
+  }
+  100% {
+    filter: hue-rotate(360deg);
+  }
+}
+body.upside #app {
+  transform: rotate(180deg);
+  transition: transform 0.6s;
+}
+.devbody input[type='checkbox'] {
+  width: auto;
+  margin-right: 6px;
+}
+.devbody label {
+  display: flex;
+  align-items: center;
+}
+.devhost {
+  background: #0003;
+  border-radius: 10px;
+  padding: 6px 10px;
+  margin: 4px 0 8px;
+}
+.xray {
+  margin: 14px 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: repeating-linear-gradient(135deg, #1a0b2e, #1a0b2e 10px, #22103b 10px, #22103b 20px);
+  border: 1px dashed #b06cff;
+  font-size: 0.85rem;
+  color: #e9dcff;
+}
+.xray > b {
+  display: block;
+  font-size: 0.75rem;
+  color: #b06cff;
+  margin-bottom: 4px;
+}
+.xray div {
+  margin: 2px 0;
+}
+.xc {
+  display: inline-block;
+  background: #fff1;
+  border-radius: 4px;
+  padding: 0 4px;
+  margin: 1px;
+  font-weight: 800;
+}
+.xc.r {
+  color: #ff7b7b;
+}
+.xbs {
+  display: grid;
+  grid-template-columns: repeat(8, 12px);
+  gap: 2px;
+}
+.xbs i {
+  width: 12px;
+  height: 12px;
+  background: #0f4c75;
+  border-radius: 2px;
+}
+.xbs i.s {
+  background: #8395a7;
+}
+.xbs i.h {
+  background: #c0392b;
+}
+.xmem {
+  display: grid;
+  grid-template-columns: repeat(8, 24px);
+  gap: 3px;
+}
+.xmem i {
+  font-style: normal;
+  text-align: center;
+  background: #fff1;
+  border-radius: 4px;
+}
+.xmem i.g {
+  opacity: 0.3;
+}
+[data-devadd],
+[data-devpin],
+[data-devlogin] {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+[data-devadd] > *,
+[data-devpin] > .row,
+[data-devlogin] > input {
+  width: 100%;
+}
+[data-devadd] > .btn {
+  width: auto;
+}
+[data-devadd] .row {
+  gap: 8px;
+}
+[data-devadd] input[name='em'] {
+  min-width: 76px;
+}
+[data-devadd] input[name='target'] {
+  min-width: 0;
+  flex: 1;
+}

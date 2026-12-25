@@ -12,8 +12,8 @@ import { okey } from './okey.js';
 import { sonkart, papaz, yalanci, otuzbir } from './cards2.js';
 import { attachAuto } from './auto.js';
 import { attachTools } from './devtools.js';
-import { A, F, board, title } from './common.js';
-import { esc, clamp } from '../util.js';
+import { A, F, title } from './common.js';
+import { esc, sayi as bicim, clamp } from '../util.js';
 
 const yazboz = {
   id: 'yazboz',
@@ -41,12 +41,17 @@ const yazboz = {
     }
   },
   view(g, v) {
-    const tot = g.cols.map((c, i) => g.rows.reduce((s, r) => s + r[i], 0));
-    return (
-      title(yazboz) +
-      `<table class="yz"><tr><th>#</th>${g.cols.map(c => `<th>${v.av(c)}<br><small>${esc(v.name(c))}</small></th>`).join('')}<th></th></tr>${g.rows.map((r, i) => `<tr><td>${i + 1}</td>${r.map(x => `<td>${x}</td>`).join('')}<td><button class="btn sm ghost" ${A({ t: 'g', x: 'del', i })}>✕</button></td></tr>`).join('')}<tr class="tot"><td>Σ</td>${tot.map(x => `<td>${x}</td>`).join('')}<td></td></tr></table>
-      <form class="yzf" ${F({ t: 'g', x: 'add' })}>${g.cols.map(c => `<input name="${c}" type="number" inputmode="numeric" placeholder="${esc(v.name(c))}" data-clear>`).join('')}<button class="btn">+ Satır ekle</button></form>${v.isHost ? `<button class="btn ghost" ${A({ t: 'g', x: 'fin' })}>Bitir ve puanları lige yaz</button>` : ''}`
-    );
+    const tot = g.cols.map((c, i) => g.rows.reduce((s, r) => s + r[i], 0)),
+      en = Math.max(...tot),
+      n = g.cols.length;
+    return `${title(yazboz, `${g.rows.length} el yazıldı`)}<div class="orta basa"><div class="yz" style="--n:${n}"><div class="yz-b">${g.cols.map((c, i) => `<span class="${g.rows.length && tot[i] === en ? 'onde' : ''}"><i class="tav" style="--c:${v.col(c)}">${v.av(c)}</i><small>${c === v.me ? 'Sen' : esc(v.name(c))}</small><b data-say="${tot[i]}">${bicim(tot[i])}</b></span>`).join('')}</div>${g.rows
+      .map(
+        (r, i) =>
+          `<div class="yz-r" data-k="r${i}">${r.map(x => `<span>${bicim(x)}</span>`).join('')}<button aria-label="${i + 1}. eli sil" ${A({ t: 'g', x: 'del', i })}>✕</button></div>`,
+      )
+      .join(
+        '',
+      )}</div>${g.rows.length ? '' : '<p class="bos-durum">Her elin puanını aşağıya yazın, toplamı uygulama tutar.</p>'}</div><div class="alt"><form class="yzf" style="--n:${n}" ${F({ t: 'g', x: 'add' })}>${g.cols.map(c => `<input name="${c}" type="number" inputmode="numeric" aria-label="${esc(v.name(c))}" placeholder="${v.av(c)}" data-clear>`).join('')}<button class="btn ana">Eli yaz</button></form>${v.isHost && g.rows.length ? `<button class="btn ghost genis" ${A({ t: 'g', x: 'fin' })}>Bitir ve puanları yaz</button>` : ''}</div>`;
   },
 };
 

@@ -419,7 +419,9 @@ export function apply(S, pid, a, extra = {}) {
         finishNight(S, extra);
         return;
       }
-      S.night.wheel = { result: pick(pool), at: Date.now(), pool: shuffle(pool).slice(0, 12) };
+      // çıkan oyun çarkta görünen dilimlerden biri olmalı
+      const dilim = shuffle(pool).slice(0, 12);
+      S.night.wheel = { result: pick(dilim), at: Date.now(), pool: dilim };
       (S._fx ||= []).push({ kind: 'sound', data: 'spin' });
       return;
     }
@@ -562,7 +564,7 @@ function autoPlay(S, G, extra) {
       S.istekAt = now + (700 + Math.random() * 900) * (S.hiz || 1);
       return G.act(S.g, p, { t: 'g', ...a }, ctx);
     }
-  const limit = S.turnLimit === undefined ? 45 : S.turnLimit,
+  const limit = G.sureli?.(S.g) ? 0 : S.turnLimit === undefined ? 45 : S.turnLimit,
     gizli = G.sessiz?.(S.g);
   for (const p of w) {
     const x = S.players[p],

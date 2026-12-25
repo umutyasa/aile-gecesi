@@ -1,4 +1,5 @@
-import { A, F, timer, chip, board, waiting, hostBtn, title } from './common.js';
+import { A, board, hostBtn, title } from './common.js';
+import { bekle } from './parca.js';
 import { esc, pick, norm, tr, ALPHA_EASY } from '../util.js';
 import { ISH_CATS, ISH_DEFAULT } from '../data/words.js';
 
@@ -95,50 +96,36 @@ export const ish = {
   view(g, v) {
     const me = v.me,
       L = g.letter,
-      mine = g.ans[me] || {};
-    let h = title(ish, `Tur ${g.round}/${g.rounds}`) + `<div class="letter pop" data-k="L${g.round}">${L}</div>`;
+      mine = g.ans[me] || {},
+      icinde = g.ps.includes(me),
+      bas = title(ish, `Tur ${g.round}/${g.rounds}`);
+    const harf = `<b class="ish-harf" data-k="L${g.round}">${L}</b>`;
     if (g.phase === 'write' || g.phase === 'grace') {
-      h += `<div class="center">${g.phase === 'write' ? timer(g.end, 1) : `<b class="warn">⛔ ${g.stopBy ? esc(v.name(g.stopBy)) + ' STOP dedi!' : 'Süre doldu!'}</b>`}</div>`;
-      if (g.ps.includes(me)) {
-        h += `<div class="ish-form">${g.cats.map(c => `<label><span>${esc(c)}</span><input data-live="${esc(JSON.stringify({ t: 'g', x: 'ans', k: c }))}" data-keep="ish-${g.round}-${esc(c)}" value="${esc(mine[c] || '')}" autocomplete="off" autocapitalize="characters" placeholder="${L}…" ${g.phase !== 'write' ? 'readonly' : ''}></label>`).join('')}</div>`;
-        if (g.phase === 'write')
-          h += `<button class="btn big danger" ${A({ t: 'g', x: 'stop' })} data-needfill=".ish-form input">✋ STOP</button>`;
-      } else
-        h += `<div class="card center">Oyuncular yazıyor… ${g.ps.map(p => `${v.av(p)} ${Object.values(g.ans[p] || {}).filter(Boolean).length}/${g.cats.length}`).join(' · ')}</div>`;
-    } else if (g.phase === 'vote' || g.phase === 'score') {
-      h +=
-        g.phase === 'vote'
-          ? `<div class="muted small center">Geçersiz bulduğun cevaba dokun. Çoğunluk iptal ederse 0 puan.</div>`
-          : '';
-      h += `<div class="ish-table">${g.cats
-        .map(
-          c =>
-            `<div class="card"><h4>${esc(c)}</h4>${g.ps
-              .map(p => {
-                const val = (g.ans[p] || {})[c] || '';
-                const vs = Object.keys(g.votes[p + '|' + c] || {}).length;
-                const pts = g.phase === 'score' ? (g.rs[p]?.[c] ?? 0) : null;
-                const bad = !firstOk(val, L);
-                const cls =
-                  (bad ? 'bad' : '') + (vs ? ' voted' : '') + ((g.votes[p + '|' + c] || {})[me] ? ' myvote' : '');
-                return `<div class="ishr ${cls}" ${g.phase === 'vote' && p !== me && val ? A({ t: 'g', x: 'vote', p, k: c }) : ''}>${chip(v, p)}<span class="ans">${esc(val) || '—'}</span>${vs ? `<span class="vt">👎${vs}</span>` : ''}${pts !== null ? `<span class="pts">+${pts}</span>` : ''}</div>`;
-              })
-              .join('')}</div>`,
-        )
-        .join('')}</div>`;
-      if (g.phase === 'vote')
-        h += g.ps.includes(me)
-          ? g.ready[me]
-            ? waiting(v, g.ps, g.ready)
-            : `<button class="btn big" ${A({ t: 'g', x: 'ready' })}>✅ Kontrol ettim</button>`
-          : '';
-      if (g.phase === 'vote') h += hostBtn(v, 'Hemen puanla', { t: 'g', x: 'score' }, 'ghost');
-      if (g.phase === 'score')
-        h +=
-          board(v, g.score, 'Toplam') +
-          hostBtn(v, g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki tur', { t: 'g', x: 'next' }, 'big');
+      const dur = g.phase === 'grace';
+      if (!icinde)
+        return `${bas}<div class="orta">${harf}<div class="card tablo">${g.ps.map(p => `<div class="tsat" data-k="${p}"><span></span><span class="tav" style="--c:${v.col(p)}">${v.av(p)}</span><span class="tad">${esc(v.name(p))}</span><span class="tpuan">${Object.values(g.ans[p] || {}).filter(Boolean).length}/${g.cats.length}</span></div>`).join('')}</div></div>`;
+      return `${bas}<div class="orta basa ish-yaz"><div class="ish-bas">${harf}<p class="${dur ? 'dur' : ''}">${dur ? (g.stopBy ? `${g.stopBy === me ? 'Sen' : esc(v.name(g.stopBy))} dur dedi!` : 'Süre doldu!') : `<b>${L}</b> ile başlayan kelimeler yaz`}</p></div><div class="ish-form">${g.cats.map(c => `<label><span>${esc(c)}</span><input data-live="${esc(JSON.stringify({ t: 'g', x: 'ans', k: c }))}" data-keep="ish-${g.startAt}-${g.round}-${esc(c)}" value="${esc(mine[c] || '')}" autocomplete="off" autocapitalize="characters" enterkeyhint="next" placeholder="${L}" ${dur ? 'readonly' : ''}></label>`).join('')}</div></div>${dur ? '' : `<div class="alt"><button class="btn big danger" ${A({ t: 'g', x: 'stop' })} data-needfill=".ish-form input">Dur! Hepsini doldurdum</button></div>`}`;
     }
-    return h;
+    const oylama = g.phase === 'vote';
+    const tablo = `<div class="ish-table">${g.cats
+      .map(
+        c =>
+          `<section class="card"><h4>${esc(c)}</h4>${g.ps
+            .map(p => {
+              const val = (g.ans[p] || {})[c] || '',
+                k = p + '|' + c,
+                vs = Object.keys(g.votes[k] || {}).length,
+                gecersiz = !firstOk(val, L),
+                puan = oylama ? null : (g.rs[p]?.[c] ?? 0),
+                dokun = oylama && icinde && p !== me && val && !gecersiz;
+              return `<${dokun ? 'button' : 'div'} class="ishr ${gecersiz ? 'bad' : ''} ${vs ? 'voted' : ''} ${g.votes[k]?.[me] ? 'myvote' : ''}" ${dokun ? A({ t: 'g', x: 'vote', p, k: c }) : ''}><span class="tav" style="--c:${v.col(p)}">${v.av(p)}</span><b>${esc(val) || '-'}</b>${vs ? `<i class="itiraz">${vs} itiraz</i>` : ''}${puan === null ? '' : `<i class="tart ${puan ? '' : 'bos'}">${puan ? '+' : ''}${puan}</i>`}</${dokun ? 'button' : 'div'}>`;
+            })
+            .join('')}</section>`,
+      )
+      .join('')}</div>`;
+    if (oylama)
+      return `${bas}<div class="orta basa"><p class="ipucu ortala">Yanlış bulduğun cevaba dokun. Çoğunluk itiraz ederse puan alamaz.</p>${tablo}</div><div class="alt">${icinde && !g.ready[me] ? `<button class="btn big" ${A({ t: 'g', x: 'ready' })}>Kontrol ettim</button>` : `${icinde ? bekle('Diğerleri bakıyor') : ''}${hostBtn(v, 'Hemen puanla', { t: 'g', x: 'score' }, 'genis')}`}</div>`;
+    return `${bas}<div class="orta basa">${board(v, g.score, '', Object.fromEntries(g.ps.map(p => [p, g.rs[p]._t])))}${tablo}</div><div class="alt">${hostBtn(v, g.round >= g.rounds ? 'Sonuçlar' : 'Sonraki tur', { t: 'g', x: 'next' }, 'big')}</div>`;
   },
 };
 

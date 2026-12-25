@@ -1,9 +1,13 @@
-import { A, F, timer, chip, board, hostBtn, title } from './common.js';
-import { esc, pick, shuffle } from '../util.js';
+import { A, akan, title } from './common.js';
+import { yaz, bekle, kutular } from './parca.js';
+import { taze } from './taze.js';
+import { esc, shuffle } from '../util.js';
 import { CIZ } from '../data/words.js';
 import { close } from './party.js';
 
-const PAL = ['#111111', '#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#9b59b6', '#e67e22', '#ffffff'];
+const PAL = ['#1f2421', '#d62828', '#ee8a2b', '#f6c81e', '#2f9f5d', '#1e6fd9', '#8a4bd0', '#8a5a34'];
+const BOY = [5, 12, 26];
+const ARA = 6000;
 
 export const ciz = {
   id: 'ciz',
@@ -26,7 +30,6 @@ export const ciz = {
       turn: -1,
       time: o.time || 80,
       score: Object.fromEntries(ps.map(p => [p, 0])),
-      used: [],
       feed: [],
     };
     this._n(g);
@@ -36,7 +39,7 @@ export const ciz = {
     g.turn++;
     g.drawer = g.ps[g.turn % g.ps.length];
     g.phase = 'choose';
-    g.choices = shuffle(CIZ.filter(w => !g.used.includes(w))).slice(0, 3);
+    g.choices = taze('kelime', CIZ, 3);
     g.word = null;
     g.guessed = {};
     g.feed = [];
@@ -68,8 +71,8 @@ export const ciz = {
   },
   _start(g, w) {
     g.word = w;
-    g.used.push(w);
     g.phase = 'draw';
+    g.hint = w.replace(/[^ ]/g, '·');
     g.end = Date.now() + g.time * 1000;
     g.cizBas = Date.now();
   },
@@ -92,61 +95,50 @@ export const ciz = {
       const n = f > 0.75 ? 2 : f > 0.5 ? 1 : 0;
       const idx = [...g.word].map((c, i) => i).filter(i => g.word[i] !== ' ');
       const show = new Set(idx.filter((_, k) => k % 3 === 0).slice(0, n));
-      g.hint = [...g.word]
-        .map((c, i) => (c === ' ' ? '  ' : show.has(i) ? c.toLocaleUpperCase('tr-TR') : '_'))
-        .join(' ');
+      g.hint = [...g.word].map((c, i) => (c === ' ' ? ' ' : show.has(i) ? c.toLocaleUpperCase('tr-TR') : '·')).join('');
       if (now > g.end) this._rev(g);
-    } else if (g.phase === 'rev' && now - g.revAt > 6000) this._adv(g, ctx);
+    } else if (g.phase === 'rev' && now - g.revAt > ARA) this._adv(g, ctx);
   },
   forceEnd(g, ctx) {
     ctx.end(g.score);
   },
   view(g, v) {
     const me = v.me,
-      dr = me === g.drawer;
-    let h =
-      title(ciz, `${g.turn + 1}/${g.total}`) +
-      `<div class="center">Çizen: ${chip(v, g.drawer)} ${g.phase !== 'rev' ? timer(g.end) : ''}</div>`;
+      dr = me === g.drawer,
+      rev = g.phase === 'rev',
+      bas = title(ciz, `Çizim ${g.turn + 1}/${g.total}`),
+      cizen = `${v.av(g.drawer)} ${esc(v.name(g.drawer))}`;
     if (g.phase === 'choose')
-      return (
-        h +
-        (dr
-          ? `<div class="card center"><h4>Ne çizeceksin?</h4><div class="grid3">${g.choices.map(w => `<button class="btn" ${A({ t: 'g', x: 'choose', w })}>${esc(w)}</button>`).join('')}</div></div>`
-          : '<div class="card center">Çizen kelime seçiyor… ✏️</div>')
-      );
-    const word =
-      dr || g.phase === 'rev'
-        ? `<div class="word big center">${esc(g.word.toLocaleUpperCase('tr-TR'))}</div>`
-        : `<div class="word center">${esc(g.hint)} <small>(${g.word.length} harf)</small></div>`;
-    h +=
-      word + `<div class="canvas-wrap" data-persist="ciz-${g.turn}"><canvas width="600" height="600"></canvas></div>`;
-    if (dr && g.phase === 'draw')
-      h += `<div class="tools">${PAL.map((c, i) => `<button class="sw" data-color="${c}" style="background:${c}"></button>`).join('')}<button class="sw sz" data-size="4">•</button><button class="sw sz" data-size="12">●</button><button class="btn ghost sm" data-ciz="geri" aria-label="Son çizgiyi geri al">↶</button><button class="btn ghost sm" data-ciz="sil" aria-label="Çizimi temizle">🗑️</button></div>`;
-    if (!dr && g.phase === 'draw' && g.ps.includes(me))
-      h += g.guessed[me]
-        ? `<div class="card center ok">✅ Bildin! +${g.guessed[me]}</div>`
-        : `<form class="row" ${F({ t: 'g', x: 'guess' })}><input name="v" placeholder="Tahminin…" autocomplete="off" data-clear><button class="btn">Gönder</button></form>`;
-    h += `<div class="feed">${g.feed
-      .slice(-8)
-      .map(f =>
-        f.ok
-          ? `<div class="ok">✅ ${v.av(f.p)} ${esc(v.name(f.p))} bildi!</div>`
-          : `<div>${v.av(f.p)} ${esc(f.t)}</div>`,
+      return `${bas}<div class="orta">${dr ? '<p class="soru">Ne çizeceksin?</p>' : `<div class="anlatici" style="--c:${v.col(g.drawer)}"><span>${v.av(g.drawer)}</span><b>${esc(v.name(g.drawer))}</b></div>${bekle('Çizeceği kelimeyi seçiyor')}`}</div>${dr ? `<div class="alt ciz-sec">${g.choices.map(w => `<button class="btn big" ${A({ t: 'g', x: 'choose', w })}>${esc(w)}</button>`).join('')}</div>` : ''}`;
+    const kelime = dr || rev ? g.word.toLocaleUpperCase('tr-TR') : g.hint;
+    const bildi = g.guessed[me];
+    const alt = rev
+      ? akan(v, g.turn + 1 >= g.total ? 'Sonuçlar' : 'Sonraki çizim', { t: 'g', x: 'next' }, g.revAt, ARA, v.isHost)
+      : dr
+        ? `<div class="ciz-alet"><div class="renkler">${PAL.map(c => `<button class="rk" data-color="${c}" aria-label="Renk" style="--c:${c}"></button>`).join('')}</div><div class="aletler">${BOY.map((b, i) => `<button class="al" data-size="${b}" aria-label="Kalınlık ${i + 1}"><i style="--b:${6 + i * 7}px"></i></button>`).join('')}<button class="al" data-color="#ffffff" aria-label="Silgi"><u></u></button><span class="spacer"></span><button class="btn sm" data-ciz="geri">Geri al</button><button class="btn sm" data-ciz="sil">Temizle</button></div></div>`
+        : g.ps.includes(me) && !bildi
+          ? yaz({ t: 'g', x: 'guess' }, 'Tahminini yaz', 'Gönder', 'data-clear')
+          : '';
+    return `${bas}<div class="orta ciz-orta">${kutular(kelime, rev ? 'win' : 'ufak')}<div class="tuval" data-persist="ciz-${g.startAt}-${g.turn}"><canvas width="720" height="720"></canvas></div><div class="tahminler">${g.feed
+      .slice(-4)
+      .map(
+        (f, i, a) =>
+          `<span class="${f.ok ? 'bildi' : ''}" data-k="f${g.feed.length - a.length + i}.${f.p}.${esc(f.t || '')}">${v.av(f.p)} ${f.ok ? 'bildi!' : esc(f.t)}</span>`,
       )
-      .join('')}</div>`;
-    if (g.phase === 'rev') h += board(v, g.score) + hostBtn(v, 'Sonraki', { t: 'g', x: 'next' });
-    return h;
+      .join(
+        '',
+      )}</div>${rev || dr ? '' : `<p class="olay ${bildi ? 'iyi' : ''}">${bildi ? `Bildin! +${bildi}` : `${cizen} çiziyor`}</p>`}</div>${alt ? `<div class="alt">${alt}</div>` : ''}`;
   },
   /** kanal: çizgiler oyun durumuna girmez, çizenin telefonundan doğrudan herkese akar (bkz. oda.js cizim) */
   mount(root, v, send, S, kanal) {
     const g = S.g,
-      wrap = root.querySelector('.canvas-wrap');
+      wrap = root.querySelector('.tuval');
     if (!wrap || !kanal) return;
     const cv = wrap.querySelector('canvas'),
       cx = cv.getContext('2d');
     const W = cv.width,
       H = cv.height;
-    const st = (wrap._st ||= { cizilen: null, benim: new Set(), color: '#111111', size: 5 });
+    const st = (wrap._st ||= { cizilen: null, benim: new Set(), color: PAL[0], size: BOY[0] });
     const parca = (s, bas) => {
       cx.lineCap = cx.lineJoin = 'round';
       cx.strokeStyle = s.c;
@@ -185,15 +177,22 @@ export const ciz = {
     kanal.degisince(() => wrap.isConnected && guncelle());
     guncelle();
     if (v.me !== g.drawer || g.phase !== 'draw') return;
-    root.querySelectorAll('[data-color]').forEach(b => {
-      b.classList.toggle('on', b.dataset.color === st.color);
-      b.onclick = () => {
-        st.color = b.dataset.color;
-        st.size = st.color === '#ffffff' ? 22 : st.size > 12 ? 5 : st.size;
-        root.querySelectorAll('[data-color]').forEach(x => x.classList.toggle('on', x === b));
-      };
-    });
-    root.querySelectorAll('[data-size]').forEach(b => (b.onclick = () => (st.size = +b.dataset.size)));
+    const secili = () => {
+      root.querySelectorAll('[data-color]').forEach(b => b.classList.toggle('on', b.dataset.color === st.color));
+      root.querySelectorAll('[data-size]').forEach(b => b.classList.toggle('on', +b.dataset.size === st.size));
+    };
+    secili();
+    root.querySelectorAll('[data-color]').forEach(
+      b =>
+        (b.onclick = () => {
+          const silgi = b.dataset.color === '#ffffff';
+          if (silgi && st.color !== '#ffffff') st.size = BOY[2];
+          else if (!silgi && st.color === '#ffffff') st.size = BOY[0];
+          st.color = b.dataset.color;
+          secili();
+        }),
+    );
+    root.querySelectorAll('[data-size]').forEach(b => (b.onclick = () => ((st.size = +b.dataset.size), secili())));
     root.querySelectorAll('[data-ciz]').forEach(b => (b.onclick = () => kanal[b.dataset.ciz]()));
     if (wrap._bound) return;
     wrap._bound = true;

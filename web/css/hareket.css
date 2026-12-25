@@ -14,15 +14,16 @@
 }
 /* dokunulan kart ya da taş, cevap gelene kadar kalkık bekler */
 .kart.gidiyor,
-.pc-card.gidiyor,
-.uno.gidiyor,
-.tile.gidiyor {
-  transform: translateY(-16px) scale(1.06);
-  filter: brightness(1.05);
+.skart.gidiyor {
+  transform: translateY(-18px) scale(1.05);
 }
-.cell.gidiyor,
-.pill.gidiyor {
-  filter: brightness(1.35);
+.em-k.gidiyor,
+.pill.gidiyor,
+.xox .gidiyor,
+.c4col.gidiyor,
+.kisi-k.gidiyor,
+.sec.gidiyor {
+  filter: brightness(1.18);
 }
 .fx-conf {
   position: absolute;

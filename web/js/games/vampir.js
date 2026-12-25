@@ -1,5 +1,6 @@
-import { A, chip, board, waiting, hostBtn, title } from './common.js';
-import { esc, pick, shuffle } from '../util.js';
+import { A, hostBtn, title } from './common.js';
+import { kisiSec, bekle, yuzler } from './parca.js';
+import { esc, shuffle } from '../util.js';
 import { VK_ROLES } from '../data/words.js';
 
 const R = VK_ROLES;
@@ -57,7 +58,12 @@ export const vampir = {
     }
     if (a.x === 'night' && g.phase === 'night' && g.alive[p]) {
       const r = g.role[p];
-      if (!['vampir', 'doktor', 'kahin'].includes(r) || !g.alive[a.p]) return;
+      if (!g.alive[a.p]) return;
+      if (!['vampir', 'doktor', 'kahin'].includes(r)) {
+        // köylü de bir seçim yapar: gece telefona dokunmak kimseyi ele vermez
+        if (a.p !== p) (g.sezi ||= {})[p] = a.p;
+        return;
+      }
       if (r === 'vampir' && g.role[a.p] === 'vampir') return;
       if (r === 'kahin' && (a.p === p || g.night[p])) return; // gecede tek soru, kendisi olmaz
       g.night[p] = a.p;
@@ -75,11 +81,11 @@ export const vampir = {
         if (t.length === 1 && t[0] !== 'skip') {
           g.alive[t[0]] = false;
           g.hanged = t[0];
-          g.log.push(`☀️ ${ctx.name(t[0])} asıldı (${R[g.role[t[0]]].n})`);
+          g.log.push(`${ctx.name(t[0])} köyden kovuldu (${R[g.role[t[0]]].n})`);
           ctx.fx('sound', 'boom');
         } else {
           g.hanged = null;
-          g.log.push('☀️ Kimse asılmadı');
+          g.log.push('Kimse kovulmadı');
         }
         g.phase = 'dusk';
         const w = this.win(g);
@@ -100,6 +106,7 @@ export const vampir = {
   _night(g, ctx) {
     g.phase = 'night';
     g.night = {};
+    g.sezi = {};
     g.day++;
     ctx.fx('sound', 'night');
   },
@@ -116,10 +123,10 @@ export const vampir = {
     if (target && !docs.includes(target) && g.shield?.[target] !== g.day) {
       g.alive[target] = false;
       g.killed = target;
-      g.log.push(`🌙 Gece ${g.day}: ${ctx.name(target)} vampir saldırısında öldü`);
+      g.log.push(`${g.day}. gece ${ctx.name(target)} vampire kurban gitti`);
     } else {
       g.killed = null;
-      g.log.push(`🌙 Gece ${g.day}: Kimse ölmedi${target ? ' (doktor kurtardı!)' : ''}`);
+      g.log.push(`${g.day}. gece kimse ölmedi${target ? ', doktor kurtardı' : ''}`);
     }
     g.votes = {};
     const w = this.win(g);
@@ -135,75 +142,83 @@ export const vampir = {
   forceEnd(g, ctx) {
     ctx.end({});
   },
+  /** Oyundan çıkan köyden ayrılmış sayılır; gece ve oylama onsuz tamamlanır */
+  ayrildi(g, p, ctx) {
+    if (g.phase === 'roles') g.ready[p] = 1;
+    if (!g.alive[p] || g.phase === 'over') return;
+    g.alive[p] = false;
+    g.log.push(`${ctx.name(p)} köyü terk etti (${R[g.role[p]].n})`);
+    const w = this.win(g);
+    if (w) return this._end(g, w, ctx);
+    if (g.phase === 'roles' && g.ps.every(x => g.ready[x])) this._night(g, ctx);
+    else if (g.phase === 'night' && this.needNight(g).every(x => g.night[x])) this._dawn(g, ctx);
+  },
   view(g, v) {
     const me = v.me,
       r = g.role[me],
-      alive = g.alive[me];
-    let h = title(vampir, g.day ? `Gün ${g.day}` : '');
-    const roleCard = r
-      ? `<div class="flip card center" data-flip><div class="front">👆 Rolünü görmek için dokun</div><div class="back"><div class="big">${R[r].em} ${R[r].n}</div><div class="muted small">${R[r].d}</div>${
-          r === 'vampir'
-            ? `<div class="small">Vampirler: ${g.ps
+      sag = g.alive[me],
+      ad = p => (p === me ? 'Sen' : esc(v.name(p))),
+      canli = this.al(g),
+      bas = title(vampir, g.day ? `${g.day}. gün` : 'Roller dağıtıldı');
+    const rolKart = !r
+      ? ''
+      : `<div class="flip rol" data-flip><div class="front"><span>🂠</span><b>Rolün</b><small>Kimse görmeden dokun, bir daha dokununca kapanır</small></div><div class="back"><span>${R[r].em}</span><b>${R[r].n}</b><small>${R[r].d}</small>${
+          r === 'vampir' && g.ps.filter(p => g.role[p] === 'vampir').length > 1
+            ? `<p>Vampirler: ${g.ps
                 .filter(p => g.role[p] === 'vampir')
-                .map(p => v.av(p) + ' ' + esc(v.name(p)))
-                .join(', ')}</div>`
+                .map(ad)
+                .join(', ')}</p>`
             : ''
         }${
           r === 'kahin' && g.seen[me]
-            ? `<div class="small">${Object.entries(g.seen[me])
-                .map(([p, isv]) => `${v.av(p)} ${esc(v.name(p))}: ${isv ? '🧛' : '✔️'}`)
-                .join(' · ')}</div>`
+            ? `<p>${Object.entries(g.seen[me])
+                .map(([p, x]) => `${ad(p)}: ${x ? 'vampir' : 'temiz'}`)
+                .join('<br>')}</p>`
             : ''
-        }</div></div>`
+        }</div></div>`;
+    const olaylar = g.log.length
+      ? `<ol class="vk-olay">${g.log
+          .slice(-3)
+          .map((x, i, a) => `<li data-k="v${g.log.length - a.length + i}">${esc(x)}</li>`)
+          .join('')}</ol>`
       : '';
-    h += `<div class="chips">${g.ps.map(p => chip(v, p, g.alive[p] ? '' : ' 💀')).join('')}</div>`;
-    if (g.phase !== 'over') h += roleCard;
-    if (g.log.length) h += `<div class="card small">${g.log.slice(-3).map(esc).join('<br>')}</div>`;
+    const oldu = r && !sag ? '<p class="ipucu ortala">Oyundan elendin, sessizce izle.</p>' : '';
     if (g.phase === 'roles')
-      h += g.ready[me]
-        ? waiting(v, g.ps, g.ready)
-        : `<button class="btn big" ${A({ t: 'g', x: 'ready' })}>Rolümü gördüm ✔️</button>`;
-    else if (g.phase === 'night') {
-      h += `<div class="night center">🌙 Gece oldu. Herkes gözlerini kapasın…</div>`;
-      const acts = { vampir: 'Kimi avlayacaksın?', doktor: 'Kimi koruyacaksın?', kahin: 'Kimi sorgulayacaksın?' };
-      if (alive && acts[r]) {
-        const choices = this.al(g).filter(p =>
-          r === 'vampir' ? g.role[p] !== 'vampir' : r === 'kahin' ? p !== me : true,
-        );
-        h += `<div class="card"><h4>${acts[r]}</h4><div class="grid2">${choices.map(p => `<button class="btn ${g.night[me] === p ? '' : 'ghost'}" ${A({ t: 'g', x: 'night', p })}>${v.av(p)} ${esc(v.name(p))}</button>`).join('')}</div>${
-          r === 'vampir'
-            ? `<div class="small muted">Diğer vampirin seçimi: ${
-                g.ps
-                  .filter(p => g.role[p] === 'vampir' && p !== me)
-                  .map(p => (g.night[p] ? v.name(g.night[p]) : '…'))
-                  .join(', ') || '—'
-              }</div>`
-            : ''
-        }</div>`;
-      } else
-        h += `<div class="card center muted">😴 Uyuyorsun… (Ekranı kapatma, diğerleri seçim yapıyor)</div><button class="btn ghost sm" disabled>Zzz</button>`;
-    } else if (g.phase === 'day') {
-      h += `<div class="day center">☀️ Sabah oldu! ${g.killed ? `${chip(v, g.killed)} ölü bulundu.` : 'Bu gece kimse ölmedi.'}</div><div class="muted small center">Konuşun, tartışın ve oylayın.</div>`;
-      if (alive)
-        h += `<div class="grid2">${this.al(g)
-          .filter(p => p !== me)
-          .map(
-            p =>
-              `<button class="btn ${g.votes[me] === p ? 'danger' : 'ghost'}" ${A({ t: 'g', x: 'vote', p })}>🪢 ${v.av(p)} ${esc(v.name(p))}</button>`,
-          )
-          .join(
-            '',
-          )}<button class="btn ${g.votes[me] === 'skip' ? '' : 'ghost'}" ${A({ t: 'g', x: 'vote', p: 'skip' })}>🤷 Kimseyi asma</button></div>`;
-      h += waiting(v, this.al(g), g.votes);
-    } else if (g.phase === 'dusk') {
-      h +=
-        `<div class="card center">${g.hanged ? `${chip(v, g.hanged)} asıldı. Rolü: <b>${R[g.role[g.hanged]].em} ${R[g.role[g.hanged]].n}</b>` : 'Kimse asılmadı.'}</div>` +
-        hostBtn(v, '🌙 Geceye geç', { t: 'g', x: 'tonight' }, 'big');
-    } else {
-      h +=
-        `<div class="card center pop big">${g.res === 'vamp' ? '🧛 Vampirler kazandı!' : '🧑‍🌾 Köylüler kazandı!'}</div><div class="card small">${g.ps.map(p => `${v.av(p)} ${esc(v.name(p))}: ${R[g.role[p]].em} ${R[g.role[p]].n}`).join('<br>')}</div>` +
-        hostBtn(v, 'Sonuçlar', { t: 'g', x: 'fin' }, 'big');
+      return `${bas}<div class="orta">${rolKart}</div>${r ? `<div class="alt">${g.ready[me] ? bekle('Diğerleri rolüne bakıyor') : `<button class="btn big" ${A({ t: 'g', x: 'ready' })}>Rolümü gördüm</button>`}</div>` : ''}`;
+    if (g.phase === 'night') {
+      const SOR = {
+        vampir: 'Kimi avlayacaksın?',
+        doktor: 'Kimi koruyacaksın?',
+        kahin: 'Kimin vampir olduğunu öğreneceksin?',
+      };
+      const soru = SOR[r] || 'Sence vampir kim?',
+        secim = SOR[r] ? g.night[me] : g.sezi?.[me],
+        es = g.ps.filter(p => p !== me && g.role[p] === 'vampir' && g.alive[p]);
+      const kim = canli.filter(p => (r === 'vampir' ? g.role[p] !== 'vampir' : r === 'doktor' || p !== me));
+      return `${bas}<div class="orta"><div class="vk-gece"><i></i><p>Gece oldu, köy uyuyor</p></div>${rolKart}${olaylar}${oldu}</div>${
+        sag
+          ? `<div class="alt"><p class="soru">${soru}</p>${kisiSec(v, kim, p => (r === 'kahin' && secim ? null : { t: 'g', x: 'night', p }), secim)}${r === 'vampir' && es.length ? `<p class="ipucu ortala">${es.map(p => `${ad(p)}: ${g.night[p] ? ad(g.night[p]) : 'seçiyor'}`).join(', ')}</p>` : ''}</div>`
+          : ''
+      }`;
     }
-    return h;
+    if (g.phase === 'day')
+      return `${bas}<div class="orta"><div class="vk-gun"><i></i><p>${g.killed ? `${v.av(g.killed)} ${ad(g.killed)} ölü bulundu` : 'Bu gece kimse ölmedi'}</p></div>${rolKart}${olaylar}${oldu || '<p class="olay">Konuşun, tartışın, oy verin</p>'}</div>${
+        sag
+          ? `<div class="alt">${kisiSec(
+              v,
+              canli.filter(p => p !== me),
+              p => ({ t: 'g', x: 'vote', p }),
+              g.votes[me],
+            )}<button class="btn ${g.votes[me] === 'skip' ? 'ana' : 'ghost'} genis" ${A({ t: 'g', x: 'vote', p: 'skip' })}>Kimse kovulmasın</button></div>`
+          : ''
+      }`;
+    if (g.phase === 'dusk')
+      return `${bas}<div class="orta"><div class="vk-karar">${g.hanged ? `<span>${v.av(g.hanged)}</span><b>${ad(g.hanged)} köyden kovuldu</b><p>Rolü: ${R[g.role[g.hanged]].em} ${R[g.role[g.hanged]].n}</p>` : '<span>⚖️</span><b>Kimse kovulmadı</b><p>Oylar bölündü</p>'}</div></div><div class="alt">${hostBtn(v, 'Geceye geç', { t: 'g', x: 'tonight' }, 'big')}</div>`;
+    return `${bas}<div class="orta"><div class="vk-karar"><span>${g.res === 'vamp' ? '🧛' : '🧑‍🌾'}</span><b>${g.res === 'vamp' ? 'Vampirler kazandı' : 'Köylüler kazandı'}</b></div><div class="card tablo">${g.ps
+      .map(
+        p =>
+          `<div class="tsat ${p === me ? 'ben' : ''}"><span></span><span class="tav" style="--c:${v.col(p)}">${v.av(p)}</span><span class="tad">${ad(p)}${g.alive[p] ? '' : ' (elendi)'}</span><span>${R[g.role[p]].em} ${R[g.role[p]].n}</span></div>`,
+      )
+      .join('')}</div></div><div class="alt">${hostBtn(v, 'Sonuçlar', { t: 'g', x: 'fin' }, 'big')}</div>`;
   },
 };

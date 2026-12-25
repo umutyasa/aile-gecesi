@@ -26,11 +26,10 @@ export const GIZLE = {
         }
       : g,
   casus(g, me) {
-    if (g.phase === 'done') return { ...g, used: [], opts: [] };
+    if (g.phase === 'done') return { ...g, opts: [] };
     const casus = me === g.spy;
     return {
       ...g,
-      used: [],
       spy: casus || g.phase === 'spyguess' ? g.spy : 0,
       loc: casus || !g.ps.includes(me) ? null : g.loc,
       opts: casus ? g.opts : [],
@@ -41,7 +40,6 @@ export const GIZLE = {
     const acik = me === g.drawer || g.phase === 'rev';
     return {
       ...g,
-      used: [],
       choices: me === g.drawer && g.phase === 'choose' ? g.choices : [],
       word: acik || !g.word ? g.word : '·'.repeat(g.word.length),
     };
@@ -79,7 +77,7 @@ export const GIZLE = {
         ? ''
         : a
             .split(' ')
-            .map(w => w[0] + (g.hint > 1 ? '_'.repeat(w.length - 1) : ''))
+            .map(w => w[0] + (g.hint > 1 ? '·'.repeat(w.length - 1) : ''))
             .join(' ');
     return {
       ...g,
@@ -96,7 +94,6 @@ export const GIZLE = {
     ...g,
     goAt: undefined,
     trap: undefined,
-    trapShown: undefined,
     ms: g.phase === 'rev' ? g.ms : yalniz(g.ms, me),
   }),
   patates: g => ({ ...g, boom: undefined }),
@@ -128,6 +125,7 @@ export const GIZLE = {
         ? Object.fromEntries(Object.entries(g.night).filter(([p]) => g.role[p] === 'vampir'))
         : yalniz(g.night, me),
       seen: yalniz(g.seen, me),
+      sezi: yalniz(g.sezi, me), // kimin seçim yaptığı rolünü ele verir
       votes: g.phase === 'day' ? verdi(g.votes, me) : {},
     };
   },
@@ -205,7 +203,8 @@ function takim(g, me) {
   const t = g.k % 2,
     anlatan = g.teams[t][g.ni[t] % g.teams[t].length];
   const gorur = me === anlatan || g.teams[1 - t].includes(me);
-  return { ...g, deck: [], card: g.phase === 'play' && gorur ? g.card : null, log: g.phase === 'over' ? g.log : [] };
+  // log yalnız geçilmiş kartları tutar: bilindi, tabu, pas
+  return { ...g, deck: [], card: g.phase === 'play' && gorur ? g.card : null };
 }
 
 /** Odanın tamamından bir kişinin görünümü */

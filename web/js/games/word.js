@@ -1,9 +1,13 @@
-import { A, F, timer, chip, chips, board, waiting, hostBtn, title } from './common.js';
-import { esc, pick, shuffle, tr, norm, ALPHA, range } from '../util.js';
+import { A, F, board, hostBtn, title } from './common.js';
+import { yaz, kisiSec, bekle, yuzler, kutular } from './parca.js';
+import { taze } from './taze.js';
+import { ses } from './secim.js';
+import { esc, sayi, pick, shuffle, tr, norm, ALPHA, range } from '../util.js';
 import { CIZ, TABU, FILMLER, TR_FREQ } from '../data/words.js';
 
 const zero = ps => Object.fromEntries(ps.map(p => [p, 0]));
 const isHost = (p, ctx) => p === ctx.S.host;
+const ad = (v, p) => (p === v.me ? 'Sen' : esc(v.name(p)));
 const best = (ctx, sc) => ctx.name(Object.entries(sc).sort((a, b) => b[1] - a[1])[0]?.[0]);
 
 /* ───────── ADAM ASMACA ───────── */
@@ -15,7 +19,7 @@ export const adam = {
   min: 2,
   max: 8,
   badge: 'Harf Avcısı',
-  desc: 'Biri kelime seçer, diğerleri sırayla harf tahmin eder.',
+  desc: 'Biri kelime seçer, diğerleri kardan adam erimeden harf harf bulur.',
   init(ctx) {
     const ps = shuffle(ctx.ids());
     const g = { ps, r: -1, score: zero(ps) };
@@ -37,7 +41,7 @@ export const adam = {
   },
   act(g, p, a, ctx) {
     if (a.x === 'set' && g.phase === 'set' && p === g.setter) {
-      const w = a.rand ? pick(CIZ) : String(a.f?.v || '');
+      const w = a.rand ? taze('kelime', CIZ, 1)[0] : String(a.f?.v || '');
       const W = tr(w)
         .replace(/[^A-ZÇĞİÖŞÜ ]/g, '')
         .replace(/\s+/g, ' ')
@@ -95,35 +99,32 @@ export const adam = {
     ctx.end(g.score);
   },
   view(g, v) {
-    const me = v.me;
-    let h = title(adam, `${g.r + 1}/${g.ps.length}`) + `<div class="center">Kelimeyi seçen: ${chip(v, g.setter)}</div>`;
+    const me = v.me,
+      bas = title(adam, `Kelime ${g.r + 1}/${g.ps.length}`),
+      secen = me === g.setter;
     if (g.phase === 'set')
-      return (
-        h +
-        (me === g.setter
-          ? `<form class="row" ${F({ t: 'g', x: 'set' })}><input name="v" type="password" placeholder="Gizli kelime" autocomplete="off" maxlength="24"><button class="btn">Tamam</button></form><button class="btn ghost" ${A({ t: 'g', x: 'set', rand: 1 })}>🎲 Rastgele kelime</button>`
-          : '<div class="card center">Kelime seçiliyor… 🤫</div>')
-      );
+      return `${bas}<div class="orta">${kardan(0)}<p class="olay">${secen ? 'Diğerlerinin bulacağı kelimeyi yaz' : `${v.av(g.setter)} ${esc(v.name(g.setter))} kelime seçiyor`}</p></div>${
+        secen
+          ? `<div class="alt">${yaz({ t: 'g', x: 'set' }, 'Gizli kelime', 'Tamam', 'type="password" maxlength="24"')}<button class="btn ghost genis" ${A({ t: 'g', x: 'set', rand: 1 })}>Rastgele kelime seç</button></div>`
+          : ''
+      }`;
     const gs = this.guessers(g),
-      cur = gs[g.gi % gs.length];
-    const parts = ['○', '|', '/', '\\', '/', '\\', '☠'];
-    h += `<div class="hang">${range(7)
-      .map(i => `<span class="${i < g.miss.length ? 'on' : ''}">${parts[i]}</span>`)
-      .join('')}<small>${g.miss.length}/7</small></div>`;
-    h += `<div class="word big center">${[...g.word].map(c => (c === ' ' ? '&nbsp;&nbsp;' : g.got.includes(c) || g.phase === 'res' || me === g.setter ? `<u>${c}</u>` : '<u>&nbsp;</u>')).join(' ')}</div>`;
-    if (g.phase === 'play') {
-      h += `<div class="center">Sıra: ${chip(v, cur)}</div>`;
-      h += `<div class="keys">${ALPHA.map(L => `<button class="key ${g.got.includes(L) ? 'ok' : g.miss.includes(L) ? 'no' : ''}" ${me === cur && !g.got.includes(L) && !g.miss.includes(L) ? A({ t: 'g', x: 'letter', l: L }) : 'disabled'}>${L}</button>`).join('')}</div>`;
-      if (me === cur)
-        h += `<form class="row" ${F({ t: 'g', x: 'solve' })}><input name="v" placeholder="Kelimeyi biliyorum…" autocomplete="off" data-clear><button class="btn ghost">Tahmin</button></form>`;
-    } else
-      h +=
-        `<div class="center big">${g.res === 'win' ? '🎉 Bulundu!' : '☠️ Adam asıldı!'}</div>` +
-        board(v, g.score) +
-        hostBtn(v, 'Sonraki', { t: 'g', x: 'next' }, 'big');
-    return h;
+      cur = gs[g.gi % gs.length],
+      bitti = g.phase === 'res',
+      sira = me === cur && !bitti;
+    const kelime = [...g.word].map(c => (c === ' ' || g.got.includes(c) || bitti || secen ? c : '·')).join('');
+    const h = `${bas}<div class="orta">${kardan(bitti && g.res === 'hang' ? 7 : g.miss.length)}${kutular(kelime, bitti ? g.res : '')}<p class="olay ${bitti ? (g.res === 'win' ? 'iyi' : 'kotu') : ''}">${bitti ? (g.res === 'win' ? 'Kelime bulundu!' : 'Kardan adam eridi!') : `${7 - g.miss.length} yanlış hakkı kaldı`}</p>${bitti ? board(v, g.score) : ''}</div>`;
+    if (bitti)
+      return `${h}<div class="alt">${hostBtn(v, g.r + 1 >= g.ps.length ? 'Sonuçlar' : 'Sonraki kelime', { t: 'g', x: 'next' }, 'big')}</div>`;
+    return `${h}<div class="alt"><div class="harfler">${ALPHA.map(L => `<button class="harf ${g.got.includes(L) ? 'var' : g.miss.includes(L) ? 'yok' : ''}" ${sira && !g.got.includes(L) && !g.miss.includes(L) ? A({ t: 'g', x: 'letter', l: L }) : 'disabled'}>${L}</button>`).join('')}</div>${sira ? yaz({ t: 'g', x: 'solve' }, 'Kelimeyi buldum', 'Söyle', 'data-clear') : ''}</div>`;
   },
 };
+/** Kardan adam: her yanlışta bir parçası gider, 7. yanlışta erir */
+function kardan(n) {
+  const yok = k => (n > k ? ' class="gitti"' : ' class="duran"');
+  const boy = 1 - n * 0.075;
+  return `<svg class="kardan n${n}" viewBox="0 0 200 190" role="img" aria-label="Kardan adam, ${n} yanlış"><circle class="gunes" cx="172" cy="30" r="${12 + n * 2.6}"/><ellipse class="su" cx="100" cy="176" rx="${46 + n * 7}" ry="${5 + n * 1.1}"/><g class="govde" style="transform:scaleY(${n >= 7 ? 0.06 : boy})"><g${yok(3)}><path class="dal" d="M62 98 30 76M40 83l-6-13M40 83l-14 0"/></g><g${yok(4)}><path class="dal" d="M138 98l32-22M160 83l6-13M160 83l14 0"/></g><circle class="kar" cx="100" cy="136" r="40"/><circle class="kar" cx="100" cy="88" r="28"/><circle class="kar" cx="100" cy="51" r="21"/><g${yok(5)}><circle cx="100" cy="80" r="3.2"/><circle cx="100" cy="94" r="3.2"/><circle cx="100" cy="126" r="3.6"/></g><circle cx="92" cy="47" r="2.8"/><circle cx="108" cy="47" r="2.8"/><path class="agiz" d="${n > 4 ? 'M91 63q9-7 18 0' : 'M91 60q9 7 18 0'}"/><g${yok(2)}><path class="havuc" d="M100 51l22 5-21 4z"/></g><g${yok(1)}><path class="atki" d="M80 68q20 11 40 0l2 9q-22 12-44 0zM112 74l12 27-10 4-9-27z"/></g><g${yok(0)}><path class="sapka" d="M74 33h52v6H74zM84 8h32v26H84z"/><path class="serit-k" d="M84 26h32v6H84z"/></g></g></svg>`;
+}
 
 /* ───────── KELİME ZİNCİRİ ───────── */
 const lastL = w => {
@@ -212,7 +213,9 @@ export const zincir = {
       g.words.push({ w, p });
       g.err = null;
       g.veto = {};
+      g.msg = '';
       g.score[p]++;
+      ctx.fx('sound', 'pop');
       g.turnP = this.nextOf(g, p);
       g.turnTime = Math.max(8, 20 - Math.floor(g.words.length / 4) * 2);
       g.end = Date.now() + g.turnTime * 1000;
@@ -242,21 +245,29 @@ export const zincir = {
   view(g, v) {
     const cur = this.cur(g),
       last = g.words.at(-1),
-      me = v.me;
-    let h =
-      title(zincir) +
-      `<div class="chips">${g.ps.map(p => chip(v, p, ` ${'❤️'.repeat(Math.max(0, g.lives[p]))}${g.lives[p] <= 0 ? '💀' : ''}`)).join('')}</div>`;
-    h += `<div class="chain">${g.words
-      .slice(-6)
-      .map(x => `<span>${esc(x.w)}</span>`)
-      .join('<i>→</i>')}</div>`;
-    h += `<div class="letter pop" data-k="${g.words.length}">${lastL(last.w)}</div><div class="center">Sıra: ${chip(v, cur)} ${timer(g.end, 1)}</div>`;
-    if (g.msg) h += `<div class="muted small center">${esc(g.msg)}</div>`;
-    if (me === cur)
-      h += `<form class="row" ${F({ t: 'g', x: 'word' })}><input name="v" placeholder="${lastL(last.w)} ile başlayan kelime" autocomplete="off" data-clear autofocus><button class="btn">Gönder</button></form>${g.err?.p === me ? `<div class="warn">${esc(g.err.t)}</div>` : ''}`;
-    if (last.p && me !== last.p && this.alive(g).includes(me))
-      h += `<button class="btn ghost sm" ${A({ t: 'g', x: 'veto' })}>🚫 "${esc(last.w)}" diye kelime yok (${Object.keys(g.veto).length})</button>`;
-    return h;
+      me = v.me,
+      L = lastL(last.w),
+      oy = Object.keys(g.veto).length,
+      itiraz = last.p && me !== last.p && this.alive(g).includes(me);
+    return `${title(zincir, `${g.words.length} kelime`)}<div class="orta"><div class="zincir">${g.words
+      .slice(-5)
+      .map((x, i, a) => {
+        const k = g.words.length - a.length + i;
+        return `<span class="${i === a.length - 1 ? 'son' : ''}" data-k="z${k}" data-u="z${k}" ${x.p ? `data-nereden="${x.p}"` : ''}>${x.p ? `<i>${v.av(x.p)}</i>` : ''}${i === a.length - 1 ? `${esc(x.w.slice(0, x.w.lastIndexOf(L)))}<em>${L}</em>${esc(x.w.slice(x.w.lastIndexOf(L) + 1))}` : esc(x.w)}</span>`;
+      })
+      .join(
+        '',
+      )}</div><p class="olay" data-k="o${g.words.length}${g.err ? g.err.t : ''}">${g.err?.p === me ? `<span class="olmadi">${esc(g.err.t)}</span>` : me === cur ? `<b class="harf-buyuk">${L}</b> ile başlayan kelime` : g.msg ? esc(g.msg) : ''}</p>${
+      itiraz
+        ? `<button class="btn ghost sm ortala" ${A({ t: 'g', x: 'veto' })}>"${esc(last.w)}" diye kelime yok${oy ? ` (${oy})` : ''}</button>`
+        : ''
+    }</div>${me === cur ? `<div class="alt">${yaz({ t: 'g', x: 'word' }, `${L} ile başlayan kelime`, 'Söyle', 'data-clear autocapitalize="characters"')}</div>` : ''}`;
+  },
+  ayrildi(g, p, ctx) {
+    if (g.lives[p] > 0) {
+      g.lives[p] = 1;
+      this.lose(g, p, ctx, 'masadan kalktı');
+    }
   },
 };
 
@@ -276,6 +287,14 @@ function onGrid(grid, N, w) {
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (dfs(0, r, c, new Set())) return true;
   return false;
 }
+/** Kelime çıkabilsin diye harflerin üçte biri ile yarısı arası sesli olur */
+function harfTablosu(N) {
+  for (;;) {
+    const t = range(N * N).map(() => pick(TR_FREQ)),
+      sesli = t.filter(c => 'AEIİOÖUÜ'.includes(c)).length / t.length;
+    if (sesli >= 0.36 && sesli <= 0.5) return t;
+  }
+}
 export const avi = {
   id: 'avi',
   name: 'Kelime Avı',
@@ -294,7 +313,7 @@ export const avi = {
     return {
       ps: ctx.ids(),
       N,
-      grid: range(N * N).map(() => TR_FREQ[Math.floor(Math.random() * TR_FREQ.length)]),
+      grid: harfTablosu(N),
       words: {},
       phase: 'play',
       end: Date.now() + (o.time || 120) * 1000,
@@ -320,6 +339,7 @@ export const avi = {
       }
       list.push(w);
       g.err = null;
+
       return;
     }
     if (a.x === 'veto' && g.phase === 'vote' && g.ps.includes(p)) {
@@ -363,72 +383,126 @@ export const avi = {
     this._score(g, ctx);
   },
   view(g, v) {
-    const me = v.me;
-    let h = title(avi) + `<div class="center">${g.phase === 'play' ? timer(g.end, 1) : 'Kontrol zamanı'}</div>`;
-    h += `<div class="lgrid n${g.N}" data-lgrid>${g.grid.map((c, i) => `<button class="lc" data-i="${i}">${c}</button>`).join('')}</div>`;
-    if (g.phase === 'play' && g.ps.includes(me)) {
-      h += `<div class="center word" data-lsel></div><form class="row" ${F({ t: 'g', x: 'w' })}><input name="v" placeholder="Kelime yaz veya harflere dokun" autocomplete="off" data-clear data-lin><button class="btn">Ekle</button></form>${g.err?.p === me ? `<div class="warn">${esc(g.err.t)}</div>` : ''}`;
-      h += `<div class="card small">Bulduğun (${(g.words[me] || []).length}): ${(g.words[me] || []).map(esc).join(', ')}</div><div class="small muted">${g.ps
-        .filter(p => p !== me)
-        .map(p => `${v.av(p)} ${(g.words[p] || []).length}`)
-        .join(' · ')}</div>`;
-    } else if (g.phase === 'vote') {
-      const cnt = {};
-      Object.values(g.words)
-        .flat()
-        .forEach(w => (cnt[w] = (cnt[w] || 0) + 1));
-      h += `<div class="muted small center">Gerçek olmayan kelimeye dokun (çoğunluk iptal eder). Ortak bulunanlar zaten sayılmaz.</div>`;
-      h += g.ps
-        .map(
-          p =>
-            `<div class="card">${chip(v, p)}<div class="wlist">${(g.words[p] || []).map(w => `<button class="wtag ${cnt[w] > 1 ? 'dup' : ''} ${Object.keys(g.veto[w] || {}).length ? 'voted' : ''}" ${p !== me ? A({ t: 'g', x: 'veto', w }) : ''}>${esc(w)} ${Object.keys(g.veto[w] || {}).length ? '👎' + Object.keys(g.veto[w]).length : ''}</button>`).join('') || '—'}</div></div>`,
-        )
-        .join('');
-      h += g.ready[me]
-        ? waiting(v, g.ps, g.ready)
-        : `<button class="btn big" ${A({ t: 'g', x: 'ready' })}>✅ Tamam</button>`;
-      h += hostBtn(v, 'Hemen puanla', { t: 'g', x: 'score' }, 'ghost');
+    const me = v.me,
+      icinde = g.ps.includes(me);
+    const tablo = `<div class="lgrid n${g.N} ${g.phase === 'play' ? 'acik' : 'kucuk'}" data-lgrid><svg viewBox="0 0 ${g.N * 100} ${g.N * 100}" aria-hidden="true" data-persist="cizgi"><polyline/></svg>${g.grid.map((c, i) => `<b class="lc" data-i="${i}" data-k="l${i}"><i>${c}</i></b>`).join('')}</div>`;
+    if (g.phase === 'play') {
+      const w = g.words[me] || [];
+      return `${title(avi, icinde ? `${w.length} kelime buldun` : '')}<div class="orta">${icinde ? `<div class="av-soz" data-lsel data-persist="secim"></div>` : ''}${tablo}<p class="olay" data-k="a${w.length}${g.err?.t || ''}">${g.err?.p === me ? `<span class="olmadi">${esc(g.err.t)}</span>` : w.length ? `<span class="iyi">${esc(w.at(-1))} +${LEN_PTS(w.at(-1).length)}</span>` : icinde ? 'Parmağını harflerin üstünde kaydır' : ''}</p><div class="kelimeler">${w
+        .slice()
+        .reverse()
+        .map(x => `<span data-k="${esc(x)}">${esc(x)}</span>`)
+        .join('')}</div></div>`;
     }
-    return h;
+    const cnt = {};
+    Object.values(g.words)
+      .flat()
+      .forEach(w => (cnt[w] = (cnt[w] || 0) + 1));
+    return `${title(avi, 'Kelime kontrolü')}<div class="orta basa">${tablo}<p class="ipucu ortala">Olmayan kelimeye dokun, çoğunluk isterse silinir. Birden çok kişinin bulduğu kelime puan getirmez.</p>${g.ps
+      .map(
+        p =>
+          `<div class="card av-k"><b>${v.av(p)} ${ad(v, p)}</b><div class="kelimeler">${
+            (g.words[p] || [])
+              .map(w => {
+                const oy = Object.keys(g.veto[w] || {}).length,
+                  t = p !== me && icinde;
+                return `<${t ? 'button' : 'span'} class="${cnt[w] > 1 ? 'ortak' : ''} ${oy ? 'oylu' : ''} ${g.veto[w]?.[me] ? 'oyum' : ''}" ${t ? A({ t: 'g', x: 'veto', w }) : ''}>${esc(w)}${oy ? ` <i>${oy}</i>` : ''}</${t ? 'button' : 'span'}>`;
+              })
+              .join('') || '<small>Kelime bulamadı</small>'
+          }</div></div>`,
+      )
+      .join(
+        '',
+      )}</div><div class="alt">${icinde && !g.ready[me] ? `<button class="btn big" ${A({ t: 'g', x: 'ready' })}>Kontrol ettim</button>` : `${icinde ? bekle('Diğerleri bakıyor') : ''}${hostBtn(v, 'Hemen puanla', { t: 'g', x: 'score' }, 'genis')}`}</div>`;
   },
+  /** Harfler parmakla çizilerek ya da tek tek dokunarak seçilir */
   mount(root, v, send, S) {
-    const grid = root.querySelector('[data-lgrid]');
-    if (!grid || S.g.phase !== 'play') return;
+    const grid = root.querySelector('[data-lgrid].acik'),
+      yazi = root.querySelector('[data-lsel]');
+    if (!grid || !yazi) return;
+    // bulunca ve olmayınca yalnız bu telefonda ses çıkar
+    const say = (S.g.words[v.me] || []).length,
+      hata = S.g.err?.t;
+    if (AV.say !== undefined && say === AV.say + 1) ses('ding');
+    else if (hata && hata !== AV.hata) ses('buzz');
+    Object.assign(AV, { say, hata });
     const N = S.g.N,
-      inp = root.querySelector('[data-lin]'),
-      lab = root.querySelector('[data-lsel]');
-    let path = [];
-    const upd = () => {
-      grid.querySelectorAll('.lc').forEach(b => b.classList.toggle('on', path.includes(+b.dataset.i)));
-      const w = path.map(i => S.g.grid[i]).join('');
-      if (lab) lab.textContent = w;
-      if (inp) inp.value = w;
+      harf = S.g.grid;
+    Object.assign(AV, {
+      ciz() {
+        grid.querySelectorAll('.lc').forEach(b => {
+          const k = AV.yol.indexOf(+b.dataset.i);
+          b.classList.toggle('on', k >= 0);
+          b.classList.toggle('uc', k >= 0 && k === AV.yol.length - 1);
+        });
+        grid
+          .querySelector('polyline')
+          .setAttribute('points', AV.yol.map(i => `${(i % N) * 100 + 50},${Math.floor(i / N) * 100 + 50}`).join(' '));
+        yazi.textContent = AV.yol.map(i => harf[i]).join('');
+      },
+      gonder() {
+        if (AV.yol.length >= 3) send({ t: 'g', x: 'w', w: AV.yol.map(i => harf[i]).join('') });
+        AV.yol = [];
+        AV.ciz();
+      },
+      /** Komşuysa ekler; bir önceki harfe dönülürse sonuncuyu bırakır */
+      ekle(i) {
+        const son = AV.yol.at(-1);
+        if (i === son) return;
+        if (i === AV.yol.at(-2)) AV.yol.pop();
+        else if (AV.yol.includes(i)) return;
+        else if (
+          son !== undefined &&
+          (Math.abs(Math.floor(son / N) - Math.floor(i / N)) > 1 || Math.abs((son % N) - (i % N)) > 1)
+        )
+          return;
+        else AV.yol.push(i);
+        AV.ciz();
+        navigator.vibrate?.(5);
+      },
+    });
+    if (grid._av) return AV.ciz();
+    grid._av = true;
+    // harfin ortasına yakın geçilince seçilir: çaprazda yandaki harfe takılmaz
+    const bul = (x, y) => {
+      const r = grid.getBoundingClientRect(),
+        k = r.width / N,
+        c = Math.floor((x - r.left) / k),
+        s = Math.floor((y - r.top) / k);
+      if (c < 0 || s < 0 || c >= N || s >= N) return -1;
+      return Math.hypot(x - r.left - (c + 0.5) * k, y - r.top - (s + 0.5) * k) < k * 0.4 ? s * N + c : -1;
     };
-    grid.querySelectorAll('.lc').forEach(
-      b =>
-        (b.onclick = () => {
-          const i = +b.dataset.i,
-            last = path.at(-1);
-          if (path.at(-1) === i) {
-            send({ t: 'g', x: 'w', w: path.map(j => S.g.grid[j]).join('') });
-            path = [];
-            return upd();
-          }
-          if (path.includes(i)) {
-            path = path.slice(0, path.indexOf(i) + 1);
-            return upd();
-          }
-          if (
-            last === undefined ||
-            (Math.abs(Math.floor(last / N) - Math.floor(i / N)) <= 1 && Math.abs((last % N) - (i % N)) <= 1)
-          )
-            path.push(i);
-          else path = [i];
-          upd();
-        }),
-    );
+    let kaydi = false;
+    grid.onpointerdown = e => {
+      const i = bul(e.clientX, e.clientY);
+      if (i < 0) return;
+      e.preventDefault();
+      grid.setPointerCapture(e.pointerId);
+      kaydi = false;
+      AV.basili = true;
+      // tek tek dokunarak seçerken son harfe yeniden dokunmak gönderir
+      if (AV.yol.length && i === AV.yol.at(-1)) return void ((AV.basili = false), AV.gonder());
+      const once = AV.yol.length;
+      if (once) AV.ekle(i);
+      if (!once || AV.yol.at(-1) !== i) {
+        AV.yol = [i];
+        AV.ciz();
+      }
+    };
+    grid.onpointermove = e => {
+      if (!AV.basili) return;
+      const i = bul(e.clientX, e.clientY);
+      if (i < 0 || i === AV.yol.at(-1)) return;
+      kaydi = true;
+      AV.ekle(i);
+    };
+    grid.onpointerup = grid.onpointercancel = () => {
+      AV.basili = false;
+      if (kaydi) AV.gonder();
+    };
   },
 };
+const AV = { yol: [], basili: false };
 
 /* ───────── TAKIMLI ANLATICI MOTORU (Tabu / Sessiz Sinema) ───────── */
 function teamGame(cfg) {
@@ -452,7 +526,7 @@ function teamGame(cfg) {
         time: o.time || 60,
         k: 0,
         ni: [0, 0],
-        deck: shuffle(cfg.deck()),
+        deck: taze(cfg.id, cfg.deck(), 60),
         phase: 'ready',
         card: null,
         log: [],
@@ -511,7 +585,7 @@ function teamGame(cfg) {
         const sc = {};
         g.teams.forEach((tm, i) => tm.forEach(p => (sc[p] = g.ts[i])));
         return ctx.end(sc, {
-          title: `Takım ${g.ts[0] > g.ts[1] ? 'Mavi' : g.ts[1] > g.ts[0] ? 'Kırmızı' : '—'} kazandı`,
+          title: g.ts[0] === g.ts[1] ? 'Berabere bitti' : `${g.ts[0] > g.ts[1] ? 'Mavi' : 'Kırmızı'} takım kazandı`,
           album: `${cfg.name}: ${g.ts[0]} - ${g.ts[1]}`,
         });
       }
@@ -531,32 +605,40 @@ function teamGame(cfg) {
       const t = this.team(g),
         n = this.narr(g),
         me = v.me,
-        myT = g.teams[0].includes(me) ? 0 : g.teams[1].includes(me) ? 1 : -1;
-      const TN = ['🔵 Mavi', '🔴 Kırmızı'];
-      let h =
-        title(this, `Tur ${Math.floor(g.k / 2) + 1}/${g.tour}`) +
-        `<div class="teams">${g.teams.map((tm, i) => `<div class="team t${i} ${i === t ? 'act' : ''}"><b>${TN[i]} ${g.ts[i]}</b>${tm.map(p => `<span>${v.av(p)} ${esc(v.name(p))}</span>`).join('')}</div>`).join('')}</div>`;
-      h += `<div class="center">Anlatan: ${chip(v, n)} (${TN[t]})</div>`;
+        benimT = g.teams[0].includes(me) ? 0 : g.teams[1].includes(me) ? 1 : -1;
+      const takimlar = `<div class="takimlar">${g.teams
+        .map(
+          (l, i) =>
+            `<div class="t${i} ${i === t ? 'oynayan' : ''}"><small>${['Mavi', 'Kırmızı'][i]}</small><b data-say="${g.ts[i]}">${sayi(g.ts[i])}</b><span>${yuzler(v, l)}</span></div>`,
+        )
+        .join('')}</div>`;
+      const bas = title(this, `Tur ${Math.floor(g.k / 2) + 1}/${g.tour}`),
+        anlatan = me === n,
+        rakip = benimT === 1 - t;
       if (g.phase === 'ready')
-        h +=
-          me === n || v.isHost
-            ? `<button class="btn big" ${A({ t: 'g', x: 'go' })}>▶ Başla</button>`
-            : `<div class="card center">${myT === t ? 'Hazır ol, tahmin edeceksin!' : 'Rakip takım oynayacak. Kurallara uyulmazsa sen yakalayacaksın!'}</div>`;
-      else if (g.phase === 'play') {
-        h += `<div class="center">${timer(g.end, 1)}</div>`;
-        const seeCard = me === n || myT === 1 - t || (v.isScreen && false);
-        if (seeCard)
-          h += `<div class="tcard pop"><div class="tw">${esc(g.card[0])}</div>${cfg.taboo ? `<div class="tb">${g.card.slice(1).map(esc).join('<br>')}</div>` : `<div class="muted small">${esc(cfg.hint || '')}</div>`}</div>`;
-        else h += `<div class="card center big">${cfg.guessText}</div>`;
-        if (me === n)
-          h += `<div class="grid3"><button class="btn big" ${A({ t: 'g', x: 'ok' })}>✅ Bildi</button>${cfg.taboo ? `<button class="btn big danger" ${A({ t: 'g', x: 'bad' })}>❌ Tabu</button>` : ''}<button class="btn big ghost" ${A({ t: 'g', x: 'pass' })} ${g.pass >= 3 ? 'disabled' : ''}>⏭ Pas (${3 - g.pass})</button></div>`;
-        else if (myT === 1 - t && cfg.taboo)
-          h += `<button class="btn big danger" ${A({ t: 'g', x: 'bad' })}>🚨 TABU! Yasaklı kelime söyledi</button>`;
-      } else {
-        h += `<div class="card"><b>Süre bitti!</b><br>${g.log.map(([k, w]) => `${k === 'ok' ? '✅' : k === 'bad' ? '❌' : '⏭'} ${esc(w)}`).join(' · ') || '—'}</div>`;
-        h += hostBtn(v, 'Sonraki takım', { t: 'g', x: 'next' }, 'big', me === n || v.isHost);
+        return `${bas}<div class="orta">${takimlar}<div class="anlatici" style="--c:${v.col(n)}"><span>${v.av(n)}</span><b>${ad(v, n)}</b></div><p class="olay">${anlatan ? 'Sen anlatıyorsun, hazır olunca başla' : benimT === t ? 'Hazır ol, sen tahmin edeceksin' : rakip && cfg.taboo ? 'Rakip oynuyor, yasak kelimeyi sen yakala' : 'Hazırlanıyor'}</p></div>${anlatan || v.isHost ? `<div class="alt"><button class="btn big" ${A({ t: 'g', x: 'go' })}>Başla</button></div>` : ''}`;
+      if (g.phase === 'play') {
+        const gorur = anlatan || rakip;
+        return `${bas}<div class="orta">${takimlar}${
+          gorur
+            ? `<div class="soz-kart" data-k="${g.log.length}"><b>${esc(g.card[0])}</b>${
+                cfg.taboo
+                  ? `<ul>${g.card
+                      .slice(1)
+                      .map(x => `<li>${esc(x)}</li>`)
+                      .join('')}</ul>`
+                  : `<p>${esc(cfg.hint || '')}</p>`
+              }</div>`
+            : `<div class="anlatici dinle" style="--c:${v.col(n)}"><span>${v.av(n)}</span><b>${cfg.guessText}</b></div>`
+        }<p class="olay">${g.log.length ? `${g.log.at(-1)[0] === 'ok' ? 'Bilindi' : g.log.at(-1)[0] === 'bad' ? 'Tabu!' : 'Pas'}: ${esc(g.log.at(-1)[1])}` : ''}</p></div>${
+          anlatan
+            ? `<div class="alt"><button class="btn big bildi" ${A({ t: 'g', x: 'ok' })}>Bildiler</button><div class="grid2">${cfg.taboo ? `<button class="btn danger" ${A({ t: 'g', x: 'bad' })}>Tabu dedim</button>` : ''}<button class="btn ${cfg.taboo ? '' : 'genis'}" ${g.pass >= 3 ? 'disabled' : A({ t: 'g', x: 'pass' })}>Pas (${3 - g.pass})</button></div></div>`
+            : rakip && cfg.taboo
+              ? `<div class="alt"><button class="btn big danger" ${A({ t: 'g', x: 'bad' })}>Tabu! Yasak kelime söyledi</button></div>`
+              : ''
+        }`;
       }
-      return h;
+      return `${bas}<div class="orta">${takimlar}<p class="olay">Süre bitti: ${g.round.ok} bildiler${g.round.bad ? `, ${g.round.bad} tabu` : ''}</p><div class="kelimeler ozet">${g.log.map(([k, w]) => `<span class="${k}">${esc(w)}</span>`).join('')}</div></div><div class="alt">${hostBtn(v, g.k + 1 >= g.tour * 2 ? 'Sonuçlar' : 'Sıra diğer takımda', { t: 'g', x: 'next' }, 'big', anlatan || v.isHost)}</div>`;
     },
   };
 }
@@ -568,7 +650,7 @@ export const tabu = teamGame({
   taboo: true,
   desc: 'Yasaklı kelimeleri kullanmadan anlat, takımın bilsin.',
   deck: () => TABU,
-  guessText: '🗣️ Dinle ve tahmin et!',
+  guessText: 'Dinle, tahmin et!',
 });
 export const sinema = teamGame({
   id: 'sinema',
@@ -579,5 +661,5 @@ export const sinema = teamGame({
   desc: 'Konuşmadan canlandır, takımın film/diziyi bilsin.',
   deck: () => FILMLER.map(f => [f]),
   hint: 'Konuşmak yasak! Sadece hareketle anlat.',
-  guessText: '🎭 İzle ve tahmin et!',
+  guessText: 'İzle, tahmin et!',
 });

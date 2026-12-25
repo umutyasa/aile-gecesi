@@ -156,7 +156,7 @@ export const EMOJI = [
 
 export const VK_ROLES = {
   vampir: { n: 'Vampir', em: '🧛', d: 'Geceleri bir köylüyü avla. Gündüz kendini sakla.' },
-  koylu: { n: 'Köylü', em: '🧑‍🌾', d: 'Gündüz tartışarak vampirleri bul ve as.' },
+  koylu: { n: 'Köylü', em: '🧑‍🌾', d: 'Gündüz tartışarak vampirleri bul ve köyden kov.' },
   doktor: { n: 'Doktor', em: '🩺', d: 'Her gece birini koru. Vampir onu seçerse kurtulur.' },
   kahin: { n: 'Kahin', em: '🔮', d: 'Her gece birinin vampir olup olmadığını öğren.' },
 };

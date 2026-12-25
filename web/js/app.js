@@ -336,7 +336,7 @@ function timers() {
   document.querySelectorAll('[data-end]').forEach(t => {
     const ms = +t.dataset.end - now(),
       sn = Math.max(0, Math.ceil(ms / 1000)),
-      yazi = t.dataset.sn ? String(sn) : fmtTime(ms);
+      yazi = t.dataset.sn && sn < 100 ? String(sn) : fmtTime(ms);
     if (t.textContent !== yazi) {
       t.textContent = yazi;
       // kendi süren biterken son 5 saniye duyulur

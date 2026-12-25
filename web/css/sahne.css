@@ -103,12 +103,6 @@
   --z2: #0f5548;
   --z3: #062a23;
 }
-/* gökyüzü, ay */
-body[data-game='vampir']::before {
-  background:
-    radial-gradient(circle at 84% 9%, #f7f3cf 0 24px, #f7f3cf26 25px, transparent 84px),
-    radial-gradient(130% 80% at 50% 0, var(--z1), var(--z2) 55%, var(--z3) 100%);
-}
 /* deniz */
 body[data-game='amiral']::before {
   background:
@@ -146,5 +140,8 @@ body[data-game='ish'] .btn.ghost {
     0 4px 0 #22365f1f;
 }
 body[data-game='ish'] .warn {
+  color: #8a4b00;
+}
+body[data-game='ish'] :is(.skt, .tsat).ben :is(b, .tad) {
   color: #8a4b00;
 }

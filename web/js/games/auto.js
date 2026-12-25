@@ -400,6 +400,20 @@ const ILERI = {
   okey: [['over', 'nexthand', 12]],
   batak: [['over', 'nexthand', 9]],
 };
+/** Kendi süresi olan oyunlar: bittiği an. Kişi başı süre bunlarda işlemez. 1: süresi var ama gösterilmez */
+const SURE = {
+  ish: g => g.phase === 'write' && g.end,
+  casus: g => g.phase === 'play' && g.end,
+  blof: g => g.phase === 'write' && g.end,
+  bilgi: g => g.phase === 'ask' && g.end,
+  emoji: g => g.phase === 'ask' && g.end,
+  avi: g => g.phase === 'play' && g.end,
+  zincir: g => g.end,
+  tabu: g => g.phase === 'play' && g.end,
+  sinema: g => g.phase === 'play' && g.end,
+  ciz: g => ['choose', 'draw'].includes(g.phase) && g.end,
+  patates: g => g.phase === 'play' && 1,
+};
 function narr(g) {
   const t = g.k % 2;
   return g.teams[t][g.ni[t] % g.teams[t].length];
@@ -413,6 +427,7 @@ export function attachAuto(GAMES) {
         const [, x, sn] = L.find(l => l[0] === t.phase) || [];
         return x && !t.done ? [{ k: 'm' + i, x, sn, p: g.tabs ? t.ps[0] : null }] : [];
       });
+  for (const id in SURE) GAMES[id].sureli = g => SURE[id](g) || 0;
   for (const [id, A] of Object.entries(AUTO)) {
     const G = GAMES[id];
     if (!G) continue;

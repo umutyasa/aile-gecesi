@@ -114,7 +114,7 @@ const SIZINTI = {
       ? []
       : [
           ['casusun kim olduğu', me !== g.spy && g.phase !== 'spyguess' && !!k.spy],
-          ['yer (casusa)', me === g.spy && (k.loc !== null || k.used.length)],
+          ['yer (casusa)', me === g.spy && k.loc !== null],
           ['yer (izleyiciye)', !g.ps.includes(me) && icinde(k, g.loc)],
           ['oylar', oyA(g, k, me)],
         ],

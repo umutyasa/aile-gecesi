@@ -56,9 +56,6 @@ body.tvmode #app {
   margin: 0;
   min-width: 0;
 }
-.tv .big-screen .gbar .gq {
-  display: none;
-}
 .tv-side {
   display: flex;
   flex-direction: column;

@@ -34,6 +34,11 @@ const yer = (root, ad) => {
   return k.w ? k : null;
 };
 
+/** Parçanın içinde durduğu iki kabın sınıfı ve değişkenleri: kopya, en üst katmanda da aynı görünsün */
+const saranlar = e =>
+  [e.parentElement?.parentElement, e.parentElement]
+    .filter(Boolean)
+    .map(x => [x.className, x.getAttribute('style') || '']);
 /** Elle bırakıldığı için bir kez uçurulmayacak parçalar */
 export const atla = new Set();
 /** Çizimden önce: taşınabilir parçaların yeri */
@@ -42,11 +47,15 @@ export function olc(root) {
   const m = new Map();
   for (const e of root.querySelectorAll('[data-u]')) {
     const k = kutu(e);
-    if (k.w) m.set(e.dataset.u, { k, ata: e.parentElement, e, kopya: null });
+    if (k.w) m.set(e.dataset.u, { k, ata: e.parentElement, e, kopya: null, saran: null });
   }
   m.topla = root.querySelector('[data-topla]')?.dataset.k;
   // kalkacak parçalar silineceği için görüntüleri şimdiden saklanır
-  for (const x of m.values()) if (x.e.dataset.masa !== undefined) x.kopya = x.e.cloneNode(true);
+  for (const x of m.values())
+    if (x.e.dataset.masa !== undefined) {
+      x.kopya = x.e.cloneNode(true);
+      x.saran = saranlar(x.e);
+    }
   return m;
 }
 
@@ -99,7 +108,7 @@ function kay(e, dx, dy) {
 }
 /** Kap sınırına takılmasın diye parça, en üstteki katmanda uçar; gerçeği o sırada görünmez durur */
 function uc(e, a, b, bekle = 0, belir = false) {
-  const c = kopyaKoy(e.cloneNode(true), e, b);
+  const c = kopyaKoy(e.cloneNode(true), e, b, saranlar(e));
   e.classList.add('ucuyor');
   const an = c.animate(
     [
@@ -117,13 +126,13 @@ function uc(e, a, b, bekle = 0, belir = false) {
     { duration: sure(a.x - b.x, a.y - b.y) + 60, delay: bekle, easing: EGRI, fill: 'backwards' },
   );
   const bit = () => {
-    c.remove();
+    c._dis.remove();
     e.classList.remove('ucuyor');
   };
   an.onfinish = an.oncancel = bit;
   setTimeout(bit, 1800);
 }
-function kopyaKoy(c, kaynak, b) {
+function kopyaKoy(c, kaynak, b, saran) {
   const st = kaynak.isConnected ? getComputedStyle(kaynak) : null;
   c.removeAttribute('data-u');
   c.removeAttribute('data-a');
@@ -139,11 +148,21 @@ function kopyaKoy(c, kaynak, b) {
     zIndex: 1,
   });
   if (st) c.style.fontSize = st.fontSize;
-  kat().appendChild(c);
+  let ic = kat();
+  for (const [sinif, stil] of saran || []) {
+    const k = document.createElement('div');
+    k.className = sinif;
+    k.style.cssText = stil + ';display:contents';
+    ic.appendChild(k);
+    c._dis ||= k;
+    ic = k;
+  }
+  c._dis ||= c;
+  ic.appendChild(c);
   return c;
 }
 function topla(x, h) {
-  const c = kopyaKoy(x.kopya, x.e, x.k);
+  const c = kopyaKoy(x.kopya, x.e, x.k, x.saran);
   const an = c.animate(
     [
       { transform: 'none', opacity: 1 },
@@ -154,8 +173,8 @@ function topla(x, h) {
     ],
     { duration: 380, easing: 'cubic-bezier(.5,0,.75,.6)' },
   );
-  an.onfinish = an.oncancel = () => c.remove();
-  setTimeout(() => c.remove(), 900);
+  an.onfinish = an.oncancel = () => c._dis.remove();
+  setTimeout(() => c._dis.remove(), 900);
 }
 
 /* ───────── sayaç ───────── */

@@ -54,7 +54,7 @@ function koltuk(S, p) {
   const x = S.players[p],
     oyun = S.phase === 'game',
     sirada = oyun && S.turn?.ps?.includes(p),
-    lim = S.turnLimit ?? 45,
+    lim = GAMES[S.gameId]?.sureli?.(S.g) ? 0 : (S.turnLimit ?? 45),
     t = S.turn?.t?.[p],
     ses = voiceState().members[p],
     r = oyun ? rozet(S, p) : null,
@@ -68,6 +68,7 @@ function koltuk(S, p) {
     !sirada &&
     S.turn?.ps?.length &&
     ESZAMANLI.has(S.gameId) &&
+    !(S.gameId === 'vampir' && S.g.phase === 'night') &&
     r?.[0] !== 'yok' &&
     !x.spec &&
     S.g?.ps?.includes(p);
@@ -79,22 +80,37 @@ function koltuk(S, p) {
       : '';
   return `<button class="skt ${sirada ? 'sira' : ''} ${durum ? 'uzak' : ''} ${p === me.pid ? 'ben' : ''}" data-k="${p}" data-kisi="${p}" data-yer="${p}" style="--c:${x.color}"><span class="skt-av">${halka}<em>${x.av}</em>${p === S.host ? `<u class="skt-tac">${ui('crown')}</u>` : ''}${durum ? `<u class="skt-d">${ui(durum)}</u>` : cevapladi || oy ? `<u class="skt-d ok">${ui('tik')}</u>` : ses ? `<u class="skt-d ${ses.m ? '' : 'ok'}">${ui(ses.m ? 'micoff' : 'mic')}</u>` : ''}</span><b>${esc(p === me.pid ? 'Sen' : x.name)}</b>${alt}</button>`;
 }
+/** Oyunda koltuklar oynama sırasına göre ve benden başlayarak dizilir: benden sonraki hep yanımdadır */
+function dizilis(S) {
+  const g = S.phase === 'game' && S.g,
+    masa = g && (g.tabs?.find(t => t.ps.includes(me.pid)) || g.m || g),
+    ps = (masa?.ps || masa?.p || []).filter(p => S.order.includes(p));
+  if (!ps.length || ESZAMANLI.has(S.gameId)) return S.order;
+  const k = Math.max(0, ps.indexOf(me.pid)),
+    dizi = [...ps.slice(k), ...ps.slice(0, k)];
+  return [...dizi, ...S.order.filter(p => !dizi.includes(p))];
+}
 export const koltuklar = S =>
-  `<div class="koltuklar n${Math.min(8, S.order.length)}">${S.order.map(p => koltuk(S, p)).join('')}</div>`;
+  `<div class="koltuklar n${Math.min(8, S.order.length)}">${dizilis(S)
+    .map(p => koltuk(S, p))
+    .join('')}</div>`;
 
 /** Kimin sırası: her oyunda aynı yerde, aynı biçimde */
 export function siraSatiri(S) {
   const G = GAMES[S.gameId];
-  if (S.phase !== 'game' || !G.waiting) return '';
+  if (S.phase !== 'game') return '';
   const ps = S.turn?.ps || [],
-    lim = S.turnLimit ?? 45,
+    son = G.sureli?.(S.g) || 0, // oyunun kendi süresi herkese görünür
+    lim = son ? 0 : (S.turnLimit ?? 45),
     benim = app.role === 'player' && ps.includes(me.pid) && !S.players[me.pid]?.yb;
   let yazi = '';
-  if (benim) yazi = ps.length > 1 ? 'Seni bekliyoruz' : 'Sıra sende';
-  else if (ps.length === 1) yazi = `${esc(S.players[ps[0]]?.name || '')} oynuyor`;
+  if (benim) yazi = ps.length > 1 || G.min === 1 || ESZAMANLI.has(S.gameId) ? 'Seni bekliyoruz' : 'Sıra sende';
+  else if (ps.length === 1)
+    yazi = `${esc(S.players[ps[0]]?.name || '')} ${ESZAMANLI.has(S.gameId) ? 'bekleniyor' : 'oynuyor'}`;
   else if (ps.length) yazi = `${ps.length} kişi bekleniyor`;
-  const t = S.turn?.t?.[me.pid];
-  return `<div class="sira-satir ${benim ? 'ben' : ''}" role="status">${yazi ? `<span>${yazi}</span>` : ''}${benim && lim && t ? `<b data-end="${t + lim * 1000}" data-sn="1"></b>` : ''}</div>`;
+  const t = S.turn?.t?.[me.pid],
+    bit = son > 1 ? son : benim && lim && t ? t + lim * 1000 : 0;
+  return `<div class="sira-satir ${benim ? 'ben' : ''}" role="status">${yazi ? `<span>${yazi}</span>` : ''}${bit ? `<b data-end="${bit}" data-sn="1"></b>` : ''}</div>`;
 }
 
 /* ───────── uyarı şeritleri ───────── */
