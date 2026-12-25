@@ -794,5 +794,6 @@ addEventListener('popstate', () => {
   }
   window.__back();
 });
-if ('serviceWorker' in navigator && location.protocol === 'https:')
+// uygulamanın içindeki gömülü kopya zaten çevrimdışıdır, servis çalışanı istemez
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.startsWith('appassets.'))
   navigator.serviceWorker.register('sw.js').catch(e => kaydet(e, 'servis'));
