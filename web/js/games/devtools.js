@@ -1,6 +1,5 @@
 // Geliştirici araçları: oynarken gizli bilgiyi görme (röntgen) ve her oyuna özel kolaylıklar.
 import { esc, pick, shuffle } from '../util.js';
-import { BOARD } from './emlak.js';
 
 const SYM = { S: '♠', H: '♥', D: '♦', C: '♣' };
 const card = c => `<span class="xc ${c[0] === 'H' || c[0] === 'D' ? 'r' : ''}">${c.slice(1)}${SYM[c[0]] || ''}</span>`;

@@ -22,7 +22,6 @@ import {
   dikilir,
 } from './emlak-tahta.js';
 import { gor, bagla } from './emlak-ekran.js';
-export { BOARD };
 
 const ZAR = 750; // zar durana kadar
 const OKU = 1700; // çekilen kartı okuma payı

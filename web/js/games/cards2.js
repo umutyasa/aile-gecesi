@@ -1,7 +1,7 @@
 import { A, board, title, hostBtn } from './common.js';
 import { kart, arka, el, deste, olay } from './kart.js';
 import { secili, yenidenCiz } from './secim.js';
-import { esc, pick, shuffle, range } from '../util.js';
+import { esc, shuffle } from '../util.js';
 
 const zero = ps => Object.fromEntries(ps.map(p => [p, 0]));
 const isHost = (p, ctx) => p === ctx.S.host;
@@ -481,7 +481,6 @@ export const yalanci = {
     g.ps.forEach(p => {
       if (!g.hands[p].length && !g.done.includes(p) && g.last?.p !== p) g.done.push(p);
     });
-    const left = g.ps.filter(p => !g.done.includes(p));
     if (g.done.length) {
       const sc = {};
       g.ps.forEach(p => (sc[p] = -g.hands[p].length));

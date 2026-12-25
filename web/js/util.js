@@ -78,7 +78,7 @@ export const fmtTime = ms => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s}`;
 };
-export const nameKey = n => tr(n).replace(/[.#$\[\]\/]/g, '_') || 'OYUNCU';
+export const nameKey = n => tr(n).replace(/[.#$[\]/]/g, '_') || 'OYUNCU';
 export async function sha(s) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');

@@ -69,6 +69,12 @@
   .alt > .btn.big {
     margin-top: 6px;
   }
+  .kardan {
+    height: 24dvh;
+  }
+  .orta:has(> .tablo) > .kardan {
+    height: 18dvh;
+  }
   .istaka {
     --t: min(50px, calc((var(--en) - 14px) / 10 - 2px), calc((100dvh - 392px) * 0.16));
   }

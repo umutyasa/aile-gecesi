@@ -324,7 +324,7 @@ export const blof = {
     g.err = {};
   },
   act(g, p, a, ctx) {
-    const [q, truth] = g.qs[g.i];
+    const [, truth] = g.qs[g.i];
     if (a.x === 'fake' && g.phase === 'write' && g.ps.includes(p)) {
       const t = String(a.f?.v || '')
         .trim()

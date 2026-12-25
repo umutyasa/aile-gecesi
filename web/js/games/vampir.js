@@ -1,5 +1,5 @@
 import { A, hostBtn, title } from './common.js';
-import { kisiSec, bekle, yuzler } from './parca.js';
+import { kisiSec, bekle } from './parca.js';
 import { esc, shuffle } from '../util.js';
 import { VK_ROLES } from '../data/words.js';
 

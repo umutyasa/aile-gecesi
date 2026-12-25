@@ -1,5 +1,5 @@
-import { A, F, board, hostBtn, title } from './common.js';
-import { yaz, kisiSec, bekle, yuzler, kutular } from './parca.js';
+import { A, board, hostBtn, title } from './common.js';
+import { yaz, bekle, yuzler, kutular } from './parca.js';
 import { taze } from './taze.js';
 import { ses } from './secim.js';
 import { esc, sayi, pick, shuffle, tr, norm, ALPHA, range } from '../util.js';

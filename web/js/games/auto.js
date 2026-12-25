@@ -5,7 +5,6 @@ import { legalB } from './cards.js';
 import { canPlay, val31 } from './cards2.js';
 import { canFinish, isOkey, parse } from './okey.js';
 import { EMLAK_BOT } from './emlak.js';
-import { shuffle } from '../util.js';
 
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 const R13 = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];

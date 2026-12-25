@@ -1,6 +1,6 @@
 // Uygulamanın çatısı: ekranı çizer, dokunmaları işler. Ekranlar: ekranlar.js, kabuk.js, tv.js
 // Oda ve bağlantı: oda.js · oyun kuralları: engine.js + games/ · hareket: hareket.js
-import { APP_VERSION, ORTAM, EKRAN } from './config.js';
+import { ORTAM, EKRAN } from './config.js';
 import { app, me, meKaydet, stats, statsKaydet, LS, SV, now, toast, render, setRender } from './durum.js';
 import { odaKur, odaGir, ayril, kucult, send, tepkiVer, chatYaz, beklemeYazi, cizim, giris } from './oda.js';
 import { GERI } from './engine.js';
