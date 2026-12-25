@@ -228,6 +228,9 @@ export function cevapGeldi() {
 export function adimla(e, nokta, { ms = 140, bekle = 0, zipla = 14, adim } = {}) {
   const n = nokta.length - 1;
   if (n < 1) return 0;
+  // büyütülmüş piyonda (scale) kayma da büyür: noktalar ona göre küçültülür
+  const o = parseFloat(getComputedStyle(e).scale) || 1;
+  nokta = nokta.map(([x, y]) => [x / o, y / o]);
   const kf = [];
   nokta.forEach(([x, y], i) => {
     if (i) {

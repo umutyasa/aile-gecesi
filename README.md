@@ -8,7 +8,8 @@
 ## Yapı
 
 ```
-web/                 Uygulamanın tamamı (HTML/CSS/JS, derleme adımı yok)
+web/                 Uygulamanın tamamı (HTML/CSS/JS). Geliştirirken olduğu gibi açılır, yayında tek dosyaya iner
+  sw.js              Çevrimdışı çalışma ve hızlı açılış
   js/app.js          Ekranlar ve kullanıcı işlemleri
   js/oda.js          Oda: kurma, katılma, ev sahipliği, yayın, kopma ve devir
   js/engine.js       Oda durumu: lobi, oyun gecesi (çark), puan, sürpriz olaylar
@@ -22,7 +23,7 @@ web/                 Uygulamanın tamamı (HTML/CSS/JS, derleme adımı yok)
   lib/firebase.js    Firebase'in gereken parçaları (npm run lib ile üretilir)
   kurulum.html       Sunucu ayarlarını kurma ve denetleme sayfası
 app/                 Android kabuğu (WebView). Önce yayındaki sürümü, internet yoksa gömülü kopyayı açar
-araclar/             Kural ve kitaplık üreticileri, imza anahtarı betiği
+araclar/             Yayın paketleyici, kural ve kitaplık üreticileri, imza anahtarı betiği
 test/                Kural, oyun, çok telefonlu tarayıcı testleri, kalite karnesi
 ```
 
@@ -42,6 +43,8 @@ Her gönderimde testler çalışır; geçmeyen sürüm yayınlanmaz.
 | `main` | canlı: `/aile-gecesi/` |
 | `onizleme` | deneme: `/aile-gecesi/onizleme/` (odaları canlıdan ayrıdır) |
 
+Yayında `araclar/paketle.mjs` kodu ve stilleri birleştirip adlarına içerik özeti ekler; telefon yalnız değişen dosyayı indirir.
+
 Geri dönmek için "Yayınla" iş akışını elle çalıştırıp eski sürümün dalını yaz (ör. `yedek-v1.11.1`).
 
 ## Geliştirme
@@ -52,5 +55,6 @@ npm test                 # kurallar ve oyunlar
 npm run test:tarayici    # çok telefonlu denemeler (Chrome gerekir)
 npm run kurallar         # veritabanı kurallarını üret
 npm run lib              # Firebase paketini üret
+npm run paketle          # yayın paketini site/ klasörüne hazırla
 ```
 Yerel deneme: `web/` klasörünü bir statik sunucuyla açıp adrese `?yerel&tab=1` ekle (sekmeler arası test modu).

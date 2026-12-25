@@ -13,15 +13,24 @@ const T = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
 };
 
-/** csp: içerik güvenlik kuralını sayfaya olduğu gibi bırakır; test sunucusuna bağlanılacaksa onun adresi eklenir */
-export async function site({ ek = '' } = {}) {
-  const srv = http.createServer((q, s) => {
+/**
+ * csp: içerik güvenlik kuralını sayfaya olduğu gibi bırakır; test sunucusuna bağlanılacaksa onun adresi eklenir.
+ * Dönen nesnenin kok, engel (düzenli ifade), gecikme (ms), kapali ve izle alanları çalışırken değiştirilebilir.
+ */
+export async function site({ ek = '', kok = KOK } = {}) {
+  const o = { kok };
+  const srv = http.createServer(async (q, s) => {
     let p = decodeURIComponent(new URL(q.url, 'http://x').pathname);
     if (p.endsWith('/')) p += 'index.html';
-    const f = path.join(KOK, path.normalize(p));
-    if (!f.startsWith(KOK) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return s.writeHead(404).end();
+    o.izle?.(p);
+    if (o.kapali) return q.socket.destroy();
+    if (o.gecikme) await new Promise(r => setTimeout(r, o.gecikme));
+    const f = path.join(o.kok, path.normalize(p));
+    if (o.engel?.test(p) || !f.startsWith(o.kok) || !fs.existsSync(f) || fs.statSync(f).isDirectory())
+      return s.writeHead(404).end();
     let b = fs.readFileSync(f);
     if (ek && f.endsWith('.html')) b = String(b).replace("connect-src 'self'", `connect-src 'self' ${ek}`);
     s.writeHead(200, {
@@ -30,7 +39,7 @@ export async function site({ ek = '' } = {}) {
     }).end(b);
   });
   await new Promise(r => srv.listen(0, r));
-  return { adres: `http://localhost:${srv.address().port}/`, kapat: () => srv.close() };
+  return Object.assign(o, { adres: `http://localhost:${srv.address().port}/`, kapat: () => srv.close() });
 }
 
 export const tarayici = (args = []) => chromium.launch({ channel: 'chrome', args: ['--no-sandbox', ...args] });

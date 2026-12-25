@@ -484,21 +484,26 @@ export function bagla(root, v, send, S) {
 
   const son = g.para.at(-1)?.n || 0,
     yol = g.yol?.n || 0;
+  // piyonların bu çizimdeki yeri: yürüyüş bir sonrakinde tam buradan başlar
+  const once = GORULEN.yer;
+  GORULEN.yer = Object.fromEntries(
+    [...root.querySelectorAll('.em-p')].map(e => [e.dataset.p, [e.offsetLeft, e.offsetTop]]),
+  );
   if (GORULEN.oyun !== g.startAt || azHareket() || document.hidden) {
     Object.assign(GORULEN, { oyun: g.startAt, yol, para: son });
     return;
   }
   if (yol > GORULEN.yol) {
     GORULEN.yol = yol;
-    yurut(root, g.yol);
+    yurut(root, g.yol, once?.[g.yol.p]);
   }
   const yeni = g.para.filter(x => x.n > GORULEN.para);
   GORULEN.para = son;
   yeni.slice(-6).forEach((x, i) => paraUcur(root, x.a, x.b, x.m, i * 160));
   if (yeni.length) ses('coin');
 }
-/** Piyon zar durunca kare kare yürür */
-function yurut(root, y) {
+/** Piyon zar durunca kare kare yürür. once: yürümeden önce durduğu yer */
+function yurut(root, y, once) {
   const e = root.querySelector(`[data-u="emp${CSS.escape(y.p)}"]`);
   if (!e) return;
   atla.add(e.dataset.u);
@@ -507,18 +512,21 @@ function yurut(root, y) {
   const son = kare(y.b);
   if (!son || !n) return;
   const yatay = root.querySelector('.em-tahta').clientWidth > root.querySelector('.em-tahta').clientHeight;
-  // karenin iç kenarındaki duruş yeri (piksel)
+  // geçtiği karelerin iç kenarı (piksel)
   const yer = i => {
     const r = kare(i),
       p = yatay ? yatik(i) : dik(i),
       [a, b] = icte(p, yatay ? 7 : 11, yatay ? 11 : 7);
     return [r.left + r.width * (0.5 + b - p[1]), r.top + r.height * (0.5 + a - p[0])];
   };
-  const hedef = yer(y.b);
+  // duracağı yer: aynı karede başkası varsa yan yana dizildikleri nokta
+  const r = e.getBoundingClientRect(),
+    hedef = [r.left + r.width / 2, r.top + r.height / 2];
   const nokta = range(n + 1).map(k => {
+    if (k === n) return [0, 0];
+    if (!k && once) return [once[0] - e.offsetLeft, once[1] - e.offsetTop];
     const [a, b] = yer((y.a + (y.geri ? -k : k) + KARE) % KARE);
     return [a - hedef[0], b - hedef[1]];
   });
-  // gecikmeli gelen telefonda yürüyüş yarıda kalmasın: kalan süreye göre hızlanmaz, yalnız baştan oynar
   adimla(e, nokta, { ms: ADIM, bekle: y.bekle, zipla: son.height * 0.35 });
 }

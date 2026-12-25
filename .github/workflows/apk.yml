@@ -52,8 +52,10 @@ jobs:
         env:
           APK_PAROLA: ${{ secrets.APK_PAROLA }}
         run: bash araclar/anahtar.sh "$ORTAM"
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
       - name: Oyun dosyalarını APK içine koy
-        run: cp -r web web-dist
+        run: npm ci --no-audit --no-fund --loglevel=error && node araclar/paketle.mjs web web-dist
       - name: Derle ve denetle
         run: |
           [ "$ORTAM" = canli ] && t=CanliRelease || t=OnizlemeRelease

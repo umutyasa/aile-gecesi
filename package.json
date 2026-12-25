@@ -5,8 +5,9 @@
   "scripts": {
     "lib": "esbuild araclar/firebase-kaynak.js --bundle --minify --format=esm --platform=browser --target=es2020 --legal-comments=eof --outfile=web/lib/firebase.js",
     "kurallar": "node araclar/kurallar.mjs",
+    "paketle": "node araclar/paketle.mjs web site",
     "test": "node test/kurallar.mjs && node test/motor.mjs && node test/oyunlar.mjs \"\" 1 && node test/bilgisayar.mjs",
-    "test:tarayici": "node test/oda.mjs && node test/ozel.mjs && node test/dortlu.mjs okey,vampir,ciz 12 && node test/dortlu.mjs emlak 18 && node test/kalite.mjs",
+    "test:tarayici": "node test/oda.mjs && node test/ozel.mjs && node test/dortlu.mjs okey,vampir,ciz 12 && node test/dortlu.mjs emlak 18 && node test/kalite.mjs && node test/yapi.mjs",
     "test:resmi": "firebase emulators:exec --only database --project demo-aile \"RESMI=localhost:9000 node test/kurallar.mjs\"",
     "format": "prettier --write \"web/js/**/*.js\" \"test/**/*.mjs\" \"araclar/**/*.{js,mjs}\""
   },
