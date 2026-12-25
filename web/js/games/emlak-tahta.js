@@ -1,5 +1,7 @@
 // Emlak Kralı: tahta, tapular, kartlar ve hesaplar. Kurallar emlak.js'te, ekran emlak-ekran.js'te.
-export const GC = ['#8a5a34', '#3ba7dd', '#e0579d', '#ee8a2b', '#d93a34', '#e0b012', '#2f9f5d', '#3a57cc'];
+export const GC = ['#8a5a34', '#3ba7dd', '#d2458c', '#ee8a2b', '#d93a34', '#e0b012', '#268a4f', '#3a57cc'];
+/** Grup rengi ve üstüne yazılacak yazının rengi (açık renklerde koyu yazı) */
+export const boya = gr => `--g:${GC[gr]}${[1, 3, 5].includes(gr) ? ';--gy:#14221c' : ''}`;
 const P = (n, gr, coast = 0, kisa = '') => ({ k: 'p', n, gr, coast, kisa });
 // 7 x 11 kareli dik tahta: köşeler 0, 6, 16 ve 22
 export const BOARD = [
@@ -37,6 +39,7 @@ export const BOARD = [
   P('Boğaziçi', 7, 1),
 ];
 export const KARE = BOARD.length;
+export const ADIM = 130; // piyonun bir karelik adımı (ms)
 const GBASE = [60, 100, 140, 180, 220, 260, 300, 360];
 BOARD.forEach((s, i) => {
   if (s.k !== 'p') return;

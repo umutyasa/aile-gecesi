@@ -306,9 +306,8 @@
   justify-content: center;
   gap: 8px;
   padding: 9px 10px;
-  color: #fff;
+  color: var(--gy, #fff);
   background: var(--g);
-  text-shadow: 0 1px 2px #0006;
 }
 .senet-bas b {
   font: 800 1.4rem/1.1 var(--disp);
@@ -553,7 +552,7 @@
   padding: 4px 10px;
   border-radius: 8px;
   font: 700 0.98rem/1.25 var(--disp);
-  color: #fff;
+  color: var(--gy, #fff);
   background: var(--g);
 }
 .tk-iki .tl {

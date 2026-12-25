@@ -1,6 +1,7 @@
 // Emlak Kralı: kurallar. Tahta ve hesaplar emlak-tahta.js'te, ekran emlak-ekran.js'te.
 import { pick, shuffle, range, clamp } from '../util.js';
 import {
+  ADIM,
   BOARD,
   KARE,
   JAIL,
@@ -23,7 +24,6 @@ import {
 import { gor, bagla } from './emlak-ekran.js';
 export { BOARD };
 
-export const ADIM = 130; // piyonun bir karelik adımı (ms)
 const ZAR = 750; // zar durana kadar
 const OKU = 1700; // çekilen kartı okuma payı
 const TUR_SONU = 7000; // işi bitenin turu kendiliğinden biter

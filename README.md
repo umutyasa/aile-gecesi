@@ -23,7 +23,7 @@ web/                 Uygulamanın tamamı (HTML/CSS/JS, derleme adımı yok)
   kurulum.html       Sunucu ayarlarını kurma ve denetleme sayfası
 app/                 Android kabuğu (WebView). Önce yayındaki sürümü, internet yoksa gömülü kopyayı açar
 araclar/             Kural ve kitaplık üreticileri, imza anahtarı betiği
-test/                Kural, oyun, çok telefonlu tarayıcı ve ekran taşması testleri
+test/                Kural, oyun, çok telefonlu tarayıcı testleri, kalite karnesi
 ```
 
 ## Nasıl çalışır

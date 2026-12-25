@@ -5,7 +5,9 @@ import { yenidenCiz, ses } from './secim.js';
 import { esc, sayi, range } from '../util.js';
 import { atla, adimla, paraUcur, azHareket } from '../hareket.js';
 import {
+  ADIM,
   BOARD,
+  boya,
   KARE,
   GC,
   GRUP,
@@ -24,7 +26,6 @@ import {
   yatik,
 } from './emlak-tahta.js';
 
-const ADIM = 130;
 // açık pencere ve hazırlanan takas yalnız bu telefonda durur
 const P = { oyun: 0, sek: null, kare: null, kart: null, takas: null };
 const temizTakas = to => ({ to, ver: new Set(), al: new Set(), gm: 0, tm: 0 });
@@ -57,7 +58,7 @@ function senet(g, v, i, { kisa = false, alt = '' } = {}) {
         `<i class="${k === i ? 'bu' : ''}" style="${g.own[k] !== undefined ? `--o:${v.col(g.own[k])}` : ''}">${g.own[k] !== undefined ? v.av(g.own[k]) : ''}</i>`,
     )
     .join('')}</span>`;
-  const bas = `<div class="senet-bas" style="--g:${GC[s.gr]}"><b>${s.n}</b>${s.coast ? '<small>Sahil</small>' : ''}</div>`;
+  const bas = `<div class="senet-bas" style="${boya(s.gr)}"><b>${s.n}</b>${s.coast ? '<small>Sahil</small>' : ''}</div>`;
   if (kisa)
     return `<div class="senet kisa">${bas}<div class="senet-ic"><p><span>Fiyat</span><b>${tl(s.price)}</b></p><p><span>Kira</span><b>${tl(rentOf(g, i))}</b></p>${grup}${alt}</div></div>`;
   const taban = Math.round(s.price / 10);
@@ -81,7 +82,7 @@ function sahneKart(g, v) {
   if (g.auc) {
     const s = BOARD[g.auc.i],
       sure = g.auc.end - g.auc.at;
-    return `<div class="sahne ihalede" data-k="ihale"><div class="senet-bas" style="--g:${GC[s.gr]}"><b>${s.n}</b><small>${tl(s.price)}</small></div><p>Açık artırma</p><strong data-say="${g.auc.bid}">${sayi(g.auc.bid)}</strong><span class="ihale-kim">${g.auc.by ? kimlik(v, g.auc.by) : 'İlk teklifi ver'}</span><i class="sure-cizgi" data-k="${g.auc.at}" style="--sure:${sure}ms;--gec:${Math.min(0, g.auc.at - v.now)}ms"></i></div>`;
+    return `<div class="sahne ihalede" data-k="ihale"><div class="senet-bas" style="${boya(s.gr)}"><b>${s.n}</b><small>${tl(s.price)}</small></div><p>Açık artırma</p><strong data-say="${g.auc.bid}">${sayi(g.auc.bid)}</strong><span class="ihale-kim">${g.auc.by ? kimlik(v, g.auc.by) : 'İlk teklifi ver'}</span><i class="sure-cizgi" data-k="${g.auc.at}" style="--sure:${sure}ms;--gec:${Math.min(0, g.auc.at - v.now)}ms"></i></div>`;
   }
   if (g.vote) {
     const oy = i => Object.entries(g.vote.v).filter(([, x]) => x === i);
@@ -166,7 +167,7 @@ const tapuSec = (g, l, set, yon) =>
     ? `<div class="em-sec">${l
         .map(
           i =>
-            `<button class="${set.has(i) ? 'on' : ''}" style="--g:${GC[BOARD[i].gr]}" ${em({ em: 'sec', yon, i })}>${BOARD[i].n}<small>${tl(BOARD[i].price)}</small></button>`,
+            `<button class="${set.has(i) ? 'on' : ''}" style="${boya(BOARD[i].gr)}" ${em({ em: 'sec', yon, i })}>${BOARD[i].n}<small>${tl(BOARD[i].price)}</small></button>`,
         )
         .join('')}</div>`
     : '<p class="ipucu">Takas edilebilecek tapu yok</p>';
@@ -238,7 +239,7 @@ function pencere(g, v, benim) {
           .filter(([, l]) => l.length)
           .map(
             ([gr, l]) =>
-              `<div class="em-grup" style="--g:${GC[gr]}">${l
+              `<div class="em-grup" style="${boya(gr)}">${l
                 .map(i => {
                   const d = dikilir(g, me, i);
                   return `<div class="em-tapu"><button ${em({ em: 'kare', i })}><b>${BOARD[i].n}</b><span class="binalar">${evler(g.h[i])}</span><small>Kira ${tl(rentOf(g, i))}${g.co[i] ? ', ortaklı' : g.frozen[i] ? ', hacizli' : ''}</small></button>${benim && d ? `<button class="btn ana sm" ${A({ t: 'g', x: 'build', i })}>${(g.h[i] || 0) === 4 ? 'Otel' : 'Ev'} ${tl(BOARD[i].hc)}</button>` : ''}</div>`;
@@ -359,10 +360,9 @@ export function gor(g, v) {
   const teklif = g.offers.find(o => o.to === me);
   if (teklif && !P.sek && P.kare === null) {
     const liste = (l, m) =>
-      [
-        ...l.map(i => `<i style="--g:${GC[BOARD[i].gr]}">${BOARD[i].n}</i>`),
-        m ? `<i class="tl">${tl(m)}</i>` : '',
-      ].join('') || '<em>Bir şey yok</em>';
+      [...l.map(i => `<i style="${boya(BOARD[i].gr)}">${BOARD[i].n}</i>`), m ? `<i class="tl">${tl(m)}</i>` : ''].join(
+        '',
+      ) || '<em>Bir şey yok</em>';
     alt =
       teklif.k === 'part'
         ? `<div class="card ihale"><h4>${esc(v.name(teklif.from))} seni ${BOARD[teklif.i].n} için ortak istiyor</h4><p class="ipucu">${tl(teklif.cost)} ödersin, kirayı paylaşırsınız.</p><div class="grid2"><button class="btn" ${A({ t: 'g', x: 'partAns', id: teklif.id, ok: 0 })}>Reddet</button><button class="btn ana" ${pl.m >= teklif.cost ? A({ t: 'g', x: 'partAns', id: teklif.id, ok: 1 }) : 'disabled'}>Ortak ol</button></div></div>`

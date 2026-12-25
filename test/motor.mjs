@@ -62,6 +62,34 @@ for (const G of Object.values(GAMES).filter(G => !G.tool))
     dogru(`${G.id}: giden yeni oyuna alınmıyor`, (apply(S, 'p0', { t: 'next' }), !S.players[giden]));
   }
 
+/* çıkan oyuncunun oyundaki yeri: casus kalkarsa tur biter, köylü köyden, kelimeci zincirden düşer, emlakta teklifi silinir */
+{
+  const hazir = (id, uygun) => {
+    for (;;) {
+      const S = kur(4, id);
+      ilerle(S, GERI + 800);
+      if (uygun(S.g)) return S;
+    }
+  };
+  let S = hazir('casus', g => g.spy !== 'p0');
+  ayrildi(S, S.g.spy);
+  dogru('casus kalkınca tur biter, masa kazanır', S.g.phase === 'done' && S.g.res.who === 'town', S.g.phase);
+  S = hazir('casus', g => g.asker !== 'p0' && g.asker !== g.spy);
+  const soran = S.g.asker;
+  ayrildi(S, soran);
+  dogru('soran kalkınca soru başkasına geçer', S.g.asker !== soran && S.g.phase === 'play');
+  S = hazir('vampir', g => g.role.p1 === 'koylu' || g.role.p1 === 'vampir');
+  ayrildi(S, 'p1');
+  dogru('vampir: çıkan köyden ayrılmış sayılır', !S.g.alive.p1);
+  S = hazir('zincir', () => true);
+  ayrildi(S, 'p2');
+  dogru('zincir: çıkanın canı biter', S.g.lives.p2 === 0);
+  S = hazir('emlak', () => true);
+  S.g.offers.push({ id: 1, from: 'p0', to: 'p1' }, { id: 2, from: 'p1', to: 'p0' });
+  ayrildi(S, 'p1');
+  dogru('emlak: çıkana yapılan teklif silinir', !S.g.offers.some(o => o.to === 'p1'));
+}
+
 /* geri sayım bitmeden hamle yok, sonrasında var */
 {
   const S = kur(2, 'xox');

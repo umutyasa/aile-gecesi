@@ -24,7 +24,7 @@ const UZUN = {
 /** Bilerek küçük ya da soluk olanlar: okey taşının altındaki işaret, masadaki piyon, dar ekranda klavye harfi */
 const IZIN = {
   yazi: /^i\. "[■●★◆✿]"/,
-  soluk: /"[■●★◆▲✿✦]"|cs-stamp|"Yandı|"Sahil"/,
+  soluk: /"[■●★◆▲✿✦]"|cs-stamp|"Yandı/,
   dokun: /piyon|harf|"[a-zçğıöşü]?" \d+x4\d/i,
 };
 
@@ -84,11 +84,12 @@ const adim = p =>
     for (const { x, p } of L) E.apply(T, p || T.host, { t: 'g', x });
     if (!L.length && T.g?.end) T.g.end = Date.now() - 10;
   });
+/** Ekranda çizili olan aşama (ölçüm sırasında değişirse o ölçüm sayılmaz) */
 const asama = p =>
   p.evaluate(() => {
-    const T = window.__app.T,
-      t = T.g?.tabs?.find(t => t.ps.includes(window.__app.me.pid)) || T.g;
-    return T.phase === 'game' ? t?.phase || 'oyun' : T.phase;
+    const S = window.__app.S,
+      t = S.g?.tabs?.find(t => t.ps.includes(window.__app.me.pid)) || S.g;
+    return S.phase === 'game' ? t?.phase || 'oyun' : S.phase;
   });
 /** Ölçümü kurallarla karşılaştırır; kusurların listesini döndürür */
 function kusur(r, { sigmali = true, uzun = false } = {}) {
@@ -128,7 +129,9 @@ async function oyunlariGez([ad, g, y]) {
       if (as === 'result') break;
       const uzun = !!UZUN[id]?.includes(as);
       // en küçük ekranda birkaç satır kaydırmak serbesttir: önemli düğmeler altta sabit durur
-      for (const x of kusur(await olc(p), { uzun, sigmali: g !== 320 && y !== 360 })) gorulen.add(`${id} ${as}: ${x}`);
+      const r = await olc(p);
+      if ((await asama(p)) === as)
+        for (const x of kusur(r, { uzun, sigmali: g !== 320 && y !== 360 })) gorulen.add(`${id} ${as}: ${x}`);
       await adim(p);
       await p.waitForTimeout(260);
     }
