@@ -472,7 +472,7 @@
     margin: 0;
   }
   .emoji-kart {
-    padding: 8px;
+    padding: 8px 8px 14px;
   }
   .refleks {
     --dg: calc(100dvh - 104px);

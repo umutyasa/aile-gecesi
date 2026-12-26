@@ -46,7 +46,8 @@
 }
 /* uzun ekranda oyunun simgesi kartın üst kenarında durur */
 @media (orientation: portrait) and (min-height: 720px) {
-  .soru-kart::before {
+  .soru-kart::before,
+  .emoji-kart::before {
     content: '';
     position: absolute;
     left: 50%;
@@ -68,6 +69,9 @@
   }
   [data-game='sayi'] .soru-kart::before {
     background-image: url(../img/uc/s-sayi.webp);
+  }
+  .emoji-kart::before {
+    background-image: url(../img/uc/s-emoji.webp);
   }
 }
 .soru-kart p {
@@ -495,17 +499,22 @@ div.blof-s {
 }
 
 /* ───────── Emoji Bilmece ───────── */
+/* zemini açıktır: koyu emojiler (gece, mağara, ok) de seçilir */
 .emoji-kart {
-  padding: 16px 12px 20px;
-  border-radius: 24px;
+  position: relative;
+  padding: 18px 12px 24px;
+  border-radius: 22px;
   text-align: center;
-  background: #00000038;
-  box-shadow: inset 0 0 0 2px #ffffff24;
-  animation: kartgel 0.34s both;
+  color: var(--black);
+  background: linear-gradient(180deg, #fffef9, var(--ivory));
+  box-shadow:
+    0 6px 0 var(--ivory-sh),
+    0 16px 24px -6px #000000a6;
+  animation: kartgel 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
 }
 .emoji-kart small {
   font-weight: 700;
-  color: var(--mu);
+  color: #675f48;
 }
 .emoji-kart p {
   margin: 8px 0 0;
