@@ -480,13 +480,14 @@ class Sahne {
     return true;
   }
   /** t: 0-1 kamera kalkışı; P: her zar için [x, y, z, w, x, y, z] */
-  ciz(P = this.P, kam = this.kam) {
-    Object.assign(this, { P, kam });
+  ciz(P = this.P) {
+    this.P = P;
     const g = this.g;
     if (!P || this.kayip || g.isContextLost()) return;
-    const a = ((50 + 17 * kam) * Math.PI) / 180,
+    // Kamera kıpırdamaz: masa durağan olduğu için kamera oynarsa duran zar yere çöküyormuş gibi görünür.
+    const a = (67 * Math.PI) / 180,
       K = [Math.cos(a), Math.sin(a), ...this.kay],
-      u = this.birim * (1 + 0.04 * Math.sin(Math.PI * Math.min(1, kam))),
+      u = this.birim,
       E = [(2 * u) / this.b.width, (2 * u) / this.b.height, 30, 0.9 / (u * Math.min(devicePixelRatio || 1, 2))];
     g.viewport(0, 0, this.c.width, this.c.height);
     g.clearColor(0, 0, 0, 0);
@@ -553,9 +554,9 @@ class Sahne {
     this.dik = son.map(z => dikYon(z.slice(3)));
     cancelAnimationFrame(this.dongu);
     this.dongu = 0;
-    if (!yeni || !k || gecen > ZAR_SURE - 150 || azHareket() || document.hidden) return this.ciz(son, 1);
+    if (!yeni || !k || gecen > ZAR_SURE - 150 || azHareket() || document.hidden) return this.ciz(son);
     const bas = performance.now() - Math.max(0, gecen),
-      // zaman neredeyse gerçek hızında akar: zarlar kameradan biraz önce durur
+      // zaman neredeyse gerçek hızında akar: zarlar süre dolmadan durur, sonuç kıpırdamadan okunur
       hizi = Math.max(1, Math.min(1.15, A.sure / ((ZAR_SURE - 200) / 1000)));
     const V = A.vurus;
     let vi = 0,
@@ -568,8 +569,7 @@ class Sahne {
         n = Math.floor(f),
         o = f - n;
       while (vi < V.length && V[vi][0] <= s) ses?.(V[vi++][1]);
-      const otur = Math.max(0, Math.min(1, (s - A.sure + 0.05) / 0.05)), // yalnız hesap artığı için: son sallanma fiziğindir
-        kam = Math.max(0, Math.min(1, (g - ZAR_SURE * 0.45) / (ZAR_SURE * 0.55)));
+      const otur = Math.max(0, Math.min(1, (s - A.sure + 0.05) / 0.05)); // yalnız hesap artığı için: son sallanma fiziğindir
       const P = A.Z.map(d => {
         const a = d.kare[n],
           b = d.kare[n + 1] || a,
@@ -581,11 +581,11 @@ class Sahne {
         for (let i = 3; i < 7; i++) z[i] /= u;
         return z;
       });
-      this.ciz(P, kam * kam * (3 - 2 * kam));
+      this.ciz(P);
       if (g < ZAR_SURE) this.dongu = requestAnimationFrame(adim);
       else {
         this.dongu = 0;
-        this.ciz(son, 1);
+        this.ciz(son);
         // çok yavaş cihazda sonraki atışlar hazır resimle gösterilir
         if (cizim < 9 && gecen < 100) setTimeout(birak, 1200);
       }
