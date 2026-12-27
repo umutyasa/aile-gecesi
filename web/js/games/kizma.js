@@ -1,6 +1,6 @@
 import { A } from './common.js';
 import { tables } from './tables.js';
-import { zarlar } from './zar.js';
+import { ZAR_SURE, zarlar } from './zar.js';
 import { olay } from './kart.js';
 import { ses } from './secim.js';
 import { azHareket, atla, adimla } from '../hareket.js';
@@ -159,7 +159,7 @@ export const kizma = tables({
       t.die = d;
       t.rollAt = Date.now();
       t.log = '';
-      ctx.mola(1200);
+      ctx.mola(ZAR_SURE + 100);
       const lg = legalK(t, seat, d);
       if (!lg.length) {
         const allBase = t.pc[seat].every(r => r < 0 || r >= 40);
@@ -296,7 +296,7 @@ function yurut(b, h, don) {
     n = yol.length - 1,
     ms = h.a < 0 ? 350 : ADIM,
     // zar yuvarlanırken gelen tek seçenekli hamle, zar durunca başlar
-    bekle = Date.now() - h.zar < 1300 ? 1100 : 0;
+    bekle = Date.now() - h.zar < ZAR_SURE + 200 ? ZAR_SURE : 0;
   adimla(e, yol.map(fark), { ms, bekle, zipla: kare * 0.5 });
   if (!h.kir) return;
   const [s2, j, r] = h.kir,

@@ -3,31 +3,32 @@
 // (karşılıklı yüzlerin toplamı 7) ona göre dizilir. Kamera atış biterken yukarı kalkar, sonuç üst yüzde net okunur.
 // WebGL yoksa aynı yerde hazır zar resmi durur.
 import { azHareket } from './hareket.js';
-
-/** Zarın elden çıkıp sonucun okunmasına kadar geçen süre (ms); piyon bundan sonra yürür */
-export const ZAR_SURE = 1100;
+import { ZAR_SURE } from './games/zar.js';
 
 /* ───────── fizik: kenarı 2 birim küp, köşeleri yuvarlak ───────── */
 const YR = 0.27, // köşe yuvarlaklığı
-  G = 150,
-  DT = 1 / 240,
+  UC = 1 - YR,
+  G = 240, // zar ağır çekimde değil, küçük ve sert bir cisim gibi düşer
+  DT = 1 / 360,
   EYLEM = 1.5, // 1 / eylemsizlik momenti (kütle 1)
-  ARALIK = 2.7, // iki zarın merkezi bundan yakın duramaz
-  YUKARI = [0, 0, 1];
+  SEKME = 0.62, // çarpma hızının geri dönen payı; çok yavaş değmede sıfırdır
+  TUTMA = 0.24, // çuhanın sürtünmesi
+  ARALIK = 2.7; // iki zarın merkezi bundan yakın duramaz
 const carp = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const nokta = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** Dördey → 3x3 (sütunlar: zarın kendi eksenleri) */
-const matris = ([w, x, y, z]) => [
-  1 - 2 * (y * y + z * z),
-  2 * (x * y + w * z),
-  2 * (x * z - w * y),
-  2 * (x * y - w * z),
-  1 - 2 * (x * x + z * z),
-  2 * (y * z + w * x),
-  2 * (x * z + w * y),
-  2 * (y * z - w * x),
-  1 - 2 * (x * x + y * y),
-];
+function matris([w, x, y, z], M = Array(9)) {
+  M[0] = 1 - 2 * (y * y + z * z);
+  M[1] = 2 * (x * y + w * z);
+  M[2] = 2 * (x * z - w * y);
+  M[3] = 2 * (x * y - w * z);
+  M[4] = 1 - 2 * (x * x + z * z);
+  M[5] = 2 * (y * z + w * x);
+  M[6] = 2 * (x * z + w * y);
+  M[7] = 2 * (y * z - w * x);
+  M[8] = 1 - 2 * (x * x + y * y);
+  return M;
+}
 /** Tohumdan sayı üretir: aynı atış her telefonda aynı görünür */
 const uretec = t => () => {
   t = (t + 0x6d2b79f5) | 0;
@@ -35,29 +36,59 @@ const uretec = t => () => {
   r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
   return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
 };
-function itme(d, r, n, e) {
-  const vr = carp(d.w, r);
-  for (let i = 0; i < 3; i++) vr[i] += d.v[i];
-  const vn = nokta(vr, n);
+/** Kenara çarpma: [rx, ry, rz] değen nokta (merkeze göre), (nx, ny) içeri bakan yön */
+function kenaraCarp({ v, w }, rx, ry, rz, nx, ny) {
+  const vn = (v[0] + w[1] * rz - w[2] * ry) * nx + (v[1] + w[2] * rx - w[0] * rz) * ny;
   if (vn >= 0) return 0;
-  const rn = carp(r, n),
-    j = (-(1 + (vn < -7 ? e : 0)) * vn) / (1 + EYLEM * nokta(rn, rn));
-  let t = vr.map((x, i) => x - vn * n[i]);
-  const tb = Math.hypot(...t);
-  let f = [0, 0, 0];
-  if (tb > 1e-4) {
-    t = t.map(x => x / tb);
-    const rt = carp(r, t),
-      jt = Math.min(0.42 * j, tb / (1 + EYLEM * nokta(rt, rt)));
-    f = t.map(x => -x * jt);
-  }
-  const k = n.map((x, i) => x * j + f[i]),
-    m = carp(r, k);
-  for (let i = 0; i < 3; i++) {
-    d.v[i] += k[i];
-    d.w[i] += m[i] * EYLEM;
-  }
+  const cx = -rz * ny,
+    cy = rz * nx,
+    cz = rx * ny - ry * nx,
+    j = (-1.7 * vn) / (1 + EYLEM * (cx * cx + cy * cy + cz * cz));
+  v[0] += nx * j;
+  v[1] += ny * j;
+  w[0] += EYLEM * cx * j;
+  w[1] += EYLEM * cy * j;
+  w[2] += EYLEM * cz * j;
   return j;
+}
+/* Yere aynı anda değen köşeler birlikte çözülür: zar kenarının üstünde döner, düşer, sallanır ve kendiliğinden durur.
+   Her köşe için: merkeze göre yeri, varması gereken dikey hız, o ana dek verilen dikey ve yatay itme */
+const [TX, TY, TZ, TH, TN, TA, TB] = Array.from({ length: 7 }, () => new Float64Array(8)),
+  M = new Float64Array(9);
+function yereBas({ v, w }, n) {
+  for (let tur = 0; tur < 6; tur++)
+    for (let k = 0; k < n; k++) {
+      const x = TX[k],
+        y = TY[k],
+        z = TZ[k],
+        yatay = x * x + y * y,
+        dik = Math.max(0, TN[k] + (TH[k] - (v[2] + w[0] * y - w[1] * x)) / (1 + EYLEM * yatay)),
+        f = dik - TN[k];
+      TN[k] = dik;
+      v[2] += f;
+      w[0] += EYLEM * f * y;
+      w[1] -= EYLEM * f * x;
+      const c = 1 / (1 + EYLEM * (yatay + z * z));
+      let a = TA[k] - (v[0] + w[1] * z - w[2] * y) * c,
+        b = TB[k] - (v[1] + w[2] * x - w[0] * z) * c;
+      const u = Math.sqrt(a * a + b * b);
+      if (u > TUTMA * dik) {
+        a *= (TUTMA * dik) / u;
+        b *= (TUTMA * dik) / u;
+      }
+      const da = a - TA[k],
+        db = b - TB[k];
+      TA[k] = a;
+      TB[k] = b;
+      v[0] += da;
+      v[1] += db;
+      w[0] -= EYLEM * z * db;
+      w[1] += EYLEM * z * da;
+      w[2] += EYLEM * (x * db - y * da);
+    }
+  let top = 0;
+  for (let k = 0; k < n; k++) top += TN[k];
+  return top;
 }
 /** Bir atış: alan yarı ölçüleri [en, boy], yon: zarların geldiği taraf */
 function benzet(tohum, adet, [en, boy], yon) {
@@ -66,29 +97,73 @@ function benzet(tohum, adet, [en, boy], yon) {
   const Z = Array.from({ length: adet }, (_, i) => {
     const q = [a(0, 1), a(0, 1), a(0, 1), a(0, 1)],
       b = Math.hypot(...q) || 1,
-      kay = (i - (adet - 1) / 2) * 2.5;
-    const bas =
-        yon === 'alt'
-          ? [kay + a(0, 0.5), -boy - 4.5, 3 + i * 0.7]
-          : [en + 3.6 + i * 1.6, a(-0.2, 0.4) + kay * 0.5, 3 + i * 0.9],
-      git =
-        yon === 'alt'
-          ? [a(0, 3) - kay * 1.2, 19 + a(0, 3), a(5, 2)]
-          : [-17 - en * 1.3 + a(0, 2.5) - i * 2, a(1, 5), a(5, 2)];
-    return { p: bas, v: git, w: [a(-6, 14), a(-14, 8), a(0, 12)], q: q.map(x => x / b), kare: [] };
+      kay = (i - (adet - 1) / 2) * 2.6,
+      alt = yon === 'alt';
+    return {
+      p: alt
+        ? [kay + a(0, 0.5), -boy - 3.4, 4.2 + i * 0.8]
+        : [en + 2.5 + i * 0.8, a(-0.2, 0.4) + kay * 0.55, 4.2 + i * 1.3],
+      v: alt
+        ? [a(0, 5) - kay * 1.8, 22 + boy * 1.6 + a(0, 3), a(-4, 2)]
+        : [-22 - en * 1.6 + a(0, 2.5) - i * 2.2, a(1, 11), a(-4, 2)],
+      w: alt ? [a(-28, 12), a(0, 12), a(0, 12)] : [a(0, 12), a(-28, 12), a(0, 12)], // gidiş yönünde yuvarlanır
+      q: q.map(x => x / b),
+      kare: [],
+    };
   });
-  const vurus = [],
-    U = 1 - YR;
+  const vurus = []; // [an, sertlik]: art arda gelen değmeler tek ses olur
+  const vur = g => {
+    const o = vurus.at(-1);
+    if (o && t - o[0] < 0.055) o[1] = Math.max(o[1], g);
+    else vurus.push([t, g]);
+  };
   let t = 0,
-    son = 0;
-  for (let s = 0; s < 480; s++) {
+    duran = 0;
+  for (let s = 0; t < 2.1 && duran < 7; s++) {
     t = s * DT;
+    let sakin = true;
     for (const d of Z) {
       const { p, v, w, q } = d;
       v[2] -= G * DT;
-      p[0] += v[0] * DT;
-      p[1] += v[1] * DT;
-      p[2] += v[2] * DT;
+      let sert = 0,
+        n = 0;
+      const kenarda = Math.abs(p[0]) + 1.6 > en || Math.abs(p[1]) + 1.6 > boy;
+      if (p[2] < 1.65 || kenarda) {
+        matris(q, M);
+        let batan = 0;
+        for (let k = 0; k < 8; k++) {
+          const x = k & 1 ? UC : -UC,
+            y = k & 2 ? UC : -UC,
+            z = k & 4 ? UC : -UC,
+            cx = M[0] * x + M[3] * y + M[6] * z,
+            cy = M[1] * x + M[4] * y + M[7] * z,
+            cz = M[2] * x + M[5] * y + M[8] * z,
+            ara = p[2] + cz - YR,
+            iner = v[2] + w[0] * cy - w[1] * cx;
+          if (ara + iner * DT < 0) {
+            TX[n] = cx;
+            TY[n] = cy;
+            TZ[n] = cz - YR;
+            TH[n] = iner < -2 ? -SEKME * iner : ara > 0 ? -ara / DT : 0;
+            TN[n] = TA[n] = TB[n] = 0;
+            n++;
+            batan = Math.max(batan, -ara);
+          }
+          if (!kenarda) continue;
+          // dışarıdan gelen zar kenara takılmaz: yalnız dışa doğru giderken çarpar
+          const sx = p[0] > 0 ? 1 : -1,
+            sy = p[1] > 0 ? 1 : -1;
+          if (sx * (p[0] + cx) + YR > en && sx * v[0] > 0)
+            sert = Math.max(sert, kenaraCarp(d, cx + sx * YR, cy, cz, -sx, 0));
+          if (sy * (p[1] + cy) + YR > boy && sy * v[1] > 0)
+            sert = Math.max(sert, kenaraCarp(d, cx, cy + sy * YR, cz, 0, -sy));
+        }
+        if (n) {
+          sert = Math.max(sert, yereBas(d, n));
+          p[2] += batan * 0.3;
+          for (let i = 0; i < 3; i++) w[i] *= 1 - 0.3 * DT; // çuha dönmeyi hafifçe yavaşlatır
+        }
+      }
       const [qw, qx, qy, qz] = q,
         a1 = w[0] * DT * 0.5,
         b1 = w[1] * DT * 0.5,
@@ -99,63 +174,34 @@ function benzet(tohum, adet, [en, boy], yon) {
       q[3] = qz + c1 * qw + a1 * qy - b1 * qx;
       const b = 1 / Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
       for (let i = 0; i < 4; i++) q[i] *= b;
-      let sert = 0;
-      const kenarda = Math.abs(p[0]) + 1.6 > en || Math.abs(p[1]) + 1.6 > boy;
-      if (p[2] < 1.8 || kenarda) {
-        const M = matris(q);
-        for (let k = 0; k < 8; k++) {
-          const x = k & 1 ? U : -U,
-            y = k & 2 ? U : -U,
-            z = k & 4 ? U : -U,
-            cx = M[0] * x + M[3] * y + M[6] * z,
-            cy = M[1] * x + M[4] * y + M[7] * z,
-            cz = M[2] * x + M[5] * y + M[8] * z,
-            alt = p[2] + cz - YR;
-          if (alt < 0) {
-            sert = Math.max(sert, itme(d, [cx, cy, cz - YR], YUKARI, 0.42));
-            p[2] -= alt * 0.4;
-          }
-          if (!kenarda) continue;
-          // dışarıdan gelen zar kenara takılmaz: yalnız dışa doğru giderken çarpar
-          const sx = p[0] > 0 ? 1 : -1,
-            sy = p[1] > 0 ? 1 : -1;
-          if (sx * (p[0] + cx) + YR > en && sx * v[0] > 0)
-            sert = Math.max(sert, itme(d, [cx + sx * YR, cy, cz], [-sx, 0, 0], 0.5));
-          if (sy * (p[1] + cy) + YR > boy && sy * v[1] > 0)
-            sert = Math.max(sert, itme(d, [cx, cy + sy * YR, cz], [0, -sy, 0], 0.5));
-        }
-      }
-      if (sert > 1.6) vurus.push([t, Math.min(1, sert / 14)]);
-      const yavas = Math.hypot(v[0], v[1], v[2]) + Math.hypot(w[0], w[1], w[2]);
-      if (p[2] < 1.25 && yavas < 5)
-        for (let i = 0; i < 3; i++) {
-          v[i] *= 0.95;
-          w[i] *= 0.93;
-        }
-      if (yavas > 0.8) son = t;
+      for (let i = 0; i < 3; i++) p[i] += v[i] * DT;
+      if (sert > 2.5) vur(Math.min(1, sert / 22));
+      if (n < 3 || nokta(v, v) > 0.12 || nokta(w, w) > 0.16) sakin = false;
     }
     // zarlar birbirinin içinden geçmez
     for (let i = 0; i < adet; i++)
       for (let j = 0; j < i; j++) {
         const A = Z[i],
           B = Z[j],
-          f = [A.p[0] - B.p[0], A.p[1] - B.p[1], A.p[2] - B.p[2]],
-          u = Math.hypot(f[0], f[1], f[2]);
+          x = A.p[0] - B.p[0],
+          y = A.p[1] - B.p[1],
+          z = A.p[2] - B.p[2],
+          u = Math.sqrt(x * x + y * y + z * z);
         if (u > ARALIK || !u) continue;
-        const n = f.map(x => x / u),
+        const n = [x / u, y / u, z / u],
           it = Math.max(0, (nokta(B.v, n) - nokta(A.v, n)) * 0.75);
         for (let k = 0; k < 3; k++) {
           A.v[k] += n[k] * it;
           B.v[k] -= n[k] * it;
           if (k < 2) {
-            A.p[k] += n[k] * (ARALIK - u) * 0.2;
-            B.p[k] -= n[k] * (ARALIK - u) * 0.2;
+            A.p[k] += n[k] * (ARALIK - u) * 0.12;
+            B.p[k] -= n[k] * (ARALIK - u) * 0.12;
           }
         }
-        if (it > 3) vurus.push([t, Math.min(1, it / 16)]);
+        if (it > 3) vur(Math.min(1, it / 16));
       }
-    if (s % 2 === 0) for (const d of Z) d.kare.push([...d.p, ...d.q]);
-    if (t - son > 0.08 && t > 0.4) break;
+    if (s % 3 === 0) for (const d of Z) d.kare.push([...d.p, ...d.q]);
+    duran = sakin ? duran + 1 : 0;
   }
   return { Z, vurus, sure: t };
 }
@@ -166,24 +212,46 @@ export function ustEksen(q) {
   for (let i = 1; i < 3; i++) if (Math.abs(m[i * 3 + 2]) > Math.abs(m[en * 3 + 2])) en = i;
   return [en, Math.sign(m[en * 3 + 2]), Math.abs(m[en * 3 + 2])];
 }
-/** Birkaç atış denenir; düz duran, ortada kalan, birbirine binmeyen seçilir */
+/** Zarın son kez başka yüze devrildiği an, bütünüyle alana girdiği an, eğik dururken neredeyse dönmediği en uzun süre (sn) */
+export function anlar({ kare }, [en, boy]) {
+  let son = 0,
+    gir = 0,
+    art = 0,
+    asili = 0;
+  for (let k = 4; k < kare.length; k++) {
+    const [x, y, , w, i, j, l] = kare[k],
+      a = kare[k - 4],
+      duz = ustEksen([w, i, j, l])[2];
+    if (duz < 0.94) son = k;
+    if (Math.abs(x) > en - 0.6 || Math.abs(y) > boy) gir = k;
+    // 14 dereceden eğik ve saniyede 5 radyandan yavaş
+    art = duz < 0.97 && Math.abs(w * a[3] + i * a[4] + j * a[5] + l * a[6]) > 0.9965 ? art + 1 : 0;
+    asili = Math.max(asili, art);
+  }
+  return [son / 120, gir / 120, asili / 120];
+}
+/** Birkaç atış denenir; ortada duran, birbirine binmeyen, hemen durmayan ve kenarının üstünde takılmayan seçilir */
 export function atis(tohum, adet, alan, yon) {
   let iyi = null;
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 8 + adet * 4; i++) {
     const s = benzet(tohum + i * 7919, adet, alan, yon);
-    let ceza = Math.abs(s.sure - 1.2) * 2;
+    let ceza = Math.abs(s.sure - 1.1) * 4;
     s.Z.forEach((d, k) => {
+      const [son, gir, asili] = anlar(d, alan);
       ceza +=
-        (1 - ustEksen(d.q)[2]) * 60 +
-        Math.max(0, d.p[2] - 1.05) * 20 +
-        Math.max(0, Math.hypot(d.p[0] / alan[0], d.p[1] / alan[1]) - 0.35) * 4;
+        (1 - ustEksen(d.q)[2]) * 200 +
+        Math.max(0, d.p[2] - 1.03) * 20 +
+        Math.max(0, Math.hypot(d.p[0] / alan[0], d.p[1] / alan[1]) - 0.4) * 5 +
+        Math.max(0, 0.7 - son) * 6 +
+        Math.max(0, gir - 0.4) * 3 +
+        Math.max(0, asili - 0.05) * 15;
       for (let j = 0; j < k; j++)
         ceza += Math.max(0, 2.75 - Math.hypot(d.p[0] - s.Z[j].p[0], d.p[1] - s.Z[j].p[1])) * 9;
     });
     if (!iyi || ceza < iyi.ceza) iyi = Object.assign(s, { ceza });
-    if (ceza < 1.6) break;
+    if (ceza < 0.6 + adet * 0.5) break;
   }
-  // son anda kalan küçük eğiklik giderilir: zar tam düz oturur
+  // fizik zarı zaten düz bırakır; hesap artığı (derecenin yüzde biri) burada sıfırlanır
   for (const d of iyi.Z) {
     const m = matris(d.q),
       [e, yn] = ustEksen(d.q),
@@ -286,7 +354,7 @@ const KV = `${ORTAK}
 attribute vec3 a; attribute vec3 b; varying vec3 o,on,wn,wp;
 void main(){ o=a; on=b; wn=M*b; wp=M*a+P; gl_Position=izdusum(wp); }`;
 const KF = `precision highp float;
-varying vec3 o,on,wn,wp; uniform mat3 M; uniform vec4 K; uniform vec4 E; uniform float F[6]; uniform vec3 R; uniform vec3 B; uniform vec3 Z; uniform vec2 D;
+varying vec3 o,on,wn,wp; uniform mat3 M; uniform vec4 K; uniform vec4 E; uniform float F[6]; uniform vec3 R; uniform vec3 B; uniform vec3 Z; uniform vec2 D; uniform vec2 Q;
 vec3 yakin(vec3 k, vec2 p, vec2 c){ float d=length(p-c); return d<k.x?vec3(d,c):k; }
 vec3 nk(vec2 p, float f){ vec3 k=vec3(9.,0.,0.); float s=.47;
   if(f<.5) return k;
@@ -320,12 +388,13 @@ void main(){
   float fr=.045+.955*pow(1.-max(dot(N,V),0.),5.);
   c+=vec3(1.,.98,.93)*kutu*(.10+fr*1.4)*mix(1.,1.8,boya)+cev*fr*.55*ao;
   c=c/(1.+max(max(c.r,c.g),c.b)*.10);
-  gl_FragColor=vec4(pow(c,vec3(.4545)),1.);
+  float gor=smoothstep(0.,Q.y,Q.x-gl_FragCoord.x);
+  gl_FragColor=vec4(pow(c,vec3(.4545))*gor,gor);
 }`;
 const GV = `${ORTAK}
 attribute vec3 a; varying vec2 y; void main(){ vec3 w=vec3(P.xy+a.xy*(3.4+P.z*.5)+vec2(.35,-.3)*P.z*.6,0.); y=w.xy; gl_Position=izdusum(w); }`;
 const GF = `precision highp float;
-varying vec2 y; uniform mat3 M; uniform vec3 P;
+varying vec2 y; uniform mat3 M; uniform vec3 P; uniform vec2 Q;
 float sd(vec3 p){ vec3 q=abs(p)-.73; return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-.27; }
 void main(){
   vec3 r=vec3(y,0.)-P, L=normalize(vec3(-.34,.30,.89));
@@ -334,7 +403,7 @@ void main(){
   g=clamp(g,0.,1.); g=g*g*(3.-2.*g);
   float temas=exp(-max(sd(ro),0.)*2.6);
   float k=1.-(1.-.44*(1.-g))*(1.-.50*temas);
-  gl_FragColor=vec4(0.,.01,.0,k);
+  gl_FragColor=vec4(0.,.01,.0,k*smoothstep(0.,Q.y,Q.x-gl_FragCoord.x));
 }`;
 const dogrusal = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2);
 
@@ -374,7 +443,7 @@ class Sahne {
       }
       g.linkProgram(p);
       const u = {};
-      for (const a of ['M', 'P', 'K', 'E', 'F', 'R', 'B', 'Z', 'D']) u[a] = g.getUniformLocation(p, a);
+      for (const a of ['M', 'P', 'K', 'E', 'F', 'R', 'B', 'Z', 'D', 'Q']) u[a] = g.getUniformLocation(p, a);
       return { p, u, a: g.getAttribLocation(p, 'a'), b: g.getAttribLocation(p, 'b') };
     };
     this.kup = prog(KV, KF);
@@ -427,6 +496,8 @@ class Sahne {
       g.uniform3f(p.u.P, z[0], z[1], z[2]);
       g.uniform4f(p.u.K, ...K);
       g.uniform4f(p.u.E, ...E);
+      // tuvalin sağ kenarında zar kesilmez, yavaşça belirir
+      g.uniform2f(p.u.Q, this.c.width, 1.6 * this.birim * Math.min(devicePixelRatio || 1, 2));
     };
     g.useProgram(this.gol.p);
     g.disable(g.DEPTH_TEST);
@@ -484,8 +555,9 @@ class Sahne {
     this.dongu = 0;
     if (!yeni || !k || gecen > ZAR_SURE - 150 || azHareket() || document.hidden) return this.ciz(son, 1);
     const bas = performance.now() - Math.max(0, gecen),
-      hizi = A.sure / ((ZAR_SURE - 120) / 1000);
-    const V = A.vurus.filter(([t], i, a) => !i || t - a[i - 1][0] > 0.045);
+      // zaman neredeyse gerçek hızında akar: zarlar kameradan biraz önce durur
+      hizi = Math.max(1, Math.min(1.15, A.sure / ((ZAR_SURE - 200) / 1000)));
+    const V = A.vurus;
     let vi = 0,
       cizim = 0;
     const adim = t => {
@@ -496,8 +568,8 @@ class Sahne {
         n = Math.floor(f),
         o = f - n;
       while (vi < V.length && V[vi][0] <= s) ses?.(V[vi++][1]);
-      const otur = Math.max(0, Math.min(1, (s - A.sure + 0.13) / 0.13)),
-        kam = Math.max(0, Math.min(1, (g - ZAR_SURE * 0.42) / (ZAR_SURE * 0.58)));
+      const otur = Math.max(0, Math.min(1, (s - A.sure + 0.05) / 0.05)), // yalnız hesap artığı için: son sallanma fiziğindir
+        kam = Math.max(0, Math.min(1, (g - ZAR_SURE * 0.45) / (ZAR_SURE * 0.55)));
       const P = A.Z.map(d => {
         const a = d.kare[n],
           b = d.kare[n + 1] || a,

@@ -1413,7 +1413,7 @@ button.deste:active .kart {
 }
 
 /* ───────── zar ───────── */
-/* --zar: hazır resmin eni; zarın kenarı bunun üçte ikisidir. Tuval alanın dışına taşar: zar dışarıdan atılır */
+/* --zar: hazır resmin eni; zarın kenarı bunun üçte ikisidir. Tuval her yandan bir zar boyu taşar: zar dışarıdan atılır */
 .zarlar {
   --zar: 74px;
   position: relative;
@@ -1449,7 +1449,7 @@ button.deste:active .kart {
 }
 .zar-tuval {
   position: absolute;
-  inset: -70px -56px;
+  inset: calc(var(--zar) * -1);
 }
 .zar-tuval canvas {
   display: block;

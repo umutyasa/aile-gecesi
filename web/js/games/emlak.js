@@ -22,8 +22,9 @@ import {
   dikilir,
 } from './emlak-tahta.js';
 import { gor, bagla } from './emlak-ekran.js';
+import { ZAR_SURE } from './zar.js';
 
-const ZAR = 1150; // zar durana kadar (zar3b.js)
+const ZAR = ZAR_SURE + 50; // zar durana kadar
 const OKU = 1700; // çekilen kartı okuma payı
 const TUR_SONU = 7000; // işi bitenin turu kendiliğinden biter
 const TEKLIF = 30000;
