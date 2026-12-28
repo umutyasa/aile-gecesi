@@ -145,15 +145,17 @@
 .fx-hack small {
   z-index: 1;
 }
-body.shake #app {
-  animation: shake 0.15s 5;
+/* kötü olay: ekran sallanmaz, kenarlar bir kez kızarıp söner */
+.fx-sok {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, #0000 52%, #d81e2c8c 100%);
+  animation: sok 0.9s ease-out;
 }
-@keyframes shake {
-  25% {
-    transform: translate(-8px, 4px) rotate(-1deg);
-  }
-  75% {
-    transform: translate(8px, -4px) rotate(1deg);
+@keyframes sok {
+  18% {
+    opacity: 1;
   }
 }
 body.disco {

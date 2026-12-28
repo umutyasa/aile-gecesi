@@ -453,9 +453,9 @@ export function effect(kind, data) {
   const L = layer();
   if (!L) return;
   const now = Date.now();
-  if (['hack', 'flip', 'disco', 'lightning'].includes(kind) && busy[kind] > now) return;
+  if (['hack', 'flip', 'disco', 'lightning', 'shake'].includes(kind) && busy[kind] > now) return;
   if (['rain', 'snow'].includes(kind) && L.childElementCount > 160) return;
-  busy[kind] = now + ({ hack: 5200, flip: 4200, disco: 4200, lightning: 1000 }[kind] || 0);
+  busy[kind] = now + ({ hack: 5200, flip: 4200, disco: 4200, lightning: 1000, shake: 900 }[kind] || 0);
   if (kind === 'confetti') konfeti(L);
   else if (kind === 'rain') {
     for (let i = 0; i < 40; i++) {
@@ -469,9 +469,11 @@ export function effect(kind, data) {
       setTimeout(() => p.remove(), 5000);
     }
   } else if (kind === 'shake') {
-    document.body.classList.add('shake');
-    setTimeout(() => document.body.classList.remove('shake'), 800);
-    navigator.vibrate?.([80, 40, 80]);
+    const d = document.createElement('div');
+    d.className = 'fx-sok';
+    L.appendChild(d);
+    haptic(60);
+    setTimeout(() => d.remove(), 900);
   } else if (kind === 'lightning') {
     const d = document.createElement('div');
     d.className = 'fx-flash';
@@ -522,7 +524,7 @@ export function effect(kind, data) {
 }
 export const EFFECTS = {
   confetti: '🎊 Konfeti',
-  shake: '📳 Sarsıntı',
+  shake: '🚨 Uyarı ışığı',
   lightning: '⚡ Şimşek',
   snow: '❄️ Kar',
   rain: '💰 Para yağmuru',
