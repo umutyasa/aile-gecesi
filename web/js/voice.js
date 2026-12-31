@@ -21,6 +21,19 @@ export const voiceState = () => ({
 });
 const gorunur = u => !!app.S?.players[pidOf(u)];
 
+export const SESLI_KOD = 17; // mikrofon izni bu APK sürümüyle geldi
+/** Mikrofon neden açılmadı: çözüm eski uygulamada, uygulamada ve tarayıcıda farklıdır */
+export function mikrofonHatasi(ad, kod = +window.AndroidApp?.versionCode?.() || 0) {
+  if (kod && kod < SESLI_KOD) return 'Bu eski sürümde sesli sohbet yok. Ana sayfadaki karttan uygulamayı güncelle.';
+  if (ad === 'NotAllowedError')
+    return kod
+      ? 'Mikrofon izni kapalı. Telefonun Ayarlar, Uygulamalar, Aile Gecesi, İzinler bölümünden Mikrofon’u aç.'
+      : 'Mikrofon izni kapalı. Adres çubuğunun solundaki simgeye dokunup Mikrofon’a izin ver.';
+  if (ad === 'NotFoundError') return 'Bu cihazda mikrofon bulunamadı.';
+  if (ad === 'NotReadableError') return 'Mikrofonu başka bir uygulama kullanıyor. Onu kapatıp tekrar dene.';
+  return 'Mikrofon açılamadı, tekrar dene.';
+}
+
 /** Sesli listeye yazılır; bağlantı koparsa sunucu listeden siler */
 function kaydol() {
   const p = yol('ses/' + me.uid);
@@ -36,11 +49,7 @@ export async function voiceJoin(onChange) {
       video: false,
     });
   } catch (e) {
-    throw new Error(
-      e?.name === 'NotAllowedError'
-        ? 'Mikrofon izni verilmedi. Ayarlardan uygulamaya mikrofon izni ver.'
-        : 'Mikrofon açılamadı.',
-    );
+    throw new Error(mikrofonHatasi(e?.name));
   }
   const birak = () => stream.getTracks().forEach(t => t.stop());
   if (!app.code || V.on) return birak();

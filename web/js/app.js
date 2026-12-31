@@ -11,7 +11,7 @@ import { XRAY } from './games/devtools.js';
 import { morphHTML } from './morph.js';
 import { resimli } from './emoji.js';
 import { zarlariCiz } from './zar3b.js';
-import { voiceJoin, voiceLeave, voiceMute, voiceState } from './voice.js';
+import { SESLI_KOD, voiceJoin, voiceLeave, voiceMute, voiceState } from './voice.js';
 import { esc, fmtTime, tasNo } from './util.js';
 import {
   play,
@@ -727,11 +727,17 @@ async function checkUpdate() {
     const r = await fetch('https://api.github.com/repos/umutyasa/aile-gecesi/releases/latest');
     if (!r.ok) return;
     const j = await r.json();
-    const n = String(j.tag_name).match(/^v2\.0\.(\d+)$/);
+    const n = String(j.tag_name).match(/^v(2\.0\.)?(\d+)$/);
     const apk = j.assets?.find(a => a.name.endsWith('.apk'));
     const bende = +window.AndroidApp.versionCode();
-    if (!n || !apk || ILK_YENI_KOD + +n[1] <= bende) return;
-    app.update = { v: j.tag_name, url: apk.browser_download_url, bastan: bende < ILK_YENI_KOD };
+    const yeni = n && +n[2] + (n[1] ? ILK_YENI_KOD : 0);
+    if (!yeni || !apk || yeni <= bende) return;
+    app.update = {
+      v: j.tag_name,
+      url: apk.browser_download_url,
+      bastan: bende < ILK_YENI_KOD && yeni >= ILK_YENI_KOD,
+      ses: bende < SESLI_KOD,
+    };
     render();
   } catch {}
 }
@@ -740,7 +746,7 @@ const guncelleme = () =>
     ? ''
     : app.update.bastan
       ? `<div class="card upd"><b>🚀 Uygulamanın yeni sürümü hazır</b><p class="small">Bu seferlik üstüne kurulamıyor: önce indir, sonra bu uygulamayı kaldırıp indirdiğin dosyayı aç.</p><a class="btn" href="${esc(app.update.url)}" target="_blank" rel="noopener">İndir</a></div>`
-      : `<div class="card upd"><b>🚀 Yeni sürüm hazır (${esc(app.update.v)})</b><button class="btn" data-ui="apkupdate">Güncelle</button></div>`;
+      : `<div class="card upd"><b>🚀 Yeni sürüm hazır (${esc(app.update.v)})</b>${app.update.ses ? '<p class="small">Sesli sohbet bu güncellemeyle açılır.</p>' : ''}<button class="btn" data-ui="apkupdate">Güncelle</button></div>`;
 
 /** Ortak ekran ayrı kimlikle açılır: aynı tarayıcıdaki oyuncunun eli televizyona düşmez */
 function ekranAc(kod) {
