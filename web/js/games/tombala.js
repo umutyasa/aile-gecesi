@@ -1,4 +1,4 @@
-import { A, title } from './common.js';
+import { A, timer, title } from './common.js';
 import { olay } from './kart.js';
 import { esc, pick, shuffle, range } from '../util.js';
 
@@ -20,7 +20,31 @@ function card() {
     return grid;
   }
 }
+const SECIM = 15000; // kart seçme süresi
 const rowDone = (row, has) => row.filter(n => n !== null).every(has);
+
+function secimEkrani(g, v) {
+  const benim = g.secenek[v.me],
+    sec = benim ? g.sec[v.me] : undefined,
+    secen = g.ps.filter(p => g.sec[p] !== undefined).length;
+  return `${title(tombala, 'Kart seçimi')}<div class="orta"><div class="tb-secim"><p class="olay">${!benim ? 'Oyuncular kartını seçiyor' : sec === undefined ? 'Kartını seç' : 'Seçtin, istersen değiştir'}</p>${g.secBit ? timer(g.secBit) : ''}</div><div class="tb-secen" aria-label="${secen}/${g.ps.length} kişi seçti">${g.ps
+    .map(
+      p =>
+        `<span class="${g.sec[p] !== undefined ? 'tamam' : ''}" data-k="s${p}"><i class="jeton" style="--c:${v.col(p)}">${v.av(p)}</i>${benim ? '' : `<b>${esc(v.name(p))}</b>`}</span>`,
+    )
+    .join('')}</div></div>${
+    benim
+      ? `<div class="alt tb-uclu ${sec === undefined ? '' : 'secildi'}">${benim
+          .map(
+            (k, i) =>
+              `<button class="tb-kart ${sec === i ? 'on' : ''}" data-k="k${i}" aria-pressed="${sec === i}" aria-label="${i + 1}. kart: ${k.flat().filter(Boolean).join(', ')}" ${A({ t: 'g', x: 'sec', i })}><span class="tk" style="--c:${v.col(v.me)}">${k
+                .map(r => `<span class="tk-s">${r.map(n => (n === null ? '<i></i>' : `<b>${n}</b>`)).join('')}</span>`)
+                .join('')}</span></button>`,
+          )
+          .join('')}</div>`
+      : ''
+  }`;
+}
 
 export const tombala = {
   id: 'tombala',
@@ -29,7 +53,7 @@ export const tombala = {
   min: 2,
   max: 8,
   badge: 'Tombala Kralı',
-  desc: 'Kartın telefonuna gelir, sayıları uygulama çeker. Çinko ve tombala otomatik.',
+  desc: 'Üç karttan birini seçersin, sayıları uygulama çeker. Çinko ve tombala otomatik.',
   options: [{ k: 'speed', l: 'Çekiliş', v: ['Elle', 4, 6, 9], d: 6 }],
   init(ctx, o) {
     const ps = ctx.ids();
@@ -39,15 +63,37 @@ export const tombala = {
       bag: shuffle(range(90).map(x => x + 1)),
       drawn: [],
       wins: { c1: [], c2: [], t: [] },
-      phase: 'play',
+      phase: 'sec',
+      secenek: {}, // herkesin yalnız kendi gördüğü üç kart
+      sec: {},
       speed: o.speed ?? 6,
       last: null,
       bonus: {},
       score: Object.fromEntries(ps.map(p => [p, 0])),
     };
-    ps.forEach(p => (g.cards[p] = card()));
-    g.nextAt = typeof g.speed === 'number' ? Date.now() + 4000 : null;
+    const cikan = new Set(); // aynı kart iki kez dağıtılmaz
+    ps.forEach(
+      p =>
+        (g.secenek[p] = range(3).map(() => {
+          let k;
+          do k = card();
+          while (cikan.has(k.join()));
+          cikan.add(k.join());
+          return k;
+        })),
+    );
     return g;
+  },
+  /** Seçim bitti: seçmeyene ilk kartı verilir, çekiliş başlar */
+  basla(g, ctx) {
+    g.ps.forEach(p => (g.cards[p] = g.secenek[p][g.sec[p] ?? 0]));
+    g.phase = 'play';
+    delete g.secenek;
+    delete g.sec;
+    delete g.secBit;
+    g.startAt = Date.now();
+    g.nextAt = typeof g.speed === 'number' ? Date.now() + 3000 : null;
+    ctx.fx('sound', 'pop');
   },
   draw(g, ctx) {
     if (g.phase !== 'play' || !g.bag.length) return;
@@ -83,6 +129,12 @@ export const tombala = {
     if (typeof g.speed === 'number') g.nextAt = Date.now() + g.speed * 1000;
   },
   act(g, p, a, ctx) {
+    if (a.x === 'sec' && g.phase === 'sec' && g.secenek[p]) {
+      if (!Number.isInteger(a.i) || !g.secenek[p][a.i]) return;
+      g.sec[p] = a.i;
+      if (g.ps.every(q => g.sec[q] !== undefined)) this.basla(g, ctx);
+      return;
+    }
     if (a.x === 'draw' && p === ctx.S.host && g.speed === 'Elle') return this.draw(g, ctx);
     if (a.x === 'pause' && p === ctx.S.host) {
       g.paused = !g.paused;
@@ -93,6 +145,15 @@ export const tombala = {
       ctx.end(g.score, { album: `Tombala: ${g.wins.t.map(ctx.name).join(', ')} tombala yaptı` });
   },
   tick(g, ctx) {
+    if (g.phase === 'sec') {
+      g.secBit ||= Date.now() + SECIM; // süre geri sayım bitince başlar
+      for (const p of g.ps) {
+        const x = ctx.S.players[p];
+        if (!x || x.bot || x.yb || x.gitti) g.sec[p] ??= 0;
+      }
+      if (Date.now() > g.secBit || g.ps.every(p => g.sec[p] !== undefined)) this.basla(g, ctx);
+      return;
+    }
     if (g.phase === 'play' && !g.paused && g.nextAt && Date.now() > g.nextAt) this.draw(g, ctx);
     if (g.phase === 'done' && Date.now() - g.doneAt > 8000)
       ctx.end(g.score, { album: `Tombala: ${g.wins.t.map(ctx.name).join(', ')} tombala yaptı` });
@@ -116,6 +177,7 @@ export const tombala = {
     ctx.end(g.score);
   },
   view(g, v) {
+    if (g.phase === 'sec') return secimEkrani(g, v);
     const c = g.cards[v.me],
       W = g.wins,
       cikti = new Set(g.drawn);

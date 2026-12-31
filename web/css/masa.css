@@ -1743,6 +1743,82 @@ button.piyon::after {
 .tk-s.cinko b {
   background: #ffe7a6;
 }
+/* kart seçimi: üç kart alt alta; boyları ekranın yüksekliğine göre küçülür */
+.tb-secim {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.tb-secen {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 10px;
+}
+.tb-secen span {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+.tb-secen .tamam {
+  opacity: 1;
+}
+.tb-secen .tamam::after {
+  content: '✓';
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font: 800 11px/1 var(--disp);
+  color: #fff;
+  background: #1f9d55;
+  box-shadow: 0 1px 3px #0008;
+}
+.tb-uclu {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.tb-kart {
+  width: min(100%, 100dvh - 330px);
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  transition:
+    transform 0.18s,
+    opacity 0.18s;
+}
+.tb-kart .tk {
+  display: block;
+  padding: 6px;
+  border-radius: 14px;
+  box-shadow:
+    0 4px 0 color-mix(in srgb, var(--c) 55%, #000),
+    0 10px 16px -4px #0009;
+}
+.tb-kart .tk-s > * {
+  font-size: min(1.25rem, 4.8vw, 3dvh);
+}
+.tb-kart:active {
+  transform: scale(0.98);
+}
+.secildi .tb-kart {
+  opacity: 0.6;
+}
+.secildi .tb-kart.on {
+  opacity: 1;
+  outline: 4px solid var(--altin-ust);
+  outline-offset: 2px;
+}
 .tb-alt {
   display: grid;
   gap: 14px;

@@ -42,7 +42,7 @@ export const META = {
     c: '#a4161a',
     m: 12,
     r: [
-      'Herkese 15 sayılı bir kart gelir.',
+      'Herkes kendisine gelen 3 karttan birini seçer. 15 saniyede seçmeyene uygulama verir.',
       'Sayıları uygulama çeker, kartındakiler otomatik işaretlenir.',
       '1. çinko 5, 2. çinko 10, tombala 20 puan.',
     ],

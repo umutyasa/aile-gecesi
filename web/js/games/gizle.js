@@ -110,6 +110,7 @@ export const GIZLE = {
     ...g,
     bag: [],
     force: undefined,
+    ...(g.phase === 'sec' ? { secenek: yalniz(g.secenek, me), sec: verdi(g.sec, me) } : {}),
     ...(g.cards[me] ? { cards: { [me]: g.cards[me] } } : {}),
   }),
   vampir(g, me) {

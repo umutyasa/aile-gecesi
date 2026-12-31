@@ -415,6 +415,16 @@
     font-size: 11dvh;
   }
   /* tombala */
+  .tb-uclu {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+  }
+  .tb-kart {
+    width: 100%;
+  }
+  .tb-kart .tk-s > * {
+    font-size: min(1rem, 2vw);
+  }
   .room:has(.tk.buyuk) .orta {
     display: grid;
     grid-template-columns: auto 1fr;

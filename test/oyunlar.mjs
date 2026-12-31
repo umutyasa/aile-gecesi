@@ -173,7 +173,11 @@ const SIZINTI = {
       : [],
   tabu: takim,
   sinema: takim,
-  tombala: (g, k) => [['torba', k.bag.length > 0]],
+  tombala: (g, k, me) => [
+    ['torba', k.bag.length > 0],
+    ['başkasının kartları', g.phase === 'sec' && Object.keys(k.secenek).some(p => p !== me)],
+    ['başkasının seçimi', g.phase === 'sec' && Object.entries(k.sec).some(([p, x]) => p !== me && x !== 1)],
+  ],
   vampir(g, k, me) {
     if (g.phase === 'over') return [];
     const ben = g.role[me] === 'vampir';
