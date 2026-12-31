@@ -40,10 +40,10 @@ export const META = {
   },
   tombala: {
     c: '#a4161a',
-    m: 12,
+    m: 6,
     r: [
-      'Herkes kendisine gelen 3 karttan birini seçer. 15 saniyede seçmeyene uygulama verir.',
-      'Sayıları uygulama çeker, kartındakiler otomatik işaretlenir.',
+      'Herkes kendisine gelen 3 karttan birini seçer. Süresinde seçmeyene uygulama verir.',
+      'Sayıları uygulama çeker, kartındakiler otomatik işaretlenir. Oda sahibi hızı oyunda da değiştirebilir.',
       '1. çinko 5, 2. çinko 10, tombala 20 puan.',
     ],
   },

@@ -20,7 +20,7 @@ function card() {
     return grid;
   }
 }
-const SECIM = 15000; // kart seçme süresi
+const HIZLAR = [2, 3, 4, 6, 9]; // iki sayı arası, saniye
 const rowDone = (row, has) => row.filter(n => n !== null).every(has);
 
 function secimEkrani(g, v) {
@@ -54,7 +54,10 @@ export const tombala = {
   max: 8,
   badge: 'Tombala Kralı',
   desc: 'Üç karttan birini seçersin, sayıları uygulama çeker. Çinko ve tombala otomatik.',
-  options: [{ k: 'speed', l: 'Çekiliş', v: ['Elle', 4, 6, 9], d: 6 }],
+  options: [
+    { k: 'speed', l: 'Kaç saniyede bir sayı çekilsin?', v: ['Elle', ...HIZLAR], d: 4 },
+    { k: 'secSn', l: 'Kart seçme süresi (saniye)', v: [5, 10, 15], d: 10 },
+  ],
   init(ctx, o) {
     const ps = ctx.ids();
     const g = {
@@ -66,7 +69,8 @@ export const tombala = {
       phase: 'sec',
       secenek: {}, // herkesin yalnız kendi gördüğü üç kart
       sec: {},
-      speed: o.speed ?? 6,
+      speed: o.speed ?? 4,
+      secSn: o.secSn ?? 10,
       last: null,
       bonus: {},
       score: Object.fromEntries(ps.map(p => [p, 0])),
@@ -141,12 +145,20 @@ export const tombala = {
       if (!g.paused && typeof g.speed === 'number') g.nextAt = Date.now() + 2000;
       return;
     }
+    // hız oyun sürerken de değişir; rövanşta aynı kalır
+    if (a.x === 'hiz' && p === ctx.S.host && g.phase === 'play' && HIZLAR.includes(g.speed)) {
+      g.speed = HIZLAR[(HIZLAR.indexOf(g.speed) + 1) % HIZLAR.length];
+      if (g.opts) g.opts.speed = g.speed;
+      g.at = Date.now();
+      if (!g.paused) g.nextAt = Date.now() + g.speed * 1000;
+      return;
+    }
     if (a.x === 'end' && p === ctx.S.host && g.phase === 'done')
       ctx.end(g.score, { album: `Tombala: ${g.wins.t.map(ctx.name).join(', ')} tombala yaptı` });
   },
   tick(g, ctx) {
     if (g.phase === 'sec') {
-      g.secBit ||= Date.now() + SECIM; // süre geri sayım bitince başlar
+      g.secBit ||= Date.now() + g.secSn * 1000; // süre geri sayım bitince başlar
       for (const p of g.ps) {
         const x = ctx.S.players[p];
         if (!x || x.bot || x.yb || x.gitti) g.sec[p] ??= 0;
@@ -232,7 +244,7 @@ export const tombala = {
         ? `<button class="btn big" ${A({ t: 'g', x: 'end' })}>Sonuçlar</button>`
         : g.speed === 'Elle'
           ? `<button class="btn big" ${A({ t: 'g', x: 'draw' })}>Sayı çek</button>`
-          : `<button class="btn ghost sm" ${A({ t: 'g', x: 'pause' })}>${g.paused ? 'Çekilişi sürdür' : 'Çekilişi durdur'}</button>`;
+          : `<div class="tb-dugme"><button class="btn ghost sm" ${A({ t: 'g', x: 'pause' })}>${g.paused ? 'Sürdür' : 'Durdur'}</button><button class="btn ghost sm" aria-label="Çekiliş hızını değiştir" ${A({ t: 'g', x: 'hiz' })}>Hız: ${g.speed} sn</button></div>`;
     return h + (c || dugme ? `<div class="alt tb-alt">${c ? kart(v.me, true) : ''}${dugme}</div>` : '');
   },
 };

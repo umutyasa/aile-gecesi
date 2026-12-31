@@ -2,6 +2,9 @@
 
 /* ───────── kısa telefon: üst bölüm sıkışır, masa alçalır, eldeki kartlar ve düğmeler yerinde kalır ───────── */
 @media (orientation: portrait) and (max-height: 700px) {
+  .tb-torba {
+    display: none;
+  }
   :root {
     --tahta: min(var(--en), calc(100dvh - 232px));
   }

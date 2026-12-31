@@ -1827,6 +1827,12 @@ button.piyon::after {
   justify-self: center;
   margin: 0;
 }
+.tb-dugme {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
 .tb-pano {
   display: grid;
   grid-template-columns: repeat(15, 1fr);
