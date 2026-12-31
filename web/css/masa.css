@@ -1771,7 +1771,7 @@ button.piyon::after {
   content: '✓';
   position: absolute;
   top: -5px;
-  right: -5px;
+  left: calc(50% + 4px);
   display: grid;
   place-items: center;
   width: 18px;
